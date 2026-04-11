@@ -54,7 +54,7 @@ interface MainLayoutProps {
   children: React.ReactNode;
 }
 
-// Botão flutuante de recolher/expandir a sidebar
+// Botão flutuante de recolher/expandir a sidebar (bolinha)
 function SidebarCollapseButton() {
   const { state, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed";
@@ -62,19 +62,19 @@ function SidebarCollapseButton() {
   return (
     <button
       onClick={toggleSidebar}
-      className="fixed z-50 flex items-center justify-center w-5 h-10 rounded-r-full bg-background border border-l-0 border-border shadow-md hover:bg-accent transition-all duration-200"
+      className="fixed z-[60] flex items-center justify-center w-7 h-7 rounded-full bg-white border border-border shadow-md hover:bg-accent transition-all duration-200"
       style={{
-        // Posicionado na borda direita da sidebar, abaixo do header (64px = h-16)
-        top: "calc(64px + 12px)",
-        left: isCollapsed ? "calc(var(--sidebar-width-icon) - 1px)" : "calc(var(--sidebar-width) - 1px)",
-        transition: "left 0.2s ease",
+        // Posicionado um pouco abaixo do header (64px + 24px)
+        top: "88px",
+        // Metade pra dentro da navbar e metade pro conteúdo (w-7 = 28px -> metade = 14px)
+        left: isCollapsed ? "calc(var(--sidebar-width-icon) - 14px)" : "calc(var(--sidebar-width) - 14px)",
       }}
       title={isCollapsed ? "Expandir menu" : "Recolher menu"}
     >
       {isCollapsed ? (
-        <ChevronRight size={12} className="text-muted-foreground" />
+        <ChevronRight size={16} className="text-muted-foreground mr-0.5" />
       ) : (
-        <ChevronLeft size={12} className="text-muted-foreground" />
+        <ChevronLeft size={16} className="text-muted-foreground ml-0.5" />
       )}
     </button>
   );
@@ -213,26 +213,133 @@ function MainLayoutContent({ children }: MainLayoutProps) {
   ];
 
   return (
-    <>
-      <Sidebar collapsible="icon" variant="sidebar">
-        <SidebarHeader className="p-0">
-          {/* Logo completo quando expandido */}
-          <div className="group-data-[collapsible=icon]:hidden px-3 py-3 flex items-center justify-center">
-            <img
-              src="/logo/LogoCompleto.png"
-              alt="Santos Finance"
-              className="w-full max-h-14 object-contain"
-            />
-          </div>
-          {/* Ícone solo quando recolhido */}
-          <div className="hidden group-data-[collapsible=icon]:flex items-center justify-center py-3">
-            <img
-              src="/logo/LogoSolo.png"
-              alt="SF"
-              className="w-8 h-8 object-contain"
-            />
-          </div>
-        </SidebarHeader>
+    <div className="flex flex-col min-h-screen w-full bg-background">
+      {/* HEADER FIXO DE FORA A FORA */}
+      <header className="fixed top-0 left-0 right-0 z-[60] flex h-16 shrink-0 items-center justify-between border-b bg-white px-4 shadow-sm">
+        {/* Lado Esquerdo: Logo Completo */}
+        <div className="flex items-center h-full py-2">
+          <img
+            src="/logo/LogoCompleto.png"
+            alt="Santos Finance"
+            className="h-full object-contain max-h-12"
+          />
+        </div>
+
+        {/* Lado Direito: Notificações e Sair */}
+        <div className="flex items-center gap-3">
+          {/* Sino de notificações com dropdown */}
+          <DropdownMenu open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="relative h-9 w-9 rounded-full hover:bg-accent"
+                data-testid="notifications-button"
+              >
+                <BellRing size={16} />
+                {unreadCount > 0 && (
+                  <Badge
+                    variant="destructive"
+                    className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs"
+                  >
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </Badge>
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-80 max-h-96 overflow-y-auto">
+              <DropdownMenuLabel>
+                <div className="flex items-center justify-between">
+                  <span>Notificações</span>
+                  <div className="flex items-center gap-2">
+                    {unreadCount > 0 && (
+                      <>
+                        <Badge variant="secondary" className="text-xs">
+                          {unreadCount} não lidas
+                        </Badge>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 text-xs"
+                          onClick={markAllNotificationsAsRead}
+                          disabled={markAllNotificationsAsReadMutation.isPending}
+                          data-testid="mark-all-read"
+                        >
+                          Marcar todas
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {Array.isArray(notifications) && notifications.length > 0 ? (
+                notifications.slice(0, 5).map((notification: any) => (
+                  <DropdownMenuItem
+                    key={notification.id}
+                    className="cursor-pointer p-3 flex flex-col items-start space-y-1"
+                    onClick={() => markNotificationAsRead(notification.id)}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <span className="text-sm font-medium">{notification.title}</span>
+                      {!notification.isRead && (
+                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground line-clamp-2">
+                      {notification.message}
+                    </p>
+                  </DropdownMenuItem>
+                ))
+              ) : (
+                <div className="p-4 text-center text-muted-foreground">
+                  <BellRing className="mx-auto mb-2 opacity-50" size={32} />
+                  <p className="text-sm">Nenhuma notificação</p>
+                </div>
+              )}
+              {Array.isArray(notifications) && notifications.length > 5 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => navigateToPage("/notificacoes")}>
+                    <Eye size={16} className="mr-2" />
+                    Ver todas as notificações
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* Botão de sair apenas com ícone */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="relative h-9 w-9 rounded-full hover:bg-red-100 hover:text-red-600 text-muted-foreground"
+                onClick={() => {
+                  logoutMutation.mutate(undefined, {
+                    onSuccess: () => {
+                      setLocation("/auth");
+                    }
+                  });
+                }}
+                data-testid="header-logout-button"
+              >
+                <LogOut size={18} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              <p>Sair</p>
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      </header>
+
+      {/* ÁREA INFERIOR: Sidebar e Conteúdo (com pt-16 para não encavalar com o header) */}
+      <div className="flex flex-1 pt-16 overflow-hidden relative">
+      <Sidebar collapsible="icon" variant="sidebar" className="!top-16 !h-[calc(100svh-4rem)] border-t border-t-transparent shadow-sm">
+        {/* Usamos className="hidden" no SidebarHeader para esconder a antiga logo */}
+        <SidebarHeader className="hidden" />
 
         <SidebarContent>
           <SidebarGroup>
@@ -354,123 +461,15 @@ function MainLayoutContent({ children }: MainLayoutProps) {
         </SidebarFooter>
       </Sidebar>
 
-      {/* Botão de recolher a sidebar - posicionado na borda direita da sidebar, abaixo do header */}
+      {/* Botão circular de recolher a sidebar - fixo sobre a divisão da sidebar em si */}
       <SidebarCollapseButton />
 
-      <SidebarInset>
-        <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4">
+      <SidebarInset className="flex-1 overflow-hidden mt-0 pt-0 bg-secondary/10">
+        <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 border-b">
           <div className="flex items-center gap-2 flex-1">
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-lg font-semibold text-foreground/80">
               {allPageTitles.find(item => item.isActive)?.title || "Dashboard"}
             </h2>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Sino de notificações com dropdown */}
-            <DropdownMenu open={notificationsOpen} onOpenChange={setNotificationsOpen}>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="relative h-9 w-9 rounded-full hover:bg-accent"
-                  data-testid="notifications-button"
-                >
-                  <BellRing size={16} />
-                  {unreadCount > 0 && (
-                    <Badge
-                      variant="destructive"
-                      className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs"
-                    >
-                      {unreadCount > 9 ? "9+" : unreadCount}
-                    </Badge>
-                  )}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-80 max-h-96 overflow-y-auto">
-                <DropdownMenuLabel>
-                  <div className="flex items-center justify-between">
-                    <span>Notificações</span>
-                    <div className="flex items-center gap-2">
-                      {unreadCount > 0 && (
-                        <>
-                          <Badge variant="secondary" className="text-xs">
-                            {unreadCount} não lidas
-                          </Badge>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 text-xs"
-                            onClick={markAllNotificationsAsRead}
-                            disabled={markAllNotificationsAsReadMutation.isPending}
-                            data-testid="mark-all-read"
-                          >
-                            Marcar todas
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {Array.isArray(notifications) && notifications.length > 0 ? (
-                  notifications.slice(0, 5).map((notification: any) => (
-                    <DropdownMenuItem
-                      key={notification.id}
-                      className="cursor-pointer p-3 flex flex-col items-start space-y-1"
-                      onClick={() => markNotificationAsRead(notification.id)}
-                    >
-                      <div className="flex items-center justify-between w-full">
-                        <span className="text-sm font-medium">{notification.title}</span>
-                        {!notification.isRead && (
-                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground line-clamp-2">
-                        {notification.message}
-                      </p>
-                    </DropdownMenuItem>
-                  ))
-                ) : (
-                  <div className="p-4 text-center text-muted-foreground">
-                    <BellRing className="mx-auto mb-2 opacity-50" size={32} />
-                    <p className="text-sm">Nenhuma notificação</p>
-                  </div>
-                )}
-                {Array.isArray(notifications) && notifications.length > 5 && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => navigateToPage("/notificacoes")}>
-                      <Eye size={16} className="mr-2" />
-                      Ver todas as notificações
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* Botão de sair apenas com ícone */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="relative h-9 w-9 rounded-full hover:bg-red-100 hover:text-red-600 text-muted-foreground"
-                  onClick={() => {
-                    logoutMutation.mutate(undefined, {
-                      onSuccess: () => {
-                        setLocation("/auth");
-                      }
-                    });
-                  }}
-                  data-testid="header-logout-button"
-                >
-                  <LogOut size={18} />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                <p>Sair</p>
-              </TooltipContent>
-            </Tooltip>
           </div>
         </header>
 
@@ -478,7 +477,8 @@ function MainLayoutContent({ children }: MainLayoutProps) {
           {children}
         </main>
       </SidebarInset>
-    </>
+      </div>
+    </div>
   );
 }
 
