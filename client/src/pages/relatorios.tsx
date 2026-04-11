@@ -282,73 +282,73 @@ export default function RelatoriosPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-6 py-8">
-        <div className="mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6">
-            <div>
-              <h1 className="text-3xl font-bold text-foreground mb-2">Relatórios Financeiros</h1>
-              <p className="text-muted-foreground">
-                Análise detalhada das suas finanças com gráficos interativos
-              </p>
-            </div>
-
-            <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-              <SelectTrigger className="w-48">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="mes-atual">Mês Atual</SelectItem>
-                <SelectItem value="trimestre">Últimos 3 meses</SelectItem>
-                <SelectItem value="semestre">Últimos 6 meses</SelectItem>
-                <SelectItem value="ano">Último ano</SelectItem>
-              </SelectContent>
-            </Select>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 gap-6 pt-10 lg:pt-0">
+          <div className="space-y-1">
+            <h1 className="text-3xl font-black text-foreground tracking-tight">Relatórios Financeiros</h1>
+            <p className="text-sm text-muted-foreground font-medium">
+              Análise detalhada das suas finanças com gráficos interativos
+            </p>
           </div>
+
+          <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+            <SelectTrigger className="h-10 w-full sm:w-48 glass rounded-full border-white/40 font-black text-[11px] uppercase tracking-wider justify-between focus:ring-primary/20">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="rounded-2xl border-none shadow-2xl glass">
+                <SelectItem value="mes-atual" className="font-bold text-xs uppercase">Mês Atual</SelectItem>
+                <SelectItem value="trimestre" className="font-bold text-xs uppercase">Últimos 3 meses</SelectItem>
+                <SelectItem value="semestre" className="font-bold text-xs uppercase">Últimos 6 meses</SelectItem>
+                <SelectItem value="ano" className="font-bold text-xs uppercase">Último ano</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <Tabs defaultValue="visao-geral" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 bg-gradient-to-r from-primary/10 to-green-500/10 border border-primary/20">
-            <TabsTrigger value="visao-geral">Visão Geral</TabsTrigger>
-            <TabsTrigger value="categorias">Por Categoria</TabsTrigger>
-            <TabsTrigger value="tendencias">Tendências</TabsTrigger>
-            <TabsTrigger value="metas">Metas</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 bg-white/40 dark:bg-black/20 p-1 rounded-2xl border border-white/20 h-auto gap-1 mb-8">
+            <TabsTrigger value="visao-geral" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Visão Geral</TabsTrigger>
+            <TabsTrigger value="categorias" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Por Categoria</TabsTrigger>
+            <TabsTrigger value="tendencias" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Tendências</TabsTrigger>
+            <TabsTrigger value="metas" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Metas</TabsTrigger>
           </TabsList>
 
           <TabsContent value="visao-geral" className="space-y-6">
-            {/* Cards de Resumo */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card className="border-l-4 border-l-blue-500">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Receita Total</CardTitle>
-                  <div className="text-2xl font-bold text-blue-600">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <Card className="rounded-3xl border-none glass shadow-md overflow-hidden relative group hover:shadow-xl transition-all duration-300">
+                <div className="absolute top-0 left-0 w-1.5 h-full bg-blue-500"></div>
+                <CardHeader className="pb-3 px-6 pt-6">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70">Receita Total</p>
+                  <div className="text-2xl font-black text-blue-600 tracking-tight mt-1">
                     R$ {dashboardData?.monthlyIncome?.toFixed(2) || "0,00"}
                   </div>
                 </CardHeader>
               </Card>
 
-              <Card className="border-l-4 border-l-red-500">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Despesas Totais</CardTitle>
-                  <div className="text-2xl font-bold text-red-600">
+              <Card className="rounded-3xl border-none glass shadow-md overflow-hidden relative group hover:shadow-xl transition-all duration-300">
+                <div className="absolute top-0 left-0 w-1.5 h-full bg-red-500"></div>
+                <CardHeader className="pb-3 px-6 pt-6">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70">Despesas Totais</p>
+                  <div className="text-2xl font-black text-red-600 tracking-tight mt-1">
                     R$ {dashboardData?.monthlyExpenses?.toFixed(2) || "0,00"}
                   </div>
                 </CardHeader>
               </Card>
 
-              <Card className="border-l-4 border-l-green-500">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Saldo</CardTitle>
-                  <div className="text-2xl font-bold text-green-600">
+              <Card className="rounded-3xl border-none glass shadow-md overflow-hidden relative group hover:shadow-xl transition-all duration-300">
+                <div className="absolute top-0 left-0 w-1.5 h-full bg-green-500"></div>
+                <CardHeader className="pb-3 px-6 pt-6">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70">Saldo Final</p>
+                  <div className="text-2xl font-black text-green-600 tracking-tight mt-1">
                     R$ {dashboardData?.monthlyBalance?.toFixed(2) || "0,00"}
                   </div>
                 </CardHeader>
               </Card>
 
-              <Card className="border-l-4 border-l-orange-500">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Taxa de Economia</CardTitle>
-                  <div className="text-2xl font-bold text-orange-600">
+              <Card className="rounded-3xl border-none glass shadow-md overflow-hidden relative group hover:shadow-xl transition-all duration-300">
+                <div className="absolute top-0 left-0 w-1.5 h-full bg-orange-500"></div>
+                <CardHeader className="pb-3 px-6 pt-6">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70">Taxa de Economia</p>
+                  <div className="text-2xl font-black text-orange-600 tracking-tight mt-1">
                     {dashboardData?.monthlyIncome && dashboardData?.monthlyBalance
                       ? ((dashboardData.monthlyBalance / dashboardData.monthlyIncome) * 100).toFixed(1)
                       : "0"}%
@@ -358,15 +358,15 @@ export default function RelatoriosPage() {
             </div>
 
             {/* Gráfico de Receitas vs Despesas */}
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-800 overflow-hidden">
-              <div className="bg-gradient-to-r from-emerald-50 to-green-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-emerald-100 dark:bg-emerald-900/20 rounded-lg">
-                    <TrendingUp className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            <div className="glass rounded-3xl shadow-lg border-white/40 overflow-hidden">
+              <div className="bg-gradient-to-r from-emerald-50 to-green-50 dark:from-white/5 dark:to-white/10 px-6 py-5 border-b border-white/40">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 bg-emerald-500/10 rounded-2xl text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-inner">
+                    <TrendingUp className="w-6 h-6" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Evolução Mensal - Receitas vs Despesas</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Clique nas barras para ver detalhes do período</p>
+                    <h3 className="text-lg font-black text-[#0a2342] dark:text-white uppercase tracking-tight">Evolução Mensal</h3>
+                    <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest opacity-70">Equilíbrio entre ganhos e gastos no tempo</p>
                   </div>
                 </div>
               </div>

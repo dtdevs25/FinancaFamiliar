@@ -122,85 +122,90 @@ export default function IncomePage() {
     // Calculates the total for the currently filtered view
     // Note: Recurring incomes are counted once per view. 
     // If you wanted to project them differently, logic would change, but standard behavior is "active in this month".
-    const viewTotal = filteredIncomes.reduce((sum, income) => sum + Number(income.amount), 0);
-
-    return (
-        <div className="container mx-auto p-6 space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Gerenciar Receitas</h1>
-                    <p className="text-muted-foreground">
+    const viewTotal = filteredIncomes.reduce((sum, income) => sum + Number(income.amount), 0);    return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 gap-6 pt-10 lg:pt-0">
+                <div className="space-y-1">
+                    <h1 className="text-3xl font-black text-foreground tracking-tight">Gerenciar Receitas</h1>
+                    <p className="text-sm text-muted-foreground font-medium">
                         Cadastre e organize suas fontes de renda
                     </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-2">
-                    <div className="flex items-center gap-2 bg-white dark:bg-gray-800 p-1 rounded-lg border shadow-sm h-10">
-                        <Calendar size={16} className="ml-2 text-muted-foreground" />
-                        <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                            <SelectTrigger className="w-[130px] border-0 focus:ring-0 h-8">
-                                <SelectValue placeholder="Mês" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {months.map((month) => (
-                                    <SelectItem key={month.value} value={month.value}>
-                                        {month.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <div className="w-px h-4 bg-border"></div>
+                <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 w-full sm:w-auto">
+                        {months.map((m) => (
+                            <button
+                                key={m.value}
+                                onClick={() => setSelectedMonth(m.value)}
+                                className={`px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap border shadow-sm ${
+                                    selectedMonth === m.value 
+                                    ? 'bg-[#0a2342] text-white border-transparent shadow-blue-900/20' 
+                                    : 'bg-white/50 dark:bg-white/5 text-muted-foreground border-white/40 hover:bg-white/80 dark:hover:bg-white/10'
+                                }`}
+                            >
+                                {m.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="flex items-center gap-2 w-full sm:w-auto">
                         <Select value={selectedYear} onValueChange={setSelectedYear}>
-                            <SelectTrigger className="w-[80px] border-0 focus:ring-0 h-8">
+                            <SelectTrigger className="h-10 w-[90px] glass rounded-full border-white/40 font-black text-[11px] uppercase tracking-wider justify-center focus:ring-primary/20">
                                 <SelectValue placeholder="Ano" />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className="rounded-2xl border-none shadow-2xl glass">
                                 {years.map((year) => (
-                                    <SelectItem key={year} value={year}>
+                                    <SelectItem key={year} value={year} className="font-bold text-xs uppercase">
                                         {year}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
-                    </div>
 
-                    <div className="flex gap-2">
-                        <Button
-                            variant="outline"
-                            onClick={() => setShowSourcesModal(true)}
-                            className="flex items-center gap-2"
-                        >
-                            <Wallet size={16} />
-                            <span className="hidden sm:inline">Fontes</span>
-                        </Button>
-                        <Button onClick={() => setShowAddModal(true)} className="flex items-center gap-2">
-                            <Plus size={16} />
-                            <span className="hidden sm:inline">Nova Receita</span>
-                            <span className="sm:hidden">Nova</span>
-                        </Button>
+                        <div className="flex gap-2">
+                            <Button
+                                variant="outline"
+                                onClick={() => setShowSourcesModal(true)}
+                                className="h-10 px-4 rounded-full glass border-white/40 text-xs font-bold uppercase tracking-wider hover:bg-white/10"
+                            >
+                                <Wallet size={16} className="mr-2" />
+                                <span className="hidden sm:inline">Fontes</span>
+                            </Button>
+                            <Button 
+                                onClick={() => setShowAddModal(true)} 
+                                className="h-10 px-6 rounded-full bg-gradient-to-r from-[#0a2342] to-[#1a3a5f] text-white font-black text-[11px] uppercase tracking-widest shadow-xl shadow-blue-900/20 hover:scale-[1.03] transition-all"
+                            >
+                                <Plus size={16} className="mr-2" strokeWidth={3} />
+                                Nova
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </div>
+        </div>
 
+        <div className="space-y-8">
             {/* Total Summary for the selected period */}
-            <div className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/10 dark:to-emerald-900/10 p-4 rounded-xl border border-green-100 dark:border-green-800/20 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg text-green-700 dark:text-green-300">
-                        <DollarSign size={24} />
+            <div className="glass p-5 rounded-3xl border-white/40 shadow-xl flex items-center justify-between overflow-hidden relative">
+                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 to-green-500"></div>
+                <div className="flex items-center gap-4">
+                    <div className="p-3 bg-emerald-500/10 rounded-2xl text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-inner">
+                        <DollarSign size={28} />
                     </div>
                     <div>
-                        <p className="text-sm font-medium text-green-800 dark:text-green-300">Total Receitas</p>
-                        <p className="text-xs text-green-600 dark:text-green-400">
-                            Em {months.find(m => m.value === selectedMonth)?.label}/{selectedYear}
+                        <p className="text-xs font-black uppercase tracking-widest text-[#0a2342] dark:text-emerald-400">Receita Total</p>
+                        <p className="text-[10px] text-muted-foreground font-black uppercase tracking-tighter opacity-70">
+                            {months.find(m => m.value === selectedMonth)?.label} {selectedYear}
                         </p>
                     </div>
                 </div>
-                <span className="text-3xl font-bold text-green-700 dark:text-green-300">
+                <span className="text-4xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
                     {formatCurrency(viewTotal.toString())}
                 </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-6">
+            <div className="grid grid-cols-1 gap-8">
                 {/* Active Sources */}
                 {sources.map((source) => {
                     const sourceIncomes = getIncomesBySource(source.id);
@@ -210,30 +215,33 @@ export default function IncomePage() {
                     const totalSourceAmount = sourceIncomes.reduce((sum, income) => sum + Number(income.amount), 0);
 
                     return (
-                        <Card key={source.id} className="overflow-hidden border-l-4" style={{ borderLeftColor: source.color }}>
-                            <CardHeader className="bg-muted/20 pb-4">
+                        <Card key={source.id} className="overflow-hidden border-none glass rounded-3xl shadow-lg">
+                            <CardHeader className="bg-gradient-to-r from-slate-50 to-transparent dark:from-white/5 pb-4 border-b border-white/20">
                                 <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-4">
                                         <div
-                                            className="w-10 h-10 rounded-full flex items-center justify-center text-white shadow-sm"
-                                            style={{ backgroundColor: source.color }}
+                                            className="w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-xl transition-transform hover:scale-105"
+                                            style={{ 
+                                                background: `linear-gradient(135deg, ${source.color}, ${source.color}dd)`,
+                                                boxShadow: `0 8px 16px ${source.color}30`
+                                            }}
                                         >
-                                            <User size={20} />
+                                            <User size={28} strokeWidth={2.5} />
                                         </div>
                                         <div>
-                                            <CardTitle className="text-xl">{source.name}</CardTitle>
+                                            <CardTitle className="text-xl font-black uppercase tracking-tight text-[#0a2342] dark:text-white">{source.name}</CardTitle>
                                             <div className="flex items-center gap-2 mt-1">
-                                                <Badge variant="secondary" className="text-xs" style={{ backgroundColor: `${source.color}20`, color: source.color }}>
+                                                <Badge variant="secondary" className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full" style={{ backgroundColor: `${source.color}20`, color: source.color }}>
                                                     Fonte Ativa
                                                 </Badge>
-                                                <span className="text-sm text-muted-foreground">
-                                                    {sourceIncomes.length} receita(s)
+                                                <span className="text-[10px] text-muted-foreground font-black uppercase tracking-tighter">
+                                                    {sourceIncomes.length} registros
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
                                     <div className="text-right">
-                                        <span className="text-2xl font-bold" style={{ color: source.color }}>
+                                        <span className="text-2xl font-black tracking-tight" style={{ color: source.color }}>
                                             {formatCurrency(totalSourceAmount.toString())}
                                         </span>
                                     </div>

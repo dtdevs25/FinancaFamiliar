@@ -387,110 +387,133 @@ export default function CalendarioPage() {
 
 
   return (
-    <div className="pb-safe">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6">
-            <div className="mb-4 lg:mb-0">
-              <h1 className="text-3xl font-bold text-foreground mb-2 flex items-center gap-3">
-                <CalendarIcon className="w-8 h-8 text-primary" />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 gap-6 pt-10 lg:pt-0">
+          <div className="space-y-1">
+            <h1 className="text-3xl font-black text-foreground tracking-tight flex items-center gap-3">
+                <CalendarIcon className="w-8 h-8 text-[#0a2342] dark:text-white" strokeWidth={2.5} />
                 Calendário Financeiro
-              </h1>
-              <p className="text-muted-foreground">
+            </h1>
+            <p className="text-sm text-muted-foreground font-medium">
                 Visualize e gerencie seus compromissos financeiros
-              </p>
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 w-full lg:w-auto overflow-x-auto no-scrollbar pb-1">
+            <Button
+              variant={showFilters ? "default" : "outline"}
+              size="sm"
+              onClick={() => setShowFilters(!showFilters)}
+              className={`h-10 px-4 rounded-full font-black text-[10px] uppercase tracking-widest transition-all ${
+                showFilters 
+                ? 'bg-[#0a2342] text-white' 
+                : 'glass border-white/40 text-muted-foreground'
+              }`}
+              data-testid="button-toggle-filters"
+            >
+              <Filter size={16} className="mr-2" />
+              Filtros
+            </Button>
+
+            <div className="flex bg-white/40 dark:bg-black/20 p-1 rounded-full border border-white/20">
+                <button
+                    onClick={() => setViewMode('month')}
+                    className={`px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
+                        viewMode === 'month' 
+                        ? 'bg-[#0a2342] text-white shadow-md' 
+                        : 'text-muted-foreground hover:bg-white/50'
+                    }`}
+                >
+                    Mês
+                </button>
+                <button
+                    onClick={() => setViewMode('week')}
+                    className={`px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
+                        viewMode === 'week' 
+                        ? 'bg-[#0a2342] text-white shadow-md' 
+                        : 'text-muted-foreground hover:bg-white/50'
+                    }`}
+                >
+                    Semana
+                </button>
             </div>
-
-            <div className="flex items-center gap-4 flex-wrap">
-              {/* Botões de filtro */}
-              <Button
-                variant={showFilters ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowFilters(!showFilters)}
-                className="flex items-center gap-2"
-                data-testid="button-toggle-filters"
-              >
-                <Filter size={16} />
-                Filtros
-              </Button>
-
-
-              {/* View mode tabs */}
-              <Tabs value={viewMode} onValueChange={(value: any) => setViewMode(value)} className="bg-background rounded-lg shadow-sm border">
-                <TabsList className="grid grid-cols-2">
-                  <TabsTrigger value="month" className="text-sm">Mês</TabsTrigger>
-                  <TabsTrigger value="week" className="text-sm">Semana</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
+          </div>
+        </div>坊</div>
           </div>
 
           {/* Filtros expansíveis */}
           {showFilters && (
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden mb-6">
-              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg">
-                    <Filter className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <div className="glass rounded-3xl shadow-lg border-white/40 overflow-hidden mb-8 animate-in fade-in slide-in-from-top-4 duration-300">
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-white/5 dark:to-white/10 px-6 py-5 border-b border-white/40">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 bg-[#0a2342]/10 rounded-2xl text-[#0a2342] dark:text-white border border-[#0a2342]/20">
+                    <Filter className="w-6 h-6" strokeWidth={2.5} />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Filtros Avançados</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Configure os filtros para personalizar a visualização</p>
+                    <h3 className="text-lg font-black text-[#0a2342] dark:text-white uppercase tracking-tight">Filtros Avançados</h3>
+                    <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest opacity-70">Personalize sua visualização</p>
                   </div>
                 </div>
               </div>
-              <div className="p-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+              <div className="p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
                   {/* Busca por texto */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Buscar:</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-[#0a2342] dark:text-white/70">Buscar:</label>
                     <div className="relative">
-                      <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         placeholder="Nome da conta..."
                         value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
-                        className="pl-8"
+                        className="pl-10 h-10 rounded-full glass border-white/40 text-xs font-bold"
                         data-testid="input-search"
                       />
-                      {searchText && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="absolute right-1 top-1 h-6 w-6 p-0"
-                          onClick={() => setSearchText('')}
-                          data-testid="button-clear-search"
-                        >
-                          <X className="h-3 w-3" />
-                        </Button>
-                      )}
                     </div>
                   </div>
 
                   {/* Filtro por tipo */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Tipo:</label>
-                    <Tabs value={filterType} onValueChange={(value: any) => setFilterType(value)}>
-                      <TabsList className="grid w-full grid-cols-3">
-                        <TabsTrigger value="all" className="text-xs">Todos</TabsTrigger>
-                        <TabsTrigger value="bills" className="text-xs">Contas</TabsTrigger>
-                        <TabsTrigger value="income" className="text-xs">Receitas</TabsTrigger>
-                      </TabsList>
-                    </Tabs>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-[#0a2342] dark:text-white/70">Tipo:</label>
+                    <div className="flex bg-white/40 dark:bg-black/20 p-1 rounded-full border border-white/20">
+                        <button
+                            onClick={() => setFilterType('all')}
+                            className={`flex-1 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-tighter transition-all ${
+                                filterType === 'all' 
+                                ? 'bg-[#0a2342] text-white' 
+                                : 'text-muted-foreground hover:bg-white/50'
+                            }`}
+                        >Todos</button>
+                        <button
+                            onClick={() => setFilterType('bills')}
+                            className={`flex-1 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-tighter transition-all ${
+                                filterType === 'bills' 
+                                ? 'bg-[#0a2342] text-white' 
+                                : 'text-muted-foreground hover:bg-white/50'
+                            }`}
+                        >Contas</button>
+                        <button
+                            onClick={() => setFilterType('income')}
+                            className={`flex-1 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-tighter transition-all ${
+                                filterType === 'income' 
+                                ? 'bg-[#0a2342] text-white' 
+                                : 'text-muted-foreground hover:bg-white/50'
+                            }`}
+                        >Receitas</button>
+                    </div>
                   </div>
 
                   {/* Filtro por categoria */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Categoria:</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-[#0a2342] dark:text-white/70">Categoria:</label>
                     <Select value={filterCategory} onValueChange={setFilterCategory}>
-                      <SelectTrigger data-testid="select-category">
+                      <SelectTrigger className="h-10 rounded-full glass border-white/40 text-xs font-bold uppercase tracking-wider">
                         <SelectValue placeholder="Todas" />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Todas as categorias</SelectItem>
+                      <SelectContent className="rounded-2xl border-none shadow-2xl glass">
+                        <SelectItem value="all" className="font-bold text-xs uppercase">Todas</SelectItem>
                         {categories.map((category: any) => (
-                          <SelectItem key={category.id} value={category.id}>
+                          <SelectItem key={category.id} value={category.id} className="font-bold text-xs uppercase">
                             {category.name}
                           </SelectItem>
                         ))}
@@ -500,36 +523,33 @@ export default function CalendarioPage() {
 
                   {/* Filtro por status */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Status:</label>
-                    <Select value={filterStatus} onValueChange={(value: 'all' | 'paid' | 'unpaid') => setFilterStatus(value)}>
-                      <SelectTrigger data-testid="select-status">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-[#0a2342] dark:text-white/70">Status:</label>
+                    <Select value={filterStatus} onValueChange={(value: any) => setFilterStatus(value)}>
+                      <SelectTrigger className="h-10 rounded-full glass border-white/40 text-xs font-bold uppercase tracking-wider">
                         <SelectValue placeholder="Todos" />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Todos</SelectItem>
-                        <SelectItem value="paid">Pago</SelectItem>
-                        <SelectItem value="unpaid">Pendente</SelectItem>
+                      <SelectContent className="rounded-2xl border-none shadow-2xl glass">
+                        <SelectItem value="all" className="font-bold text-xs uppercase">Todos</SelectItem>
+                        <SelectItem value="paid" className="font-bold text-xs uppercase">Pago</SelectItem>
+                        <SelectItem value="unpaid" className="font-bold text-xs uppercase">Pendente</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
 
                 {/* Resumo dos filtros e botão limpar */}
-                <div className="flex items-center justify-between pt-4 border-t">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
-                    <Badge variant="outline" className="bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400">
+                <div className="flex items-center justify-between pt-6 border-t border-white/20">
+                  <div className="flex items-center gap-2">
+                    <Badge className="bg-emerald-600 text-white font-black text-[9px] uppercase tracking-tighter px-3 py-1 rounded-full">
                       {filteredEvents.filter(e => e.type === 'income').length} Receitas
                     </Badge>
-                    <Badge variant="outline" className="bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400">
+                    <Badge className="bg-red-600 text-white font-black text-[9px] uppercase tracking-tighter px-3 py-1 rounded-full">
                       {filteredEvents.filter(e => e.type === 'bill').length} Contas
-                    </Badge>
-                    <Badge variant="outline" className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400">
-                      {filteredEvents.length} Total
                     </Badge>
                   </div>
 
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     onClick={() => {
                       setFilterType('all');
@@ -537,8 +557,7 @@ export default function CalendarioPage() {
                       setFilterStatus('all');
                       setSearchText('');
                     }}
-                    className="text-xs"
-                    data-testid="button-clear-filters"
+                    className="h-8 rounded-full text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:bg-[#0a2342] hover:text-white transition-all"
                   >
                     Limpar Filtros
                   </Button>
@@ -548,34 +567,24 @@ export default function CalendarioPage() {
           )}
 
           {/* Navegação de datas */}
-          <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden mb-6">
-            <div className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-green-100 dark:bg-green-900/20 rounded-lg">
-                  <CalendarIcon className="w-5 h-5 text-green-600 dark:text-green-400" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Navegação do Calendário</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Navegue entre os períodos e veja resumos financeiros</p>
-                </div>
-              </div>
-            </div>
-            <div className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
+          <div className="glass rounded-3xl shadow-lg border-white/40 overflow-hidden mb-8">
+            <div className="bg-gradient-to-r from-emerald-50 to-green-50 dark:from-white/5 dark:to-white/10 px-6 py-6 border-b border-white/40">
+              <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div className="flex items-center gap-4 order-2 md:order-1">
                   <Button
                     variant="outline"
-                    size="sm"
+                    size="icon"
                     onClick={navigatePrevious}
+                    className="h-10 w-10 rounded-full glass border-white/40 hover:bg-white/20 transition-all shadow-sm"
                     data-testid="button-navigate-previous"
                   >
-                    <ChevronLeft size={16} />
+                    <ChevronLeft size={20} />
                   </Button>
 
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={navigateToday}
+                    className="h-10 px-6 rounded-full glass border-white/40 text-[11px] font-black uppercase tracking-widest hover:bg-[#0a2342] hover:text-white transition-all shadow-sm"
                     data-testid="button-navigate-today"
                   >
                     Hoje
@@ -583,27 +592,29 @@ export default function CalendarioPage() {
 
                   <Button
                     variant="outline"
-                    size="sm"
+                    size="icon"
                     onClick={navigateNext}
+                    className="h-10 w-10 rounded-full glass border-white/40 hover:bg-white/20 transition-all shadow-sm"
                     data-testid="button-navigate-next"
                   >
-                    <ChevronRight size={16} />
+                    <ChevronRight size={20} />
                   </Button>
                 </div>
 
-                <h2 className="text-2xl font-bold text-foreground capitalize">
+                <h2 className="text-3xl font-black text-[#0a2342] dark:text-white uppercase tracking-tight capitalize order-1 md:order-2">
                   {displayTitle}
                 </h2>
 
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <TrendingUp className="w-4 h-4 text-green-600" />
-                    <span>R$ {filteredEvents.filter(e => e.type === 'income').reduce((sum, e) => sum + e.amount, 0).toFixed(2)}</span>
-                  </div>
-                  <div className="w-px h-4 bg-gray-300 dark:bg-gray-600" />
-                  <div className="flex items-center gap-1">
-                    <TrendingDown className="w-4 h-4 text-red-600" />
-                    <span>R$ {filteredEvents.filter(e => e.type === 'bill').reduce((sum, e) => sum + e.amount, 0).toFixed(2)}</span>
+                <div className="flex items-center gap-3 order-3">
+                  <div className="flex flex-col items-end">
+                    <div className="flex items-center gap-2">
+                      <p className="text-[10px] font-black uppercase tracking-tighter text-emerald-600">Entradas:</p>
+                      <span className="text-lg font-black text-emerald-600 tracking-tight italic">R$ {filteredEvents.filter(e => e.type === 'income').reduce((sum, e) => sum + e.amount, 0).toFixed(2)}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-[10px] font-black uppercase tracking-tighter text-red-600">Saídas:</p>
+                      <span className="text-lg font-black text-red-600 tracking-tight italic">R$ {filteredEvents.filter(e => e.type === 'bill').reduce((sum, e) => sum + e.amount, 0).toFixed(2)}</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -614,15 +625,15 @@ export default function CalendarioPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Calendário Principal */}
           <div className="lg:col-span-2">
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden">
-              <div className="bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-indigo-100 dark:bg-indigo-900/20 rounded-lg">
-                    <CalendarIcon className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            <div className="glass rounded-3xl shadow-lg border-white/40 overflow-hidden h-full">
+              <div className="bg-gradient-to-r from-[#0a2342]/10 to-[#1a3a5f]/10 dark:from-white/5 dark:to-white/10 px-6 py-5 border-b border-white/40">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 bg-white/40 rounded-2xl text-[#0a2342] dark:text-white border border-white/40">
+                    <CalendarIcon className="w-6 h-6" strokeWidth={2.5} />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{displayTitle}</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Clique em uma data para ver os eventos do dia</p>
+                    <h3 className="text-lg font-black text-[#0a2342] dark:text-white uppercase tracking-tight">Grade Mensal</h3>
+                    <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest opacity-70">Agenda completa de compromissos</p>
                   </div>
                 </div>
               </div>

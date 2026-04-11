@@ -597,140 +597,145 @@ export default function ContasPage() {
           </div>
         </CardContent>
       </Card>
-    );
-  };
-
-  return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-6 py-8">
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-3xl font-bold text-foreground mb-2">Gerenciar Contas</h1>
-              <p className="text-muted-foreground">
-                Organize suas contas fixas, parceladas e avulsas em um só lugar
-              </p>
-            </div>
-            <Button onClick={() => setIsAddModalOpen(true)} className="flex items-center gap-2" data-testid="add-bill-button">
-              <Plus size={16} />
-              Nova Conta
-            </Button>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 gap-6 pt-10 lg:pt-0">
+          <div className="space-y-1">
+            <h1 className="text-3xl font-black text-foreground tracking-tight">Gerenciar Contas</h1>
+            <p className="text-sm text-muted-foreground font-medium">
+              Organize suas contas fixas, parceladas e avulsas em um só lugar
+            </p>
           </div>
+          <Button 
+            onClick={() => setIsAddModalOpen(true)} 
+            className="h-11 px-6 rounded-full bg-gradient-to-r from-[#0a2342] to-[#1a3a5f] text-white font-black text-[11px] uppercase tracking-widest shadow-xl shadow-blue-900/20 hover:scale-[1.03] hover:shadow-blue-900/30 transition-all duration-300 active:scale-95 flex items-center gap-2 border border-white/10 w-full sm:w-auto justify-center" 
+            data-testid="add-bill-button"
+          >
+            <Plus size={16} strokeWidth={3} />
+            Nova Conta
+          </Button>
+        </div>
 
+        <div className="flex flex-col gap-6 mb-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex flex-1 w-full md:w-auto items-center gap-2">
-              <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={16} />
-                <Input
-                  placeholder="Pesquisar contas..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 pr-8"
-                  data-testid="search-bills"
-                />
-                {searchTerm && (
+            <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+              {/* Seletor de Período estalizado */}
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 w-full sm:w-auto">
+                {months.map((m) => (
                   <button
-                    onClick={() => setSearchTerm("")}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                    key={m.value}
+                    onClick={() => setSelectedMonth(m.value)}
+                    className={`px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap border shadow-sm ${
+                      selectedMonth === m.value 
+                      ? 'bg-[#0a2342] text-white border-transparent shadow-blue-900/20' 
+                      : 'bg-white/50 dark:bg-white/5 text-muted-foreground border-white/40 hover:bg-white/80 dark:hover:bg-white/10'
+                    }`}
                   >
-                    <X size={14} />
+                    {m.label}
                   </button>
-                )}
+                ))}
               </div>
 
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                  <SelectTrigger className="w-[140px]">
-                    <SelectValue placeholder="Mês" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {months.map((month) => (
-                      <SelectItem key={month.value} value={month.value}>
-                        {month.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 <Select value={selectedYear} onValueChange={setSelectedYear}>
-                  <SelectTrigger className="w-[100px]">
+                  <SelectTrigger className="h-10 w-[90px] glass rounded-full border-white/40 font-black text-[11px] uppercase tracking-wider justify-center focus:ring-primary/20">
                     <SelectValue placeholder="Ano" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="rounded-2xl border-none shadow-2xl glass">
                     {years.map((year) => (
-                      <SelectItem key={year} value={year}>
+                      <SelectItem key={year} value={year} className="font-bold text-xs uppercase">
                         {year}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+
+                <div className="relative flex-1 sm:w-64">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={14} />
+                  <Input
+                    placeholder="Pesquisar..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="h-10 pl-9 pr-8 glass rounded-full border-white/40 text-xs font-bold placeholder:font-medium focus-visible:ring-primary/20"
+                    data-testid="search-bills"
+                  />
+                  {searchTerm && (
+                    <button
+                      onClick={() => setSearchTerm("")}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 p-1 glass rounded-full border-white/40 shadow-sm self-end md:self-auto">
               <Button
-                variant={viewMode === "cards" ? "default" : "outline"}
+                variant="ghost"
                 size="sm"
                 onClick={() => setViewMode("cards")}
+                className={`h-8 w-8 rounded-full p-0 transition-all ${viewMode === "cards" ? 'bg-[#0a2342] text-white shadow-md' : 'text-muted-foreground hover:bg-black/5'}`}
                 data-testid="view-cards"
               >
                 <Grid3X3 size={16} />
               </Button>
               <Button
-                variant={viewMode === "list" ? "default" : "outline"}
+                variant="ghost"
                 size="sm"
                 onClick={() => setViewMode("list")}
+                className={`h-8 w-8 rounded-full p-0 transition-all ${viewMode === "list" ? 'bg-[#0a2342] text-white shadow-md' : 'text-muted-foreground hover:bg-black/5'}`}
                 data-testid="view-list"
               >
                 <List size={16} />
               </Button>
             </div>
           </div>
-        </div>
-
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-          <div className="bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <div className="flex items-center justify-between">
+        </div>        <div className="glass rounded-3xl shadow-lg border-white/40 overflow-hidden">
+          <div className="bg-gradient-to-r from-[#0a2342]/10 to-[#1a3a5f]/10 dark:from-white/5 dark:to-white/10 px-6 py-5 border-b border-white/40">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-gray-900 dark:text-white">Todas as Contas</h2>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {allBillsWithType.length} contas encontradas
+                <h2 className="text-xl font-black text-[#0a2342] dark:text-white uppercase tracking-tight">Todas as Contas</h2>
+                <p className="text-xs text-muted-foreground font-black uppercase tracking-widest mt-0.5">
+                  {allBillsWithType.length} registros encontrados
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className="bg-[#0a2342] text-white font-black text-[10px] uppercase tracking-tighter px-3 py-1 rounded-full shadow-sm">
                   {allBillsWithType.filter(b => b.billType === 'fixa').length} Fixas
                 </Badge>
-                <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400">
+                <Badge className="bg-purple-600 text-white font-black text-[10px] uppercase tracking-tighter px-3 py-1 rounded-full shadow-sm">
                   {allBillsWithType.filter(b => b.billType === 'parcelada').length} Parceladas
                 </Badge>
-                <Badge className="bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400">
+                <Badge className="bg-emerald-600 text-white font-black text-[10px] uppercase tracking-tighter px-3 py-1 rounded-full shadow-sm">
                   {allBillsWithType.filter(b => b.billType === 'avulsa').length} Avulsas
                 </Badge>
               </div>
             </div>
           </div>
 
-          <div className="p-4">
-            <div className={viewMode === "cards" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" : "space-y-2"}>
+          <div className="p-4 sm:p-6">
+            <div className={viewMode === "cards" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "space-y-3"}>
               {allBillsWithType.map((bill: any) => (
                 <BillCard key={bill.id} bill={bill} />
               ))}
 
               {allBillsWithType.length === 0 && (
-                <div className="col-span-full flex flex-col items-center justify-center py-12 text-muted-foreground">
-                  <div className="w-20 h-20 mb-4 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-                    <i className="fas fa-receipt text-3xl text-gray-400"></i>
+                <div className="col-span-full flex flex-col items-center justify-center py-20 text-muted-foreground">
+                  <div className="w-24 h-24 mb-6 rounded-3xl glass flex items-center justify-center border-white/40 shadow-xl">
+                    <Search className="w-10 h-10 text-[#0a2342]/40" />
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2 text-center">
+                  <h3 className="text-xl font-black text-[#0a2342] dark:text-white mb-2 text-center uppercase tracking-tight">
                     Nenhuma conta encontrada
                   </h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-4 text-center max-w-md">
-                    Comece criando sua primeira conta para organizar suas finanças.
+                  <p className="text-sm text-muted-foreground mb-8 text-center max-w-md font-medium">
+                    Não encontramos registros para os filtros selecionados. Tente ajustar sua pesquisa ou mude o período.
                   </p>
-                  <Button onClick={() => setIsAddModalOpen(true)} className="flex items-center gap-2 mx-auto">
-                    <Plus size={16} />
-                    Adicionar Primeira Conta
+                  <Button 
+                    onClick={() => setIsAddModalOpen(true)} 
+                    className="rounded-full bg-[#0a2342] text-white font-black text-[11px] uppercase tracking-widest px-8"
+                  >
+                    Adicionar Nova Conta
                   </Button>
                 </div>
               )}

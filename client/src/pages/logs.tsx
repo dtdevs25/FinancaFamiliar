@@ -118,135 +118,125 @@ export default function LogsPage() {
   return (
     <div className="pb-safe">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6">
-            <div className="mb-4 lg:mb-0">
-              <h1 className="text-3xl font-bold text-foreground mb-2 flex items-center gap-3">
-                <ScrollText className="w-8 h-8 text-primary" />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 gap-6 pt-10 lg:pt-0">
+          <div className="space-y-1">
+            <h1 className="text-3xl font-black text-foreground tracking-tight flex items-center gap-3">
+                <ScrollText className="w-8 h-8 text-[#0a2342] dark:text-white" strokeWidth={2.5} />
                 Logs do Sistema
-              </h1>
-              <p className="text-muted-foreground">
+            </h1>
+            <p className="text-sm text-muted-foreground font-medium">
                 Acompanhe todas as atividades e mudanças no sistema
-              </p>
-            </div>
-
-            <div className="flex items-center gap-4 flex-wrap">
-              <Button
-                variant={showFilters ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowFilters(!showFilters)}
-                className="flex items-center gap-2"
-                data-testid="button-toggle-filters"
-              >
-                <Filter size={16} />
-                Filtros
-              </Button>
-
-              <Select value={limit.toString()} onValueChange={(value) => setLimit(Number(value))}>
-                <SelectTrigger className="w-32">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="25">25 itens</SelectItem>
-                  <SelectItem value="50">50 itens</SelectItem>
-                  <SelectItem value="100">100 itens</SelectItem>
-                  <SelectItem value="200">200 itens</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            </p>
           </div>
+
+          <div className="flex items-center gap-3 w-full lg:w-auto">
+            <Button
+              variant={showFilters ? "default" : "outline"}
+              size="sm"
+              onClick={() => setShowFilters(!showFilters)}
+              className={`h-10 px-4 rounded-full font-black text-[10px] uppercase tracking-widest transition-all ${
+                showFilters 
+                ? 'bg-[#0a2342] text-white' 
+                : 'glass border-white/40 text-muted-foreground'
+              }`}
+              data-testid="button-toggle-filters"
+            >
+              <Filter size={16} className="mr-2" />
+              Filtros
+            </Button>
+
+            <Select value={limit.toString()} onValueChange={(value) => setLimit(Number(value))}>
+              <SelectTrigger className="h-10 w-32 glass rounded-full border-white/40 font-black text-[11px] uppercase tracking-wider justify-between">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-2xl border-none shadow-2xl glass font-black text-[11px] uppercase tracking-tight">
+                <SelectItem value="25">25 itens</SelectItem>
+                <SelectItem value="50">50 itens</SelectItem>
+                <SelectItem value="100">100 itens</SelectItem>
+                <SelectItem value="200">200 itens</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>坊div>
 
           {/* Filtros expansíveis */}
           {showFilters && (
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden mb-6">
-              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg">
-                    <Filter className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <div className="glass rounded-3xl shadow-lg border-white/40 overflow-hidden mb-8 animate-in fade-in slide-in-from-top-4 duration-300">
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-white/5 dark:to-white/10 px-6 py-5 border-b border-white/40">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 bg-[#0a2342]/10 rounded-2xl text-[#0a2342] dark:text-white border border-[#0a2342]/20">
+                    <Filter className="w-6 h-6" strokeWidth={2.5} />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Filtros de Logs</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Configure os filtros para encontrar logs específicos</p>
+                    <h3 className="text-lg font-black text-[#0a2342] dark:text-white uppercase tracking-tight">Filtros de Log</h3>
+                    <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest opacity-70">Busca refinada de eventos</p>
                   </div>
                 </div>
               </div>
-              <div className="p-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+              <div className="p-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                   {/* Busca por texto */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Buscar:</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-[#0a2342] dark:text-white/70">Buscar:</label>
                     <div className="relative">
-                      <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         placeholder="Buscar nos logs..."
                         value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
-                        className="pl-8"
+                        className="pl-10 h-10 rounded-full glass border-white/40 text-xs font-bold"
                         data-testid="input-search"
                       />
-                      {searchText && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="absolute right-1 top-1 h-6 w-6 p-0"
-                          onClick={() => setSearchText('')}
-                          data-testid="button-clear-search"
-                        >
-                          <X className="h-3 w-3" />
-                        </Button>
-                      )}
                     </div>
                   </div>
 
                   {/* Filtro por ação */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Ação:</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-[#0a2342] dark:text-white/70">Ação:</label>
                     <Select value={filterAction} onValueChange={setFilterAction}>
-                      <SelectTrigger data-testid="select-action">
+                      <SelectTrigger className="h-10 rounded-full glass border-white/40 text-xs font-bold uppercase tracking-wider">
                         <SelectValue placeholder="Todas" />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Todas as ações</SelectItem>
-                        <SelectItem value="create">Criação</SelectItem>
-                        <SelectItem value="update">Atualização</SelectItem>
-                        <SelectItem value="delete">Exclusão</SelectItem>
-                        <SelectItem value="payment">Pagamento</SelectItem>
+                      <SelectContent className="rounded-2xl border-none shadow-2xl glass">
+                        <SelectItem value="all" className="font-bold text-xs uppercase">Todas as ações</SelectItem>
+                        <SelectItem value="create" className="font-bold text-xs uppercase">Criação</SelectItem>
+                        <SelectItem value="update" className="font-bold text-xs uppercase">Atualização</SelectItem>
+                        <SelectItem value="delete" className="font-bold text-xs uppercase">Exclusão</SelectItem>
+                        <SelectItem value="payment" className="font-bold text-xs uppercase">Pagamento</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   {/* Filtro por tipo de entidade */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Tipo:</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-[#0a2342] dark:text-white/70">Tipo:</label>
                     <Select value={filterEntity} onValueChange={setFilterEntity}>
-                      <SelectTrigger data-testid="select-entity">
+                      <SelectTrigger className="h-10 rounded-full glass border-white/40 text-xs font-bold uppercase tracking-wider">
                         <SelectValue placeholder="Todos" />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Todos os tipos</SelectItem>
-                        <SelectItem value="bill">Contas</SelectItem>
-                        <SelectItem value="income">Receitas</SelectItem>
-                        <SelectItem value="category">Categorias</SelectItem>
-                        <SelectItem value="goal">Metas</SelectItem>
+                      <SelectContent className="rounded-2xl border-none shadow-2xl glass">
+                        <SelectItem value="all" className="font-bold text-xs uppercase">Todos os tipos</SelectItem>
+                        <SelectItem value="bill" className="font-bold text-xs uppercase">Contas</SelectItem>
+                        <SelectItem value="income" className="font-bold text-xs uppercase">Receitas</SelectItem>
+                        <SelectItem value="category" className="font-bold text-xs uppercase">Categorias</SelectItem>
+                        <SelectItem value="goal" className="font-bold text-xs uppercase">Metas</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
 
                 {/* Resumo dos filtros */}
-                <div className="flex items-center justify-between pt-4 border-t">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
-                    <Badge variant="outline" className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400">
-                      {filteredLogs.length} logs encontrados
-                    </Badge>
-                  </div>
+                <div className="flex items-center justify-between pt-6 border-t border-white/20">
+                  <Badge className="bg-[#0a2342] text-white font-black text-[9px] uppercase tracking-tighter px-3 py-1 rounded-full">
+                    {filteredLogs.length} registros encontrados
+                  </Badge>
 
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     onClick={clearAllFilters}
-                    className="text-xs"
+                    className="h-8 rounded-full text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:bg-[#0a2342] hover:text-white transition-all"
                     data-testid="button-clear-filters"
                   >
                     Limpar Filtros
@@ -258,19 +248,21 @@ export default function LogsPage() {
         </div>
 
         {/* Lista de Logs */}
-        <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden">
-          <div className="bg-gradient-to-r from-gray-50 to-slate-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="glass rounded-3xl shadow-lg border-white/40 overflow-hidden">
+          <div className="bg-gradient-to-r from-[#0a2342]/10 to-[#1a3a5f]/10 dark:from-white/5 dark:to-white/10 px-6 py-5 border-b border-white/40">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-gray-100 dark:bg-gray-900/20 rounded-lg">
-                  <ScrollText className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-white/40 rounded-2xl text-[#0a2342] dark:text-white border border-white/40">
+                  <ScrollText className="w-6 h-6" strokeWidth={2.5} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Logs de Atividade</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Registros de todas as ações realizadas no sistema</p>
+                  <h3 className="text-lg font-black text-[#0a2342] dark:text-white uppercase tracking-tight">Atividades</h3>
+                  <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest opacity-70">Monitoramento em tempo real</p>
                 </div>
               </div>
-              <Badge variant="outline">{filteredLogs.length} registros</Badge>
+              <Badge className="bg-[#0a2342] text-white font-black text-[9px] uppercase tracking-tighter px-3 py-1 rounded-full">
+                {filteredLogs.length} registros
+              </Badge>
             </div>
           </div>
           <div className="p-0">

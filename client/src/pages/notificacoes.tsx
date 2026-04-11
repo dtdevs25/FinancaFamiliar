@@ -86,16 +86,6 @@ export default function NotificacoesPage() {
     }
   };
 
-  const getNotificationBorderColor = (type: string) => {
-    switch (type) {
-      case "warning": return "border-l-yellow-500";
-      case "error": return "border-l-red-500";
-      case "success": return "border-l-green-500";
-      case "info": return "border-l-blue-500";
-      default: return "border-l-gray-500";
-    }
-  };
-
   const getNotificationGradient = (type: string) => {
     switch (type) {
       case "warning": return "from-yellow-50 to-orange-50";
@@ -117,24 +107,28 @@ export default function NotificacoesPage() {
   };
 
   const NotificationCard = ({ notification }: { notification: Notification }) => (
-    <div className={`bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 ${!notification.isRead ? 'border-2 border-blue-200 dark:border-blue-700' : ''}`}>
-      <div className={`bg-gradient-to-r ${getNotificationGradient(notification.type)} dark:from-gray-800 dark:to-gray-900 px-6 py-4 border-b border-gray-200 dark:border-gray-700`}>
-        <div className="flex items-center gap-3">
-          <div className={`p-2 ${getNotificationIconBg(notification.type)} rounded-lg`}>
+    <div className={`glass rounded-3xl shadow-lg border-white/40 overflow-hidden hover:shadow-xl transition-all duration-300 relative group ${!notification.isRead ? 'ring-2 ring-[#0a2342]/20' : ''}`}>
+      {!notification.isRead && (
+        <div className="absolute top-0 left-0 w-1.5 h-full bg-[#0a2342]"></div>
+      )}
+      <div className={`bg-gradient-to-r ${getNotificationGradient(notification.type)} dark:from-white/5 dark:to-white/10 px-6 py-5 border-b border-white/40`}>
+        <div className="flex items-center gap-4">
+          <div className={`p-3 ${getNotificationIconBg(notification.type)} rounded-2xl border border-white/40 shadow-inner`}>
             <i className={`${getNotificationIcon(notification.type)} text-lg`}></i>
           </div>
           <div className="flex-1">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{notification.title}</h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400">{notification.message}</p>
+            <h3 className="text-lg font-black text-[#0a2342] dark:text-white uppercase tracking-tight">{notification.title}</h3>
+            <p className="text-xs text-muted-foreground font-medium">{notification.message}</p>
           </div>
           {!notification.isRead && (
-            <Badge variant="destructive" className="text-xs">Nova</Badge>
+            <Badge className="bg-[#0a2342] text-white font-black text-[9px] uppercase tracking-tighter px-3 py-1 rounded-full animate-pulse italic">Nova</Badge>
           )}
         </div>
       </div>
-      <div className="p-6">
+      <div className="px-6 py-4 bg-white/30 dark:bg-black/10">
         <div className="flex items-center justify-between">
-          <div className="text-xs text-muted-foreground">
+          <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-black uppercase tracking-widest opacity-70">
+            <i className="far fa-clock"></i>
             {new Date(notification.createdAt).toLocaleString('pt-BR')}
           </div>
           {!notification.isRead && (
@@ -143,8 +137,9 @@ export default function NotificacoesPage() {
               size="sm"
               onClick={() => markAsReadMutation.mutate(notification.id)}
               disabled={markAsReadMutation.isPending}
+              className="h-8 px-4 rounded-full glass border-white/40 text-[10px] font-black uppercase tracking-widest hover:bg-[#0a2342] hover:text-white transition-all"
             >
-              Marcar como lida
+              Marcar lida
             </Button>
           )}
         </div>
@@ -153,98 +148,75 @@ export default function NotificacoesPage() {
   );
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-6 py-8">
-        <div className="mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6">
-            <div>
-              <h1 className="text-3xl font-bold text-foreground mb-2">Notificações</h1>
-              <p className="text-muted-foreground">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 gap-6 pt-10 lg:pt-0">
+          <div className="space-y-1">
+            <h1 className="text-3xl font-black text-foreground tracking-tight flex items-center gap-3">
+                <i className="fas fa-bell text-[#0a2342] dark:text-white"></i>
+                Notificações
+            </h1>
+            <p className="text-sm text-muted-foreground font-medium">
                 Acompanhe alertas importantes sobre suas finanças
-              </p>
-            </div>
+            </p>
+          </div>
 
-            <div className="flex items-center space-x-4">
-              <Badge variant="outline" className="text-sm">
-                {unreadCount} não lida{unreadCount !== 1 ? 's' : ''}
-              </Badge>
+          <div className="flex items-center gap-3">
+            <Badge className="bg-[#0a2342]/10 text-[#0a2342] dark:text-white border-[#0a2342]/20 font-black text-[10px] uppercase tracking-widest px-4 py-2 rounded-full">
+              {unreadCount} pendente{unreadCount !== 1 ? 's' : ''}
+            </Badge>
 
-              {unreadCount > 0 && (
-                <Button
-                  variant="outline"
-                  onClick={() => markAllAsReadMutation.mutate()}
-                  disabled={markAllAsReadMutation.isPending}
-                >
-                  Marcar todas como lidas
-                </Button>
-              )}
-            </div>
+            {unreadCount > 0 && (
+              <Button
+                variant="outline"
+                onClick={() => markAllAsReadMutation.mutate()}
+                disabled={markAllAsReadMutation.isPending}
+                className="h-10 px-6 rounded-full glass border-white/40 text-[10px] font-black uppercase tracking-widest hover:bg-[#0a2342] hover:text-white transition-all shadow-sm"
+              >
+                Ler todas
+              </Button>
+            )}
           </div>
         </div>
 
-        {/* Estatísticas de notificações - Moved to top */}
+        {/* Estatísticas de notificações */}
         {notifications.length > 0 && (
-          <div className="mb-8 grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden">
-              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg">
-                    <i className="fas fa-bell text-lg text-blue-600 dark:text-blue-400"></i>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-medium text-muted-foreground">Total</h3>
-                    <div className="text-2xl font-bold text-blue-600">
-                      {notifications.length}
-                    </div>
-                  </div>
+          <div className="mb-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="glass rounded-3xl shadow-md overflow-hidden relative group">
+              <div className="absolute top-0 left-0 w-1 h-full bg-blue-500"></div>
+              <div className="bg-gradient-to-br from-blue-50/50 to-indigo-50/50 dark:from-white/5 dark:to-white/10 px-5 py-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70 mb-1">Total</p>
+                <div className="text-2xl font-black text-blue-600 tracking-tight italic">
+                  {notifications.length}
                 </div>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden">
-              <div className="bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-yellow-100 dark:bg-yellow-900/20 rounded-lg">
-                    <i className="fas fa-exclamation-triangle text-lg text-yellow-600 dark:text-yellow-400"></i>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-medium text-muted-foreground">Avisos</h3>
-                    <div className="text-2xl font-bold text-yellow-600">
-                      {notifications.filter((n: any) => n.type === 'warning').length}
-                    </div>
-                  </div>
+            <div className="glass rounded-3xl shadow-md overflow-hidden relative group">
+              <div className="absolute top-0 left-0 w-1 h-full bg-yellow-500"></div>
+              <div className="bg-gradient-to-br from-yellow-50/50 to-orange-50/50 dark:from-white/5 dark:to-white/10 px-5 py-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70 mb-1">Avisos</p>
+                <div className="text-2xl font-black text-yellow-600 tracking-tight italic">
+                  {notifications.filter((n: any) => n.type === 'warning').length}
                 </div>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden">
-              <div className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-green-100 dark:bg-green-900/20 rounded-lg">
-                    <i className="fas fa-check-circle text-lg text-green-600 dark:text-green-400"></i>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-medium text-muted-foreground">Sucessos</h3>
-                    <div className="text-2xl font-bold text-green-600">
-                      {notifications.filter((n: any) => n.type === 'success').length}
-                    </div>
-                  </div>
+            <div className="glass rounded-3xl shadow-md overflow-hidden relative group">
+              <div className="absolute top-0 left-0 w-1 h-full bg-green-500"></div>
+              <div className="bg-gradient-to-br from-green-50/50 to-emerald-50/50 dark:from-white/5 dark:to-white/10 px-5 py-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70 mb-1">Sucessos</p>
+                <div className="text-2xl font-black text-green-600 tracking-tight italic">
+                  {notifications.filter((n: any) => n.type === 'success').length}
                 </div>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden">
-              <div className="bg-gradient-to-r from-red-50 to-pink-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-red-100 dark:bg-red-900/20 rounded-lg">
-                    <i className="fas fa-exclamation-circle text-lg text-red-600 dark:text-red-400"></i>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-medium text-muted-foreground">Críticos</h3>
-                    <div className="text-2xl font-bold text-red-600">
-                      {notifications.filter((n: any) => n.type === 'error').length}
-                    </div>
-                  </div>
+            <div className="glass rounded-3xl shadow-md overflow-hidden relative group">
+              <div className="absolute top-0 left-0 w-1 h-full bg-red-500"></div>
+              <div className="bg-gradient-to-br from-red-50/50 to-pink-50/50 dark:from-white/5 dark:to-white/10 px-5 py-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70 mb-1">Críticos</p>
+                <div className="text-2xl font-black text-red-600 tracking-tight italic">
+                  {notifications.filter((n: any) => n.type === 'error').length}
                 </div>
               </div>
             </div>
@@ -252,54 +224,41 @@ export default function NotificacoesPage() {
         )}
 
         <Tabs value={filter} onValueChange={(value: any) => setFilter(value)} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="all">
-              Todas ({notifications.length})
-            </TabsTrigger>
-            <TabsTrigger value="unread">
-              Não lidas ({unreadCount})
-            </TabsTrigger>
-            <TabsTrigger value="read">
-              Lidas ({notifications.length - unreadCount})
-            </TabsTrigger>
+          <TabsList className="flex bg-white/40 dark:bg-black/20 p-1 rounded-2xl border border-white/20 h-auto gap-1 mb-8">
+            <TabsTrigger value="all" className="flex-1 rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Todas ({notifications.length})</TabsTrigger>
+            <TabsTrigger value="unread" className="flex-1 rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Não lidas ({unreadCount})</TabsTrigger>
+            <TabsTrigger value="read" className="flex-1 rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Lidas ({notifications.length - unreadCount})</TabsTrigger>
           </TabsList>
 
           <TabsContent value={filter} className="mt-6">
-            <div className="space-y-4">
+            <div className="space-y-6">
               {filteredNotifications.length > 0 ? (
                 filteredNotifications.map((notification: any) => (
                   <NotificationCard key={notification.id} notification={notification} />
                 ))
               ) : (
-                <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden">
-                  <div className="bg-gradient-to-r from-gray-50 to-slate-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-gray-100 dark:bg-gray-900/20 rounded-lg">
-                        <i className="fas fa-bell-slash text-lg text-gray-600 dark:text-gray-400"></i>
+                <div className="glass rounded-3xl shadow-lg border-white/40 overflow-hidden">
+                  <div className="bg-gradient-to-r from-gray-50 to-slate-50 dark:from-white/5 dark:to-white/10 px-6 py-12 border-b border-white/40">
+                    <div className="flex flex-col items-center justify-center text-center">
+                      <div className="p-4 bg-[#0a2342]/10 rounded-full mb-4">
+                        <i className="fas fa-bell-slash text-2xl text-[#0a2342] dark:text-white"></i>
                       </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                          {filter === "unread"
-                            ? "Nenhuma notificação não lida"
-                            : filter === "read"
-                              ? "Nenhuma notificação lida"
-                              : "Nenhuma notificação encontrada"
-                          }
-                        </h3>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          {filter === "all"
-                            ? "Você está em dia! Não há notificações no momento."
-                            : filter === "unread"
-                              ? "Todas as suas notificações foram lidas."
-                              : "Você ainda não leu nenhuma notificação."
-                          }
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-center justify-center py-12">
-                    <div className="text-center text-muted-foreground">
-                      <i className="fas fa-bell-slash text-4xl mb-4"></i>
+                      <h3 className="text-xl font-black text-[#0a2342] dark:text-white uppercase tracking-tight mb-2">
+                        {filter === "unread"
+                          ? "Nenhum pendente"
+                          : filter === "read"
+                            ? "Nenhum histórico"
+                            : "Caixa vazia"
+                        }
+                      </h3>
+                      <p className="text-xs text-muted-foreground font-medium max-w-md">
+                        {filter === "all"
+                          ? "Você está em dia! Não há notificações no momento."
+                          : filter === "unread"
+                            ? "Todas as suas notificações foram lidas."
+                            : "Você ainda não leu nenhuma notificação."
+                        }
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -307,8 +266,6 @@ export default function NotificacoesPage() {
             </div>
           </TabsContent>
         </Tabs>
-
-
       </div>
     </div>
   );
