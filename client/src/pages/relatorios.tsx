@@ -960,6 +960,5 @@ export default function RelatoriosPage() {
           </AlertDialogContent>
         </AlertDialog>
       </div>
-    </div>
   );
 }
