@@ -47,7 +47,8 @@ import {
   LogOut,
   Eye,
   ScrollText,
-  Wallet
+  Wallet,
+  Menu
 } from "lucide-react";
 
 interface MainLayoutProps {
@@ -217,7 +218,12 @@ function MainLayoutContent({ children }: MainLayoutProps) {
       {/* HEADER FIXO DE FORA A FORA - Z-INDEX REDUZIDO PARA Z-40 PARA NÃO COBRIR MODAIS (Z-50) */}
       <header className="fixed top-0 left-0 right-0 z-40 flex h-16 shrink-0 items-center justify-between border-b bg-white px-4 shadow-sm">
         {/* Lado Esquerdo: Logo Completo */}
-        <div className="flex items-center h-full py-2">
+        <div className="flex items-center gap-2 h-full py-2">
+          {isMobile && (
+            <SidebarTrigger className="h-9 w-9 text-slate-700">
+              <Menu size={20} strokeWidth={2.5} />
+            </SidebarTrigger>
+          )}
           <img
             src="/logo/LogoCompleto.png"
             alt="Santos Finance"
