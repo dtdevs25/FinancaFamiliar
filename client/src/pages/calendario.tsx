@@ -440,7 +440,6 @@ export default function CalendarioPage() {
           </div>
         </div>
     </div>
-          </div>
 
           {/* Filtros expansíveis */}
           {showFilters && (
