@@ -4,8 +4,8 @@
 
 :root {
   /* Brand Palette - Santos Finance (Gold, Black, White) */
-  --primary: hsl(40, 52%, 58%); /* Elegant Gold */
-  --primary-foreground: hsl(0, 0%, 10%);
+  --primary: hsl(215, 56%, 24%); /* Deep Blue from Logo */
+  --primary-foreground: hsl(0, 0%, 100%);
   
   --secondary: hsl(0, 0%, 15%); /* Deep Charcoal */
   --secondary-foreground: hsl(40, 10%, 95%);

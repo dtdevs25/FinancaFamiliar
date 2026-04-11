@@ -224,18 +224,17 @@ export default function CalendarView({ bills, incomes }: CalendarViewProps) {
   const weekDays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-800 overflow-hidden">
-      <div className="bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-indigo-100 dark:bg-indigo-900/20 rounded-lg">
-              <Calendar className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            </div>
+    <div className="glass animate-in overflow-hidden border-none shadow-md">
+        <div className="px-6 py-5 border-b border-border/50 bg-sky-500/10 transition-colors">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-sky-500 rounded-xl text-white shadow-lg shadow-sky-500/20">
+                <Calendar className="w-5 h-5" />
+              </div>
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-base font-black text-sky-700 dark:text-sky-400 uppercase tracking-wider">
                 {monthNames[currentMonth]} {currentYear}
               </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Visualize vencimentos e receitas</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
