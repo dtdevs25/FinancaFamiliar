@@ -1,0 +1,42 @@
+client/src/components/dashboard/BillsTable.tsx(185,43): error TS2367: This comparison appears to be unintentional because the types 'number' and 'string' have no overlap.
+client/src/components/dashboard/BillsTable.tsx(219,9): error TS2322: Type 'number' is not assignable to type 'string'.
+client/src/components/dashboard/BillsTable.tsx(243,9): error TS2322: Type 'number' is not assignable to type 'string'.
+client/src/components/dashboard/BillsTable.tsx(251,35): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+client/src/components/dashboard/BillsTable.tsx(262,33): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+client/src/components/dashboard/BillsTable.tsx(316,60): error TS2345: Argument of type 'number | null' is not assignable to parameter of type 'string | null'.
+  Type 'number' is not assignable to type 'string'.
+client/src/components/dashboard/NotificationsPanel.tsx(183,82): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+client/src/components/modals/AddBillModal.tsx(208,55): error TS2322: Type 'number' is not assignable to type 'string'.
+client/src/components/modals/CategoryManagementModal.tsx(178,35): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+client/src/contexts/AuthContext.tsx(162,3): error TS2322: Type 'number | null' is not assignable to type 'string | null'.
+  Type 'number' is not assignable to type 'string'.
+client/src/hooks/useAuth.ts(16,3): error TS2322: Type 'number | null' is not assignable to type 'string | null'.
+  Type 'number' is not assignable to type 'string'.
+client/src/pages/relatorios.tsx(202,7): error TS2322: Type 'string | number' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+client/src/pages/relatorios.tsx(226,35): error TS2322: Type 'number' is not assignable to type 'string'.
+client/src/pages/relatorios.tsx(631,61): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/auth.ts(130,40): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/auth.ts(133,41): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/auth.ts(137,45): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/auth.ts(144,47): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/auth.ts(154,49): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/auth.ts(161,50): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/auth.ts(222,47): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/auth.ts(233,49): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/auth.ts(243,51): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/auth.ts(253,49): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/auth.ts(254,52): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/auth.ts(282,45): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'string | undefined'.
+  Type 'number' is not assignable to type 'string'.
+server/auth.ts(289,48): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'string | undefined'.
+  Type 'number' is not assignable to type 'string'.
+server/auth.ts(353,40): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/replitAuth.ts(63,5): error TS2353: Object literal may only specify known properties, and 'id' does not exist in type '{ email: string; password?: string | null | undefined; firstName?: string | null | undefined; lastName?: string | null | undefined; profileImageUrl?: string | null | undefined; isEmailVerified?: boolean | ... 1 more ... | undefined; passwordResetToken?: string | ... 1 more ... | undefined; passwordResetExpires?: Dat...'.
+server/routes.ts(167,52): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/security.ts(262,9): error TS2322: Type 'number | undefined' is not assignable to type 'string | undefined'.
+  Type 'number' is not assignable to type 'string'.
+server/storage.ts(129,35): error TS2339: Property 'id' does not exist on type '{ email: string; password?: string | null | undefined; firstName?: string | null | undefined; lastName?: string | null | undefined; profileImageUrl?: string | null | undefined; isEmailVerified?: boolean | ... 1 more ... | undefined; passwordResetToken?: string | ... 1 more ... | undefined; passwordResetExpires?: Dat...'.
+server/storage.ts(129,68): error TS2339: Property 'id' does not exist on type '{ email: string; password?: string | null | undefined; firstName?: string | null | undefined; lastName?: string | null | undefined; profileImageUrl?: string | null | undefined; isEmailVerified?: boolean | ... 1 more ... | undefined; passwordResetToken?: string | ... 1 more ... | undefined; passwordResetExpires?: Dat...'.
+server/storage.ts(139,47): error TS2339: Property 'id' does not exist on type '{ email: string; password?: string | null | undefined; firstName?: string | null | undefined; lastName?: string | null | undefined; profileImageUrl?: string | null | undefined; isEmailVerified?: boolean | ... 1 more ... | undefined; passwordResetToken?: string | ... 1 more ... | undefined; passwordResetExpires?: Dat...'.
+shared/schema.ts(200,3): error TS2322: Type 'boolean' is not assignable to type 'never'.
