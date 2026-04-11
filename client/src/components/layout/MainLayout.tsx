@@ -353,10 +353,10 @@ function MainLayoutContent({ children }: MainLayoutProps) {
                         <SidebarMenuButton
                           onClick={() => navigateToPage(item.url)}
                           isActive={item.isActive}
-                          className="group h-12 hover:bg-accent transition-all data-[collapsible=icon]:justify-center"
+                          className="group h-12 group-data-[collapsible=icon]:h-16 hover:bg-accent transition-all data-[collapsible=icon]:justify-center"
                           data-testid={`nav-${item.title.toLowerCase()}`}
                         >
-                          <item.icon className="shrink-0 transition-all w-5 h-5 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:h-8 group-hover:scale-110" />
+                          <item.icon className="shrink-0 transition-all w-5 h-5 group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:h-10 group-hover:scale-110" />
                           <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-sm font-bold">{item.title}</span>
                         </SidebarMenuButton>
                       </TooltipTrigger>
@@ -374,10 +374,10 @@ function MainLayoutContent({ children }: MainLayoutProps) {
                       <SidebarMenuButton
                         onClick={() => navigateToPage("/notificacoes")}
                         isActive={location === "/notificacoes"}
-                        className="group h-12 hover:bg-accent transition-all data-[collapsible=icon]:justify-center relative"
+                        className="group h-12 group-data-[collapsible=icon]:h-16 hover:bg-accent transition-all data-[collapsible=icon]:justify-center relative"
                         data-testid="nav-notifications"
                       >
-                        <BellRing className="shrink-0 transition-all w-5 h-5 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:h-8 group-hover:scale-110" />
+                        <BellRing className="shrink-0 transition-all w-5 h-5 group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:h-10 group-hover:scale-110" />
                         <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-sm font-bold">Notificações</span>
                         {unreadCount > 0 && (
                           <SidebarMenuBadge className="group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 h-4 w-4 text-[10px]">
