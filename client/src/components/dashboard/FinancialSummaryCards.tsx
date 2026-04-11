@@ -75,8 +75,10 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
           <div className="p-6">
             <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/80">{card.title}</p>
-                <p className="text-2xl font-black tracking-tight text-foreground" data-testid={card.testId}>
+                {card.title !== "Receitas do Mês" && (
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/80">{card.title}</p>
+                )}
+                <p className={`${card.title === "Receitas do Mês" ? "text-3xl mt-2" : "text-2xl"} font-black tracking-tight text-foreground`} data-testid={card.testId}>
                   {card.value}
                 </p>
               </div>
