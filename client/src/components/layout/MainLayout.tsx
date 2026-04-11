@@ -57,7 +57,8 @@ interface MainLayoutProps {
 
 // Botão flutuante de recolher/expandir a sidebar (bolinha)
 function SidebarCollapseButton() {
-  const { state, toggleSidebar } = useSidebar();
+  const { state, toggleSidebar, isMobile } = useSidebar();
+  if (isMobile) return null;
   const isCollapsed = state === "collapsed";
 
   return (
@@ -220,9 +221,15 @@ function MainLayoutContent({ children }: MainLayoutProps) {
         {/* Lado Esquerdo: Logo Completo */}
         <div className="flex items-center gap-2 h-full py-2">
           {isMobile && (
-            <SidebarTrigger className="h-9 w-9 text-slate-700">
-              <Menu size={20} strokeWidth={2.5} />
-            </SidebarTrigger>
+            <Button
+              variant="ghost" 
+              size="icon"
+              onClick={() => toggleSidebar()}
+              className="h-10 w-10 text-slate-700 hover:bg-slate-100"
+              data-testid="mobile-menu-trigger"
+            >
+              <Menu size={24} strokeWidth={2.5} />
+            </Button>
           )}
           <img
             src="/logo/LogoCompleto.png"
