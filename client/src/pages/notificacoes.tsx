@@ -267,6 +267,5 @@ export default function NotificacoesPage() {
           </TabsContent>
         </Tabs>
       </div>
-    </div>
   );
 }
