@@ -62,7 +62,7 @@ function SidebarCollapseButton() {
   return (
     <button
       onClick={toggleSidebar}
-      className="fixed z-[60] flex items-center justify-center w-7 h-7 rounded-full bg-white border border-border shadow-md hover:bg-accent transition-all duration-200"
+      className="fixed z-[45] flex items-center justify-center w-7 h-7 rounded-full bg-white border border-border shadow-md hover:bg-accent transition-all duration-200"
       style={{
         // Posicionado um pouco abaixo do header (64px + 24px)
         top: "88px",
@@ -214,8 +214,8 @@ function MainLayoutContent({ children }: MainLayoutProps) {
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-background">
-      {/* HEADER FIXO DE FORA A FORA */}
-      <header className="fixed top-0 left-0 right-0 z-[60] flex h-16 shrink-0 items-center justify-between border-b bg-white px-4 shadow-sm">
+      {/* HEADER FIXO DE FORA A FORA - Z-INDEX REDUZIDO PARA Z-40 PARA NÃO COBRIR MODAIS (Z-50) */}
+      <header className="fixed top-0 left-0 right-0 z-40 flex h-16 shrink-0 items-center justify-between border-b bg-white px-4 shadow-sm">
         {/* Lado Esquerdo: Logo Completo */}
         <div className="flex items-center h-full py-2">
           <img
