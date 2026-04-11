@@ -230,10 +230,10 @@ export default function Dashboard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="glass p-1.5 rounded-2xl flex items-center gap-1.5 shadow-md border-white/40">
-              <div className="flex items-center px-3 gap-2">
+            <div className="glass p-1.5 rounded-3xl flex items-center gap-1.5 shadow-md border-white/40">
+              <div className="flex items-center px-4 gap-2">
                 <Calendar className="w-4 h-4 text-primary" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Filtro</span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Filtro</span>
               </div>
               
               <div className="w-px h-6 bg-border/40" />
@@ -287,8 +287,8 @@ export default function Dashboard() {
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl glass">
                       {Array.from({ length: 12 }).map((_, i) => (
-                        <SelectItem key={i} value={i.toString()} className="font-bold text-xs uppercase">
-                          {format(new Date(2024, i, 1), "MMMM", { locale: ptBR })}
+                        <SelectItem key={i} value={i.toString()} className="font-bold text-xs uppercase tracking-tight">
+                          {format(new Date(2024, i, 1), "MMMM", { locale: ptBR }).toUpperCase()}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -368,7 +368,7 @@ export default function Dashboard() {
                       setSelectedDate(newDate);
                     }}
                   >
-                    <SelectTrigger className="h-8 w-[80px] border-0 focus:ring-0 font-black text-xs bg-transparent justify-center">
+                    <SelectTrigger className="h-8 w-[80px] border-0 focus:ring-0 font-black text-xs bg-transparent justify-center hover:text-primary transition-colors">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl glass">
@@ -386,12 +386,12 @@ export default function Dashboard() {
             <div className="flex items-center gap-2">
               <Button
                 onClick={handleSync}
-                className="h-12 px-6 rounded-2xl bg-primary text-white font-black text-[11px] uppercase tracking-widest shadow-xl shadow-primary/20 hover:scale-105 transition-all duration-300 active:scale-95 flex items-center gap-2"
+                className="h-12 px-8 rounded-3xl bg-gradient-to-r from-[#0a2342] to-[#1a3a5f] text-white font-black text-[11px] uppercase tracking-widest shadow-xl shadow-blue-900/20 hover:scale-[1.03] hover:shadow-blue-900/30 transition-all duration-300 active:scale-95 flex items-center gap-2.5 border border-white/10"
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-4 h-4 text-sky-300" />
                 Sincronizar
               </Button>
-              {userId && <AIAssistant userId={userId} />}
+              {userId && <div className="ml-1"><AIAssistant userId={userId} /></div>}
             </div>
           </div>
         </div>
