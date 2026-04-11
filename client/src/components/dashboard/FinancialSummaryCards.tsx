@@ -89,17 +89,17 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
             
             <div className="mt-4 flex items-center gap-1.5">
               {card.trendUp !== null && (
-                <span className={`flex items-center text-[10px] font-black px-2 py-0.5 rounded-lg ${card.trendUp ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/20 text-rose-600 dark:text-rose-400"}`}>
-                  {card.trendUp ? <ArrowUpRight size={10} className="mr-0.5" /> : <ArrowDownRight size={10} className="mr-0.5" />}
+                <span className={`flex items-center text-xs font-black px-2.5 py-1 rounded-lg ${card.trendUp ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/20 text-rose-600 dark:text-rose-400"}`}>
+                  {card.trendUp ? <ArrowUpRight size={12} className="mr-0.5" /> : <ArrowDownRight size={12} className="mr-0.5" />}
                   {card.trend}
                 </span>
               )}
               {card.trendUp === null && (
-                 <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-600 dark:text-sky-400 uppercase tracking-tight">
+                 <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-600 dark:text-sky-400 uppercase tracking-tight">
                    {card.trend}
                  </span>
               )}
-              <span className="text-[10px] text-muted-foreground font-bold italic opacity-60">vs anterior</span>
+              <span className="text-xs text-muted-foreground font-bold italic opacity-60">vs anterior</span>
             </div>
           </div>
         </div>
