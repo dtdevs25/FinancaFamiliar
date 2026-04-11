@@ -88,7 +88,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { logoutMutation, user } = useAuth();
   const userId = user?.id ? String(user.id) : "0";
-  const { isMobile, setOpenMobile, state, setOpen } = useSidebar();
+  const { isMobile, setOpenMobile, state, setOpen, toggleSidebar } = useSidebar();
 
   // Função de navegação que preserva o estado da sidebar COMPLETAMENTE
   const navigateToPage = React.useCallback((url: string) => {
