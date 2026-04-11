@@ -438,7 +438,8 @@ export default function CalendarioPage() {
                 </button>
             </div>
           </div>
-        </div>坊</div>
+        </div>
+    </div>
           </div>
 
           {/* Filtros expansíveis */}

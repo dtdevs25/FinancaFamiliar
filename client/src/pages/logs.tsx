@@ -158,7 +158,8 @@ export default function LogsPage() {
               </SelectContent>
             </Select>
           </div>
-        </div>坊div>
+        </div>
+      </div>
 
           {/* Filtros expansíveis */}
           {showFilters && (
