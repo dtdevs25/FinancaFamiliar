@@ -229,37 +229,36 @@ export default function Dashboard() {
             <p className="text-sm text-muted-foreground font-medium">Aqui está o resumo da sua saúde financeira.</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="glass p-1.5 rounded-3xl flex items-center gap-1.5 shadow-md border-white/40">
-              <div className="flex items-center px-4 gap-2">
-                <Calendar className="w-4 h-4 text-primary" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Filtro</span>
-              </div>
-              
-              <div className="w-px h-6 bg-border/40" />
+          <div className="flex flex-col gap-4 w-full lg:w-auto">
+            {/* Seletor de Período Estilo Tabs Moderno */}
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 px-1">
+              {[
+                { id: 'monthly', label: 'Mensal' },
+                { id: 'quarterly', label: 'Trimestral' },
+                { id: 'semester', label: 'Semestral' },
+                { id: 'yearly', label: 'Anual' }
+              ].map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => setPeriod(p.id as any)}
+                  className={`px-5 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap border shadow-sm ${
+                    period === p.id 
+                    ? 'bg-[#0a2342] text-white border-transparent shadow-blue-900/20' 
+                    : 'bg-white/50 dark:bg-white/5 text-muted-foreground border-white/40 hover:bg-white/80 dark:hover:bg-white/10'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
 
-              <Select
-                value={period}
-                onValueChange={(val: any) => setPeriod(val)}
-              >
-                <SelectTrigger className="h-9 w-[120px] border-0 focus:ring-0 font-black text-xs uppercase tracking-wider bg-transparent hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-all">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-none shadow-2xl glass">
-                  <SelectItem value="monthly" className="font-bold text-xs uppercase">Mensal</SelectItem>
-                  <SelectItem value="quarterly" className="font-bold text-xs uppercase">Trimestral</SelectItem>
-                  <SelectItem value="semester" className="font-bold text-xs uppercase">Semestral</SelectItem>
-                  <SelectItem value="yearly" className="font-bold text-xs uppercase">Anual</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <div className="w-px h-6 bg-border/40" />
-
-              <div className="flex items-center gap-1 font-bold">
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              {/* Navegador de Data Moderno */}
+              <div className="glass p-1 rounded-full flex items-center shadow-lg border-white/40 min-w-[240px] justify-between">
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 rounded-full hover:bg-primary/10 hover:text-primary transition-all"
+                  className="h-9 w-9 rounded-full hover:bg-primary/10 hover:text-primary transition-all ml-0.5"
                   onClick={() => {
                     const newDate = new Date(selectedDate);
                     if (period === 'yearly') newDate.setFullYear(newDate.getFullYear() - 1);
@@ -269,81 +268,106 @@ export default function Dashboard() {
                     setSelectedDate(newDate);
                   }}
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-5 w-5" />
                 </Button>
 
-                <div className="px-2">
-                {period === 'monthly' && (
-                  <Select
-                    value={selectedDate.getMonth().toString()}
-                    onValueChange={(val) => {
-                      const newDate = new Date(selectedDate);
-                      newDate.setMonth(parseInt(val));
-                      setSelectedDate(newDate);
-                    }}
-                  >
-                    <SelectTrigger className="h-8 border-0 focus:ring-0 font-black text-xs hover:text-primary transition-colors bg-transparent min-w-[100px] justify-center">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-none shadow-2xl glass">
-                      {Array.from({ length: 12 }).map((_, i) => (
-                        <SelectItem key={i} value={i.toString()} className="font-bold text-xs uppercase tracking-tight">
-                          {format(new Date(2024, i, 1), "MMMM", { locale: ptBR }).toUpperCase()}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+                <div className="flex-1 flex items-center justify-center gap-2 px-4">
+                  {period === 'monthly' && (
+                    <Select
+                      value={selectedDate.getMonth().toString()}
+                      onValueChange={(val) => {
+                        const newDate = new Date(selectedDate);
+                        newDate.setMonth(parseInt(val));
+                        setSelectedDate(newDate);
+                      }}
+                    >
+                      <SelectTrigger className="h-9 border-0 focus:ring-0 font-black text-xs hover:text-primary transition-colors bg-transparent min-w-[100px] justify-center text-center uppercase tracking-widest">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-2xl border-none shadow-2xl glass">
+                        {Array.from({ length: 12 }).map((_, i) => (
+                          <SelectItem key={i} value={i.toString()} className="font-bold text-xs uppercase tracking-tight">
+                            {format(new Date(2024, i, 1), "MMMM", { locale: ptBR }).toUpperCase()}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
 
-                {period === 'quarterly' && (
-                  <Select
-                    value={Math.floor(selectedDate.getMonth() / 3).toString()}
-                    onValueChange={(val) => {
-                      const newDate = new Date(selectedDate);
-                      newDate.setMonth(parseInt(val) * 3);
-                      setSelectedDate(newDate);
-                    }}
-                  >
-                    <SelectTrigger className="h-8 border-0 focus:ring-0 font-black text-xs hover:text-primary transition-colors bg-transparent min-w-[110px] justify-center">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-none shadow-2xl glass">
-                      <SelectItem value="0" className="font-bold text-xs uppercase">1º Trimestre</SelectItem>
-                      <SelectItem value="1" className="font-bold text-xs uppercase">2º Trimestre</SelectItem>
-                      <SelectItem value="2" className="font-bold text-xs uppercase">3º Trimestre</SelectItem>
-                      <SelectItem value="3" className="font-bold text-xs uppercase">4º Trimestre</SelectItem>
-                    </SelectContent>
-                  </Select>
-                )}
+                  {period === 'quarterly' && (
+                    <Select
+                      value={Math.floor(selectedDate.getMonth() / 3).toString()}
+                      onValueChange={(val) => {
+                        const newDate = new Date(selectedDate);
+                        newDate.setMonth(parseInt(val) * 3);
+                        setSelectedDate(newDate);
+                      }}
+                    >
+                      <SelectTrigger className="h-9 border-0 focus:ring-0 font-black text-xs hover:text-primary transition-colors bg-transparent min-w-[110px] justify-center uppercase tracking-widest">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-2xl border-none shadow-2xl glass">
+                        <SelectItem value="0" className="font-bold text-xs uppercase">1º Trimestre</SelectItem>
+                        <SelectItem value="1" className="font-bold text-xs uppercase">2º Trimestre</SelectItem>
+                        <SelectItem value="2" className="font-bold text-xs uppercase">3º Trimestre</SelectItem>
+                        <SelectItem value="3" className="font-bold text-xs uppercase">4º Trimestre</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
 
-                {period === 'semester' && (
-                  <Select
-                    value={Math.floor(selectedDate.getMonth() / 6).toString()}
-                    onValueChange={(val) => {
-                      const newDate = new Date(selectedDate);
-                      newDate.setMonth(parseInt(val) * 6);
-                      setSelectedDate(newDate);
-                    }}
-                  >
-                    <SelectTrigger className="h-8 border-0 focus:ring-0 font-black text-xs hover:text-primary transition-colors bg-transparent min-w-[110px] justify-center">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-none shadow-2xl glass">
-                      <SelectItem value="0" className="font-bold text-xs uppercase">1º Semestre</SelectItem>
-                      <SelectItem value="1" className="font-bold text-xs uppercase">2º Semestre</SelectItem>
-                    </SelectContent>
-                  </Select>
-                )}
+                  {period === 'semester' && (
+                    <Select
+                      value={Math.floor(selectedDate.getMonth() / 6).toString()}
+                      onValueChange={(val) => {
+                        const newDate = new Date(selectedDate);
+                        newDate.setMonth(parseInt(val) * 6);
+                        setSelectedDate(newDate);
+                      }}
+                    >
+                      <SelectTrigger className="h-9 border-0 focus:ring-0 font-black text-xs hover:text-primary transition-colors bg-transparent min-w-[110px] justify-center uppercase tracking-widest">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-2xl border-none shadow-2xl glass">
+                        <SelectItem value="0" className="font-bold text-xs uppercase">1º Semestre</SelectItem>
+                        <SelectItem value="1" className="font-bold text-xs uppercase">2º Semestre</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
 
-                {period === 'yearly' && (
-                  <span className="text-xs font-black uppercase tracking-wider">{selectedDate.getFullYear()}</span>
-                )}
+                  {period === 'yearly' && (
+                    <span className="text-xs font-black uppercase tracking-widest">{selectedDate.getFullYear()}</span>
+                  )}
+
+                  {period !== 'yearly' && (
+                    <>
+                      <div className="w-1 h-1 rounded-full bg-border" />
+                      <Select
+                        value={selectedDate.getFullYear().toString()}
+                        onValueChange={(val) => {
+                          const newDate = new Date(selectedDate);
+                          newDate.setFullYear(parseInt(val));
+                          setSelectedDate(newDate);
+                        }}
+                      >
+                        <SelectTrigger className="h-9 w-[70px] border-0 focus:ring-0 font-black text-xs bg-transparent justify-center hover:text-primary transition-colors tracking-widest">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-2xl border-none shadow-2xl glass">
+                          {[2023, 2024, 2025, 2026].map((year) => (
+                            <SelectItem key={year} value={year.toString()} className="font-bold text-xs">
+                              {year}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </>
+                  )}
                 </div>
 
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 rounded-full hover:bg-primary/10 hover:text-primary transition-all"
+                  className="h-9 w-9 rounded-full hover:bg-primary/10 hover:text-primary transition-all mr-0.5"
                   onClick={() => {
                     const newDate = new Date(selectedDate);
                     if (period === 'yearly') newDate.setFullYear(newDate.getFullYear() + 1);
@@ -353,45 +377,21 @@ export default function Dashboard() {
                     setSelectedDate(newDate);
                   }}
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-5 w-5" />
                 </Button>
               </div>
 
-              {period !== 'yearly' && (
-                <>
-                  <div className="w-px h-6 bg-border/40" />
-                  <Select
-                    value={selectedDate.getFullYear().toString()}
-                    onValueChange={(val) => {
-                      const newDate = new Date(selectedDate);
-                      newDate.setFullYear(parseInt(val));
-                      setSelectedDate(newDate);
-                    }}
-                  >
-                    <SelectTrigger className="h-8 w-[80px] border-0 focus:ring-0 font-black text-xs bg-transparent justify-center hover:text-primary transition-colors">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-none shadow-2xl glass">
-                      {[2023, 2024, 2025, 2026].map((year) => (
-                        <SelectItem key={year} value={year.toString()} className="font-bold text-xs">
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                onClick={handleSync}
-                className="h-12 px-8 rounded-3xl bg-gradient-to-r from-[#0a2342] to-[#1a3a5f] text-white font-black text-[11px] uppercase tracking-widest shadow-xl shadow-blue-900/20 hover:scale-[1.03] hover:shadow-blue-900/30 transition-all duration-300 active:scale-95 flex items-center gap-2.5 border border-white/10"
-              >
-                <Sparkles className="w-4 h-4 text-sky-300" />
-                Sincronizar
-              </Button>
-              {userId && <div className="ml-1"><AIAssistant userId={userId} /></div>}
+              {/* Botão de Adição Rápida / AI ou Sincronização */}
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <Button
+                  onClick={handleSync}
+                  className="h-11 px-6 rounded-full bg-gradient-to-r from-[#0a2342] to-[#1a3a5f] text-white font-black text-[10px] uppercase tracking-widest shadow-xl shadow-blue-900/20 hover:scale-[1.03] hover:shadow-blue-900/30 transition-all duration-300 active:scale-95 flex items-center gap-2 border border-white/10"
+                >
+                  <Sparkles className="w-4 h-4 text-sky-300" />
+                  Sincronizar
+                </Button>
+                {userId && <div className="ml-0.5"><AIAssistant userId={userId} /></div>}
+              </div>
             </div>
           </div>
         </div>
