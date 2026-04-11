@@ -854,8 +854,8 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-// Memory cache to prevent duplicate notifications during concurrent requests
-const notificationCheckCache = new Set<string>();
+  // Memory cache to prevent duplicate notifications during concurrent requests
+  private notificationCheckCache = new Set<string>();
 
   async checkBillNotifications(userId: string): Promise<void> {
     try {
@@ -894,11 +894,11 @@ const notificationCheckCache = new Set<string>();
         // ideally we would store "last_notified_at" on bill, but checking notification table is easier for now
         
         const cacheKey = `${userId}-${bill.id}-${title}-${message}`;
-        if (notificationCheckCache.has(cacheKey)) continue;
-        notificationCheckCache.add(cacheKey);
+        if (this.notificationCheckCache.has(cacheKey)) continue;
+        this.notificationCheckCache.add(cacheKey);
         
         // Remove from cache after 1 minute to prevent it from growing indefinitely
-        setTimeout(() => notificationCheckCache.delete(cacheKey), 60000);
+        setTimeout(() => this.notificationCheckCache.delete(cacheKey), 60000);
 
         const existing = await db
           .select()
