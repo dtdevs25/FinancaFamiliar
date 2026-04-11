@@ -79,12 +79,10 @@ export default function AuthPage() {
 
   const onForgotPassword = async (data: ForgotPasswordData) => {
     await forgotPasswordMutation.mutateAsync(data);
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-[#1a365d] via-[#b68d40] to-[#1a365d] flex items-center justify-center p-4 relative overflow-hidden">
+  };  return (
+    <div className="min-h-screen bg-gradient-to-br from-[#b68d40] via-[#1a365d] to-[#b68d40] flex items-center justify-center p-4 relative overflow-hidden">
       {/* Decorative subtle background overlay */}
-      <div className="absolute inset-0 bg-black/20 pointer-events-none" />
+      <div className="absolute inset-0 bg-black/10 pointer-events-none" />
       
       <div className="w-full max-w-[400px] animate-in relative z-10" style={{ animationDuration: '800ms' }}>
         <Card className="bg-white border-none shadow-2xl overflow-hidden rounded-3xl">
@@ -99,7 +97,7 @@ export default function AuthPage() {
           </CardHeader>
           <CardContent className="px-8 pb-10 space-y-6">
             <Form {...loginForm}>
-              <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-5">
+              <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
                 <FormField
                   control={loginForm.control}
                   name="email"
@@ -153,25 +151,25 @@ export default function AuthPage() {
                   )}
                 />
 
-                <div className="space-y-4">
+                <div className="text-right mt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotPassword(true)}
+                    className="text-[10px] font-extrabold text-[#b68d40] hover:text-[#a17c38] transition-colors uppercase tracking-widest"
+                  >
+                    Esqueci minha senha
+                  </button>
+                </div>
+
+                <div className="pt-2">
                   <Button 
                     type="submit" 
-                    className="w-full h-12 bg-[#b68d40] hover:bg-[#a17c38] text-white text-sm font-black uppercase tracking-widest rounded-xl shadow-lg shadow-[#b68d40]/20 transition-all active:scale-[0.98] mt-2" 
+                    className="w-full h-12 bg-[#b68d40] hover:bg-[#a17c38] text-white text-sm font-black uppercase tracking-widest rounded-xl shadow-lg shadow-[#b68d40]/20 transition-all active:scale-[0.98]" 
                     disabled={loginMutation.isPending}
                     data-testid="button-login"
                   >
                     {loginMutation.isPending ? "Autenticando..." : "Entrar"}
                   </Button>
-
-                  <div className="text-center">
-                    <button
-                      type="button"
-                      onClick={() => setShowForgotPassword(true)}
-                      className="text-[11px] font-bold text-muted-foreground hover:text-[#b68d40] transition-colors uppercase tracking-widest"
-                    >
-                      Esqueci minha senha
-                    </button>
-                  </div>
                 </div>
               </form>
             </Form>
@@ -228,10 +226,6 @@ export default function AuthPage() {
               </DialogContent>
             </Dialog>
           </CardContent>
-          
-          <div className="py-5 text-center bg-gray-50">
-             <p className="text-[9px] font-bold text-gray-400 uppercase tracking-[0.2em]">Santos Finance • Gestão Financeira</p>
-          </div>
         </Card>
       </div>
     </div>
