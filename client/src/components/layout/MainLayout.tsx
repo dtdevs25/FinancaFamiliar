@@ -343,7 +343,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
 
         <SidebarContent>
           <SidebarGroup>
-            <SidebarGroupLabel>Navegação</SidebarGroupLabel>
+
             <SidebarGroupContent>
               <SidebarMenu>
                 {navigationItems.map((item) => (
