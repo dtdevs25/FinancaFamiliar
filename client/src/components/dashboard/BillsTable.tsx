@@ -298,46 +298,46 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
 
   return (
     <>
-      <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-800 overflow-hidden">
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center justify-between">
+      <div className="glass animate-in overflow-hidden border-none shadow-md" style={{ animationDelay: '600ms' }}>
+        <div className="px-6 py-5 border-b border-border/50 bg-gradient-to-r from-background to-secondary/5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg">
-                <CreditCard className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              <div className="p-2.5 bg-primary/10 rounded-xl text-primary">
+                <CreditCard className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Contas a Vencer</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Gerencie seus pagamentos e vencimentos</p>
+                <h3 className="text-base font-bold text-foreground">Contas a Vencer</h3>
+                <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-tight">Gestão de Pagamentos</p>
               </div>
             </div>
-            <Button onClick={onAddBill} className="flex items-center gap-2" data-testid="button-add-bill">
-              <Plus size={16} />
-              Nova Conta
+            <Button 
+              onClick={onAddBill} 
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-lg shadow-primary/20 flex items-center gap-2 h-10 px-5 rounded-xl transition-all active:scale-95" 
+              data-testid="button-add-bill"
+            >
+              <Plus size={18} strokeWidth={3} />
+              <span className="text-sm">Nova Conta</span>
             </Button>
           </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-gray-800">
-              <tr>
-                <th className="text-left py-4 px-6 text-sm font-medium text-gray-700 dark:text-gray-300">Conta</th>
-                <th className="text-left py-4 px-6 text-sm font-medium text-gray-700 dark:text-gray-300">Vencimento</th>
-                <th className="text-right py-4 px-6 text-sm font-medium text-gray-700 dark:text-gray-300">Valor</th>
-                <th className="text-center py-4 px-6 text-sm font-medium text-gray-700 dark:text-gray-300">Status</th>
-                <th className="text-center py-4 px-6 text-sm font-medium text-gray-700 dark:text-gray-300">Ações</th>
+            <thead>
+              <tr className="bg-muted/30 border-b border-border/50">
+                <th className="text-left py-4 px-6 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Conta</th>
+                <th className="text-left py-4 px-6 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Vencimento</th>
+                <th className="text-right py-4 px-6 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Valor</th>
+                <th className="text-center py-4 px-6 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Status</th>
+                <th className="text-center py-4 px-6 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+            <tbody className="divide-y divide-border/40">
               {bills
                 .filter(bill => {
-                  // Filter out paid bills (already in code)
                   if (bill.isPaid) return false;
-
                   const isRecurring = bill.isRecurring !== false;
-                  // Apply selected month filter
                   if (isRecurring && bill.dueDay !== null) {
-                    // Check if the bill should be visible based on its start/end dates
                     const billDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), bill.dueDay);
                     if (bill.recurringStartDate) {
                       const start = new Date(bill.recurringStartDate);
@@ -359,80 +359,71 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                   const dayB = (b.isRecurring ? b.dueDay : new Date(b.dueDate!).getUTCDate()) ?? 31;
                   return dayA - dayB;
                 })
-                .map((bill) => {
+                .map((bill, index) => {
                   const billStatus = getBillStatus(bill);
                   return (
-                    <tr key={bill.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors" data-testid={`bill-row-${bill.id}`}>
-                      <td className="py-4 px-6">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-xl flex items-center justify-center">
-                            <i className={`${getCategoryIcon(bill.categoryId)} text-blue-600 dark:text-blue-400 text-sm`}></i>
+                    <tr 
+                      key={bill.id} 
+                      className="hover:bg-primary/[0.02] transition-colors group/row" 
+                      data-testid={`bill-row-${bill.id}`}
+                    >
+                      <td className="py-5 px-6">
+                        <div className="flex items-center gap-4">
+                          <div className="w-11 h-11 bg-muted/50 rounded-2xl flex items-center justify-center border border-border/50 group-hover/row:border-primary/30 group-hover/row:bg-primary/5 transition-all duration-300">
+                            <i className={`${getCategoryIcon(bill.categoryId)} text-primary text-base opacity-80 group-hover/row:opacity-100`}></i>
                           </div>
-                          <div>
-                            <p className="font-medium text-gray-900 dark:text-white">{bill.name}</p>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">{bill.description}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-4 px-6">
-                        <div className="flex items-center gap-2">
-                          <Calendar size={14} className="text-gray-400" />
-                          <div>
-                            <span className="text-sm font-medium text-gray-900 dark:text-white">
-                              {formatDueDate(bill)}
-                            </span>
-                            <span className={`block text-xs ${billStatus.status === 'Atrasado' ? 'text-red-600 dark:text-red-400' : billStatus.status === 'Pendente' ? 'text-amber-600 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400'}`}>
-                              {billStatus.daysText}
-                            </span>
+                          <div className="max-w-[150px] sm:max-w-xs">
+                            <p className="font-bold text-sm text-foreground mb-0.5 truncate">{bill.name}</p>
+                            <p className="text-[11px] text-muted-foreground line-clamp-1">{bill.description || 'Sem descrição'}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="py-4 px-6 text-right">
-                        <span className="font-semibold text-lg text-gray-900 dark:text-white">
+                      <td className="py-5 px-6">
+                        <div className="flex flex-col">
+                          <span className="text-xs font-bold text-foreground mb-1 flex items-center gap-1.5">
+                            <Calendar size={12} className="text-primary" />
+                            {formatDueDate(bill)}
+                          </span>
+                          <span className={`text-[10px] font-extrabold uppercase tracking-tight ${billStatus.status === 'Atrasado' ? 'text-destructive' : billStatus.status === 'Pendente' ? 'text-warning' : 'text-muted-foreground'}`}>
+                            {billStatus.daysText}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-5 px-6 text-right">
+                        <span className="font-black text-base text-foreground tabular-nums">
                           {formatCurrency(bill.amount)}
                         </span>
                       </td>
-                      <td className="py-4 px-6 text-center">
-                        <Badge
-                          variant={bill.isPaid ? "default" : billStatus.status === 'Atrasado' ? "destructive" : billStatus.status === 'Pendente' ? "secondary" : "outline"}
-                          className="font-medium"
-                        >
+                      <td className="py-5 px-6 text-center">
+                        <span className={`inline-flex px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest ${billStatus.className}`}>
                           {billStatus.status}
-                        </Badge>
+                        </span>
                       </td>
-                      <td className="py-4 px-6">
-                        <div className="flex items-center justify-center gap-2">
-                          {!bill.isPaid ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handlePaymentClick(bill)}
-                              disabled={markAsPaidMutation.isPending}
-                              className="flex items-center gap-1 text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 border-green-200 dark:border-green-800 hover:bg-green-50 dark:hover:bg-green-900/20"
-                              data-testid={`button-mark-paid-${bill.id}`}
-                            >
-                              <Check size={14} />
-                              Pagar
-                            </Button>
-                          ) : (
-                            <Badge variant="default" className="bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300">
-                              Pago
-                            </Badge>
-                          )}
+                      <td className="py-5 px-6">
+                        <div className="flex items-center justify-center gap-1">
                           <Button
                             size="sm"
                             variant="ghost"
+                            onClick={() => handlePaymentClick(bill)}
+                            className="h-8 px-3 rounded-lg text-success font-bold text-[11px] hover:bg-success/10 transition-colors"
+                            data-testid={`button-mark-paid-${bill.id}`}
+                          >
+                            Pagar
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
                             onClick={() => handleEditClick(bill)}
-                            className="text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
+                            className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
                             data-testid={`button-edit-${bill.id}`}
                           >
                             <Edit size={14} />
                           </Button>
                           <Button
-                            size="sm"
+                            size="icon"
                             variant="ghost"
                             onClick={() => handleDeleteClick(bill)}
-                            className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200"
+                            className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive transition-colors"
                             data-testid={`button-delete-${bill.id}`}
                           >
                             <Trash2 size={14} />

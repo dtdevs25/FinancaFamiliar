@@ -1,4 +1,4 @@
-import { TrendingUp, CreditCard, Wallet, Clock } from "lucide-react";
+import { TrendingUp, CreditCard, Wallet, Clock, ArrowUpRight, ArrowDownRight } from "lucide-react";
 
 interface FinancialSummaryCardsProps {
   data: {
@@ -17,77 +17,96 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
     }).format(amount);
   };
 
+  const cards = [
+    {
+      title: "Receitas do Mês",
+      value: formatCurrency(data.monthlyIncome),
+      icon: TrendingUp,
+      trend: "+5.2%",
+      trendUp: true,
+      color: "var(--success)",
+      bgColor: "bg-success/10",
+      testId: "monthly-income"
+    },
+    {
+      title: "Gastos do Mês",
+      value: formatCurrency(data.monthlyExpenses),
+      icon: CreditCard,
+      trend: "+2.1%",
+      trendUp: false,
+      color: "var(--destructive)",
+      bgColor: "bg-destructive/10",
+      testId: "monthly-expenses"
+    },
+    {
+      title: "Saldo Mensal",
+      value: formatCurrency(data.monthlyBalance),
+      icon: Wallet,
+      trend: "+12.3%",
+      trendUp: true,
+      color: "var(--primary)",
+      bgColor: "bg-primary/10",
+      testId: "monthly-balance"
+    },
+    {
+      title: "Pendências",
+      value: `${data.upcomingBills} contas`,
+      icon: Clock,
+      trend: "Próximos 7 dias",
+      trendUp: null,
+      color: "hsl(38, 92%, 50%)",
+      bgColor: "bg-warning/10",
+      testId: "upcoming-bills"
+    }
+  ];
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-      {/* Total Income */}
-      <div className="relative bg-white dark:bg-gray-900 border-l-4 border-emerald-500 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 group hover:-translate-y-1">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 font-medium">Receitas do Mês</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-white" data-testid="monthly-income">
-              {formatCurrency(data.monthlyIncome)}
-            </p>
-            <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1">
-              <TrendingUp size={12} /> +5.2% vs mês anterior
-            </p>
-          </div>
-          <div className="w-14 h-14 bg-emerald-100 dark:bg-emerald-900/20 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-            <TrendingUp className="text-emerald-600 dark:text-emerald-400" size={24} />
-          </div>
-        </div>
-      </div>
-
-      {/* Total Expenses */}
-      <div className="relative bg-white dark:bg-gray-900 border-l-4 border-red-500 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 group hover:-translate-y-1">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 font-medium">Gastos do Mês</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-white" data-testid="monthly-expenses">
-              {formatCurrency(data.monthlyExpenses)}
-            </p>
-            <p className="text-xs text-red-600 dark:text-red-400 mt-1 flex items-center gap-1">
-              <TrendingUp size={12} /> +2.1% vs mês anterior
-            </p>
-          </div>
-          <div className="w-14 h-14 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-            <CreditCard className="text-red-600 dark:text-red-400" size={24} />
-          </div>
-        </div>
-      </div>
-
-      {/* Balance */}
-      <div className="relative bg-white dark:bg-gray-900 border-l-4 border-blue-500 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 group hover:-translate-y-1">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 font-medium">Saldo do Mês</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-white" data-testid="monthly-balance">
-              {formatCurrency(data.monthlyBalance)}
-            </p>
-            <p className="text-xs text-blue-600 dark:text-blue-400 mt-1 flex items-center gap-1">
-              <TrendingUp size={12} /> +12.3% vs mês anterior
-            </p>
-          </div>
-          <div className="w-14 h-14 bg-blue-100 dark:bg-blue-900/20 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-            <Wallet className="text-blue-600 dark:text-blue-400" size={24} />
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      {cards.map((card, index) => (
+        <div 
+          key={index} 
+          className="glass animate-in group border-none shadow-md hover:shadow-xl transition-all duration-500 overflow-hidden relative"
+          style={{ animationDelay: `${index * 100}ms` }}
+        >
+          {/* Subtle top indicator */}
+          <div 
+            className="absolute top-0 left-0 right-0 h-1" 
+            style={{ backgroundColor: card.color }}
+          />
+          
+          <div className="p-6">
+            <div className="flex items-start justify-between">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{card.title}</p>
+                <p className="text-2xl font-bold tracking-tight text-foreground" data-testid={card.testId}>
+                  {card.value}
+                </p>
+              </div>
+              <div 
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 ${card.bgColor}`}
+                style={{ color: card.color }}
+              >
+                <card.icon size={22} strokeWidth={2.5} />
+              </div>
+            </div>
+            
+            <div className="mt-4 flex items-center gap-1.5">
+              {card.trendUp !== null && (
+                <span className={`flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full ${card.trendUp ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive"}`}>
+                  {card.trendUp ? <ArrowUpRight size={10} className="mr-0.5" /> : <ArrowDownRight size={10} className="mr-0.5" />}
+                  {card.trend}
+                </span>
+              )}
+              {card.trendUp === null && (
+                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground uppercase tracking-tight">
+                   {card.trend}
+                 </span>
+              )}
+              <span className="text-[10px] text-muted-foreground font-medium">desde o último período</span>
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* Upcoming Bills */}
-      <div className="relative bg-white dark:bg-gray-900 border-l-4 border-amber-500 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 group hover:-translate-y-1">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-1 font-medium">Próximos Vencimentos</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-white" data-testid="upcoming-bills">
-              {data.upcomingBills} contas
-            </p>
-            <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">Próximos 7 dias</p>
-          </div>
-          <div className="w-14 h-14 bg-amber-100 dark:bg-amber-900/20 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-            <Clock className="text-amber-600 dark:text-amber-400" size={24} />
-          </div>
-        </div>
-      </div>
+      ))}
     </div>
   );
 }

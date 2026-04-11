@@ -3,96 +3,82 @@
 @tailwind utilities;
 
 :root {
-  --background: hsl(210, 20%, 98%);
-  --foreground: hsl(215, 25%, 27%);
+  /* Brand Palette - Santos Finance (Gold, Black, White) */
+  --primary: hsl(40, 52%, 58%); /* Elegant Gold */
+  --primary-foreground: hsl(0, 0%, 10%);
+  
+  --secondary: hsl(0, 0%, 15%); /* Deep Charcoal */
+  --secondary-foreground: hsl(40, 10%, 95%);
+
+  --background: hsl(0, 0%, 98%);
+  --foreground: hsl(0, 0%, 12%);
+
   --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(215, 25%, 27%);
+  --card-foreground: hsl(0, 0%, 12%);
+
   --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(215, 25%, 27%);
-  --primary: hsl(158, 64%, 52%);
-  --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(207, 73%, 57%);
-  --secondary-foreground: hsl(0, 0%, 100%);
-  --muted: hsl(215, 27.9%, 16.9%);
-  --muted-foreground: hsl(215.4, 16.3%, 46.9%);
-  --accent: hsl(142, 76%, 50%);
-  --accent-foreground: hsl(0, 0%, 100%);
-  --destructive: hsl(0, 72%, 51%);
+  --popover-foreground: hsl(0, 0%, 12%);
+
+  --muted: hsl(0, 0%, 94%);
+  --muted-foreground: hsl(0, 0%, 45%);
+
+  --accent: hsl(40, 52%, 92%);
+  --accent-foreground: hsl(40, 52%, 25%);
+
+  --destructive: hsl(0, 84%, 60%);
   --destructive-foreground: hsl(0, 0%, 100%);
-  --success: hsl(142, 71%, 45%);
+
+  --success: hsl(158, 64%, 42%);
   --success-foreground: hsl(0, 0%, 100%);
+
   --warning: hsl(38, 92%, 50%);
   --warning-foreground: hsl(0, 0%, 100%);
-  --border: hsl(215, 27.9%, 16.9%);
-  --input: hsl(215, 27.9%, 16.9%);
-  --ring: hsl(215, 20.2%, 65.1%);
-  --sidebar: hsl(180, 6.6667%, 97.0588%);
-  --sidebar-foreground: hsl(210, 25%, 7.8431%);
-  --sidebar-primary: hsl(203.8863, 88.2845%, 53.1373%);
-  --sidebar-primary-foreground: hsl(0, 0%, 100%);
-  --sidebar-accent: hsl(142, 76%, 50%);
-  --sidebar-accent-foreground: hsl(0, 0%, 100%);
-  --sidebar-border: hsl(205.0000, 25.0000%, 90.5882%);
-  --sidebar-ring: hsl(202.8169, 89.1213%, 53.1373%);
-  --font-sans: Inter, system-ui, sans-serif;
-  --font-serif: Georgia, serif;
-  --font-mono: Menlo, monospace;
-  --radius: 8px;
-  --shadow-2xs: 0px 2px 0px 0px hsl(202.8169, 89.1213%, 53.1373%, 0.00);
-  --shadow-xs: 0px 2px 0px 0px hsl(202.8169, 89.1213%, 53.1373%, 0.00);
-  --shadow-sm: 0px 2px 0px 0px hsl(202.8169, 89.1213%, 53.1373%, 0.00), 0px 1px 2px -1px hsl(202.8169, 89.1213%, 53.1373%, 0.00);
-  --shadow: 0px 2px 0px 0px hsl(202.8169, 89.1213%, 53.1373%, 0.00), 0px 1px 2px -1px hsl(202.8169, 89.1213%, 53.1373%, 0.00);
-  --shadow-md: 0px 2px 0px 0px hsl(202.8169, 89.1213%, 53.1373%, 0.00), 0px 2px 4px -1px hsl(202.8169, 89.1213%, 53.1373%, 0.00);
-  --shadow-lg: 0px 2px 0px 0px hsl(202.8169, 89.1213%, 53.1373%, 0.00), 0px 4px 6px -1px hsl(202.8169, 89.1213%, 53.1373%, 0.00);
-  --shadow-xl: 0px 2px 0px 0px hsl(202.8169, 89.1213%, 53.1373%, 0.00), 0px 8px 10px -1px hsl(202.8169, 89.1213%, 53.1373%, 0.00);
-  --shadow-2xl: 0px 2px 0px 0px hsl(202.8169, 89.1213%, 53.1373%, 0.00);
-  --tracking-normal: 0em;
-  --spacing: 0.25rem;
+
+  --border: hsl(0, 0%, 90%);
+  --input: hsl(0, 0%, 90%);
+  --ring: var(--primary);
+
+  --sidebar: hsl(0, 0%, 10%);
+  --sidebar-foreground: hsl(0, 0%, 95%);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: hsl(0, 0%, 18%);
+  --sidebar-accent-foreground: hsl(40, 52%, 65%);
+  --sidebar-border: hsl(0, 0%, 20%);
+  --sidebar-ring: var(--primary);
+
+  --radius: 12px;
+  
+  /* Premium Shadows */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-gold: 0 10px 15px -3px hsla(40, 52%, 58%, 0.2);
 }
 
 .dark {
   color-scheme: dark;
-  --background: hsl(0, 0%, 0%);
-  --foreground: hsl(200, 6.6667%, 91.1765%);
-  --card: hsl(228, 9.8039%, 10%);
-  --card-foreground: hsl(0, 0%, 85.0980%);
-  --popover: hsl(0, 0%, 0%);
-  --popover-foreground: hsl(200, 6.6667%, 91.1765%);
-  --primary: hsl(158, 64%, 52%);
-  --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(207, 73%, 57%);
-  --secondary-foreground: hsl(0, 0%, 100%);
-  --muted: hsl(0, 0%, 9.4118%);
-  --muted-foreground: hsl(210, 3.3898%, 46.2745%);
-  --accent: hsl(142, 76%, 50%);
-  --accent-foreground: hsl(0, 0%, 100%);
-  --destructive: hsl(0, 72%, 51%);
-  --destructive-foreground: hsl(0, 0%, 100%);
-  --success: hsl(142, 71%, 45%);
-  --success-foreground: hsl(0, 0%, 100%);
-  --warning: hsl(38, 92%, 50%);
-  --warning-foreground: hsl(0, 0%, 100%);
-  --border: hsl(210, 5.2632%, 14.9020%);
-  --input: hsl(207.6923, 27.6596%, 18.4314%);
-  --ring: hsl(202.8169, 89.1213%, 53.1373%);
-  --sidebar: hsl(228, 9.8039%, 10%);
-  --sidebar-foreground: hsl(0, 0%, 85.0980%);
-  --sidebar-primary: hsl(202.8169, 89.1213%, 53.1373%);
-  --sidebar-primary-foreground: hsl(0, 0%, 100%);
-  --sidebar-accent: hsl(142, 76%, 50%);
-  --sidebar-accent-foreground: hsl(0, 0%, 100%);
-  --sidebar-border: hsl(205.7143, 15.7895%, 26.0784%);
-  --sidebar-ring: hsl(202.8169, 89.1213%, 53.1373%);
-  --font-sans: Inter, system-ui, sans-serif;
-  --font-serif: Georgia, serif;
-  --font-mono: Menlo, monospace;
-  --radius: 8px;
+  --background: hsl(0, 0%, 7%);
+  --foreground: hsl(0, 0%, 95%);
 
-  /* Force calendar icon to be white in dark mode */
-  input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(1);
-    cursor: pointer;
-  }
+  --card: hsl(0, 0%, 12%);
+  --card-foreground: hsl(0, 0%, 95%);
+
+  --popover: hsl(0, 0%, 10%);
+  --popover-foreground: hsl(0, 0%, 95%);
+
+  --muted: hsl(0, 0%, 18%);
+  --muted-foreground: hsl(0, 0%, 65%);
+
+  --accent: hsl(0, 0%, 18%);
+  --accent-foreground: var(--primary);
+
+  --border: hsl(0, 0%, 20%);
+  --input: hsl(0, 0%, 20%);
+  
+  --sidebar: hsl(0, 0%, 8%);
+  --sidebar-border: hsl(0, 0%, 15%);
 }
 
 @layer base {
@@ -101,51 +87,73 @@
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground;
+    @apply font-sans antialiased bg-background text-foreground transition-colors duration-300;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold tracking-tight;
   }
 }
 
-/* Custom success, warning colors for financial app */
-.text-success {
-  color: var(--success);
+/* Glassmorphism & Modern Utils */
+.glass {
+  @apply bg-white/70 backdrop-blur-md border border-white/20 shadow-lg;
 }
 
-.bg-success {
-  background-color: var(--success);
+.dark .glass {
+  @apply bg-black/40 backdrop-blur-md border border-white/10 shadow-xl;
 }
 
-.text-warning {
-  color: var(--warning);
+.card-gradient {
+  background: linear-gradient(135deg, var(--card) 0%, hsl(0, 0%, 97%) 100%);
 }
 
-.bg-warning {
-  background-color: var(--warning);
+.dark .card-gradient {
+  background: linear-gradient(135deg, var(--card) 0%, hsl(0, 0%, 10%) 100%);
 }
 
-.border-success {
-  border-color: var(--success);
+/* Premium Gold Gradient */
+.bg-gold-gradient {
+  background: linear-gradient(135deg, #d4af37 0%, #f9e29c 50%, #b8860b 100%);
+  color: hsl(0, 0%, 10%);
 }
 
-.border-warning {
-  border-color: var(--warning);
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-/* Gradient backgrounds for cards */
-.bg-gradient-success {
-  background: linear-gradient(135deg, var(--success) 0%, hsl(142, 71%, 40%) 100%);
+.animate-in {
+  animation: fadeIn 0.4s ease-out forwards;
 }
 
-.bg-gradient-warning {
-  background: linear-gradient(135deg, var(--warning) 0%, hsl(38, 92%, 45%) 100%);
-}
+/* Refined Success/Warning/Error with more vibrancy */
+.text-success { color: hsl(142, 71%, 45%); }
+.bg-success { background-color: hsl(142, 71%, 45%); }
 
-.bg-gradient-primary {
-  background: linear-gradient(135deg, var(--primary) 0%, hsl(158, 64%, 47%) 100%);
-}
+.text-warning { color: hsl(38, 92%, 50%); }
+.bg-warning { background-color: hsl(38, 92%, 50%); }
+
+.text-destructive { color: hsl(0, 84%, 60%); }
+.bg-destructive { background-color: hsl(0, 84%, 60%); }
 
 /* Mobile navigation fix */
 @media (max-width: 768px) {
   .pb-safe {
-    padding-bottom: calc(env(safe-area-inset-bottom) + 4rem);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 1rem);
   }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-muted rounded-full hover:bg-muted-foreground transition-colors;
 }
