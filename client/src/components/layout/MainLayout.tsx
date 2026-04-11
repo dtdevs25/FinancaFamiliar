@@ -356,7 +356,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
                           className="group h-12 hover:bg-accent transition-all data-[collapsible=icon]:justify-center"
                           data-testid={`nav-${item.title.toLowerCase()}`}
                         >
-                          <item.icon size={20} className="shrink-0" />
+                          <item.icon size={24} className="shrink-0" />
                           <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-sm font-bold">{item.title}</span>
                         </SidebarMenuButton>
                       </TooltipTrigger>
@@ -377,7 +377,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
                         className="group h-12 hover:bg-accent transition-all data-[collapsible=icon]:justify-center relative"
                         data-testid="nav-notifications"
                       >
-                        <BellRing size={20} className="shrink-0" />
+                        <BellRing size={24} className="shrink-0" />
                         <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-sm font-bold">Notificações</span>
                         {unreadCount > 0 && (
                           <SidebarMenuBadge className="group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:w-4 group-data-[collapsible=icon]:text-xs">
