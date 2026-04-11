@@ -10,7 +10,8 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Calendar, Check, CreditCard, Edit, Plus, Trash2 } from "lucide-react";
+import { Calendar, Check, CheckCircle2, CreditCard, Edit, Plus, Trash2 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface BillsTableProps {
   bills: Bill[];
@@ -368,9 +369,7 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                     >
                       <td className="py-5 px-6">
                         <div className="flex items-center gap-4">
-                          <div className="w-11 h-11 bg-muted/50 rounded-2xl flex items-center justify-center border border-border/50 group-hover/row:border-primary/30 group-hover/row:bg-primary/5 transition-all duration-300">
-                            <i className={`${getCategoryIcon(bill.categoryId)} text-primary text-base opacity-80 group-hover/row:opacity-100`}></i>
-                          </div>
+
                           <div className="max-w-[150px] sm:max-w-xs">
                             <p className="font-bold text-sm text-foreground mb-0.5 truncate">{bill.name}</p>
                             <p className="text-[11px] text-muted-foreground line-clamp-1">{bill.description || 'Sem descrição'}</p>
@@ -394,20 +393,35 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                         </span>
                       </td>
                       <td className="py-5 px-6 text-center">
-                        <span className={`inline-flex px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest ${billStatus.className}`}>
-                          {billStatus.status}
-                        </span>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className="flex justify-center cursor-help">
+                                <div 
+                                  className={`w-3 h-3 rounded-full shadow-sm ring-2 ring-white dark:ring-gray-900 ${
+                                    billStatus.status === 'Pago' ? 'bg-emerald-500' : 
+                                    billStatus.status === 'Atrasado' ? 'bg-rose-500' : 'bg-amber-500'
+                                  }`} 
+                                />
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p className="text-[10px] font-black uppercase tracking-widest">{billStatus.status}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
                       </td>
                       <td className="py-5 px-6">
                         <div className="flex items-center justify-center gap-1">
                           <Button
-                            size="sm"
+                            size="icon"
                             variant="ghost"
                             onClick={() => handlePaymentClick(bill)}
-                            className="h-8 px-3 rounded-lg text-success font-bold text-[11px] hover:bg-success/10 transition-colors"
+                            className="h-8 w-8 rounded-lg text-success hover:bg-success/10 transition-colors"
                             data-testid={`button-mark-paid-${bill.id}`}
+                            title="Pagar"
                           >
-                            Pagar
+                            <CheckCircle2 size={16} />
                           </Button>
                           <Button
                             size="icon"
