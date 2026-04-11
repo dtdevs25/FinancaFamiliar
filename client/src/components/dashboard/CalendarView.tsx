@@ -224,11 +224,11 @@ export default function CalendarView({ bills, incomes }: CalendarViewProps) {
   const weekDays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
   return (
-    <div className="glass animate-in overflow-hidden border-none shadow-md">
+    <div className="glass animate-in overflow-hidden border-none shadow-md rounded-3xl">
         <div className="px-6 py-5 border-b border-border/50 bg-sky-500/10 transition-colors">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-sky-500 rounded-xl text-white shadow-lg shadow-sky-500/20">
+              <div className="p-2.5 bg-sky-500 rounded-2xl text-white shadow-lg shadow-sky-500/20">
                 <Calendar className="w-5 h-5" />
               </div>
             <div>

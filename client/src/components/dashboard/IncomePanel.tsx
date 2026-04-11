@@ -51,11 +51,11 @@ export default function IncomePanel({ incomes, currentDate, onAddIncome }: Incom
     .reduce((sum, income) => sum + Number(income.amount), 0);
 
   return (
-    <div className="glass animate-in overflow-hidden h-full flex flex-col" style={{ animationDelay: '600ms' }}>
+    <div className="glass animate-in overflow-hidden h-full flex flex-col rounded-3xl" style={{ animationDelay: '600ms' }}>
       <div className="px-6 py-5 border-b border-border/50 bg-emerald-500/10 transition-colors">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-emerald-500 rounded-xl text-white shadow-lg shadow-emerald-500/20">
+            <div className="p-2.5 bg-emerald-500 rounded-2xl text-white shadow-lg shadow-emerald-500/20">
               <DollarSign className="w-5 h-5" />
             </div>
             <div>

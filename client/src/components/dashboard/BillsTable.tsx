@@ -299,11 +299,11 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
 
   return (
     <>
-      <div className="glass animate-in overflow-hidden border-none shadow-md" style={{ animationDelay: '600ms' }}>
+      <div className="glass animate-in overflow-hidden border-none shadow-md rounded-3xl" style={{ animationDelay: '600ms' }}>
         <div className="px-6 py-5 border-b border-border/50 bg-sky-500/10 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-sky-500 rounded-xl text-white shadow-lg shadow-sky-500/20">
+              <div className="p-2.5 bg-sky-500 rounded-2xl text-white shadow-lg shadow-sky-500/20">
                 <CreditCard className="w-5 h-5" />
               </div>
               <div>
@@ -312,7 +312,7 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
             </div>
             <Button 
               onClick={onAddBill} 
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-lg shadow-primary/20 flex items-center gap-2 h-10 px-5 rounded-xl transition-all active:scale-95" 
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-lg shadow-primary/20 flex items-center gap-2 h-10 px-5 rounded-2xl transition-all active:scale-95" 
               data-testid="button-add-bill"
             >
               <Plus size={18} strokeWidth={3} />

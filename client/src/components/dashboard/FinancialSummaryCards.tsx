@@ -69,7 +69,7 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
       {cards.map((card, index) => (
         <div 
           key={index} 
-          className={`glass animate-in group border-none shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden relative bg-gradient-to-br ${card.gradient}`}
+          className={`glass animate-in group border-none shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden relative bg-gradient-to-br rounded-3xl ${card.gradient}`}
           style={{ animationDelay: `${index * 100}ms` }}
         >
           <div className="p-6">

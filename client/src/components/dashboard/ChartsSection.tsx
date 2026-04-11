@@ -68,10 +68,10 @@ export default function ChartsSection({ data }: ChartsSectionProps) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
       {/* Monthly Trend Chart */}
-      <div className="lg:col-span-2 glass animate-in overflow-hidden flex flex-col" style={{ animationDelay: '400ms' }}>
+      <div className="lg:col-span-2 glass animate-in overflow-hidden flex flex-col rounded-3xl" style={{ animationDelay: '400ms' }}>
         <div className="px-6 py-5 border-b border-border/50 bg-emerald-500/10 transition-colors">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-emerald-500 rounded-xl text-white shadow-lg shadow-emerald-500/20">
+            <div className="p-2.5 bg-emerald-500 rounded-2xl text-white shadow-lg shadow-emerald-500/20">
               <Activity className="w-5 h-5" />
             </div>
             <div>
@@ -157,10 +157,10 @@ export default function ChartsSection({ data }: ChartsSectionProps) {
       </div>
 
       {/* Pie Chart */}
-      <div className="glass animate-in overflow-hidden flex flex-col" style={{ animationDelay: '500ms' }}>
+      <div className="glass animate-in overflow-hidden flex flex-col rounded-3xl" style={{ animationDelay: '500ms' }}>
         <div className="px-6 py-5 border-b border-border/50 bg-amber-500/10 transition-colors">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-amber-500 rounded-xl text-white shadow-lg shadow-amber-500/20">
+            <div className="p-2.5 bg-amber-500 rounded-2xl text-white shadow-lg shadow-amber-500/20">
               <PieChartIcon className="w-5 h-5" />
             </div>
             <div>

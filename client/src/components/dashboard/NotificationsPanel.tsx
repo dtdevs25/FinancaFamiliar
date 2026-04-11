@@ -127,12 +127,12 @@ export default function NotificationsPanel({
   const unreadNotifications = notifications.filter(n => !n.isRead);
 
   return (
-    <div className="glass animate-in overflow-hidden border-none shadow-md">
+    <div className="glass animate-in overflow-hidden border-none shadow-md rounded-3xl">
       {/* Header */}
       <div className="px-6 py-5 border-b border-border/50 bg-violet-500/10 transition-colors">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-violet-500 rounded-xl text-white shadow-lg shadow-violet-500/20">
+            <div className="p-2.5 bg-violet-500 rounded-2xl text-white shadow-lg shadow-violet-500/20">
               <Bell className="w-5 h-5" />
             </div>
             <div>
