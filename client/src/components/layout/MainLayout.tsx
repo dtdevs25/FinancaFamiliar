@@ -353,11 +353,11 @@ function MainLayoutContent({ children }: MainLayoutProps) {
                         <SidebarMenuButton
                           onClick={() => navigateToPage(item.url)}
                           isActive={item.isActive}
-                          className="group hover:bg-accent transition-colors data-[collapsible=icon]:justify-center"
+                          className="group h-12 hover:bg-accent transition-all data-[collapsible=icon]:justify-center"
                           data-testid={`nav-${item.title.toLowerCase()}`}
                         >
-                          <item.icon size={16} className="shrink-0" />
-                          <span className="group-data-[collapsible=icon]:sr-only transition-opacity">{item.title}</span>
+                          <item.icon size={20} className="shrink-0" />
+                          <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-sm font-bold">{item.title}</span>
                         </SidebarMenuButton>
                       </TooltipTrigger>
                       <TooltipContent side="right" className="group-data-[collapsible=icon]:block hidden">
@@ -374,11 +374,11 @@ function MainLayoutContent({ children }: MainLayoutProps) {
                       <SidebarMenuButton
                         onClick={() => navigateToPage("/notificacoes")}
                         isActive={location === "/notificacoes"}
-                        className="group hover:bg-accent transition-colors data-[collapsible=icon]:justify-center relative"
+                        className="group h-12 hover:bg-accent transition-all data-[collapsible=icon]:justify-center relative"
                         data-testid="nav-notifications"
                       >
-                        <BellRing size={16} className="shrink-0" />
-                        <span className="group-data-[collapsible=icon]:sr-only transition-opacity">Notificações</span>
+                        <BellRing size={20} className="shrink-0" />
+                        <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-sm font-bold">Notificações</span>
                         {unreadCount > 0 && (
                           <SidebarMenuBadge className="group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:w-4 group-data-[collapsible=icon]:text-xs">
                             {unreadCount > 9 ? "9+" : unreadCount}
@@ -464,15 +464,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
       {/* Botão circular de recolher a sidebar - fixo sobre a divisão da sidebar em si */}
       <SidebarCollapseButton />
 
-      <SidebarInset className="flex-1 overflow-hidden mt-0 pt-0 bg-secondary/10">
-        <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 border-b">
-          <div className="flex items-center gap-2 flex-1">
-            <h2 className="text-lg font-semibold text-foreground/80">
-              {allPageTitles.find(item => item.isActive)?.title || "Dashboard"}
-            </h2>
-          </div>
-        </header>
-
+      <SidebarInset className="flex-1 overflow-hidden mt-0 pt-0 bg-background transition-colors duration-300">
         <main className="flex-1 overflow-auto">
           {children}
         </main>
