@@ -353,11 +353,11 @@ function MainLayoutContent({ children }: MainLayoutProps) {
                         <SidebarMenuButton
                           onClick={() => navigateToPage(item.url)}
                           isActive={item.isActive}
-                          className="group h-20 hover:bg-accent transition-all data-[collapsible=icon]:justify-center"
+                          className="group h-12 hover:bg-accent transition-all data-[collapsible=icon]:justify-center"
                           data-testid={`nav-${item.title.toLowerCase()}`}
                         >
-                          <item.icon size={42} className="shrink-0 transition-transform group-hover:scale-110" />
-                          <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-base font-black uppercase tracking-tight ml-3">{item.title}</span>
+                          <item.icon className="shrink-0 transition-all w-5 h-5 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:h-8 group-hover:scale-110" />
+                          <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-sm font-bold">{item.title}</span>
                         </SidebarMenuButton>
                       </TooltipTrigger>
                       <TooltipContent side="right" className="group-data-[collapsible=icon]:block hidden">
@@ -374,13 +374,13 @@ function MainLayoutContent({ children }: MainLayoutProps) {
                       <SidebarMenuButton
                         onClick={() => navigateToPage("/notificacoes")}
                         isActive={location === "/notificacoes"}
-                        className="group h-20 hover:bg-accent transition-all data-[collapsible=icon]:justify-center relative"
+                        className="group h-12 hover:bg-accent transition-all data-[collapsible=icon]:justify-center relative"
                         data-testid="nav-notifications"
                       >
-                        <BellRing size={42} className="shrink-0 transition-transform group-hover:scale-110" />
-                        <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-base font-black uppercase tracking-tight ml-3">Notificações</span>
+                        <BellRing className="shrink-0 transition-all w-5 h-5 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:h-8 group-hover:scale-110" />
+                        <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-sm font-bold">Notificações</span>
                         {unreadCount > 0 && (
-                          <SidebarMenuBadge className="group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:h-5 group-data-[collapsible=icon]:w-5 group-data-[collapsible=icon]:text-[10px] font-black">
+                          <SidebarMenuBadge className="group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 h-4 w-4 text-[10px]">
                             {unreadCount > 9 ? "9+" : unreadCount}
                           </SidebarMenuBadge>
                         )}
@@ -403,7 +403,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
                 size="lg"
                 className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
               >
-                <Avatar className="h-12 w-12 rounded-xl group-data-[collapsible=icon]:h-12 group-data-[collapsible=icon]:w-12">
+                <Avatar className="h-8 w-8 rounded-lg">
                   <AvatarFallback className="rounded-lg bg-primary text-primary-foreground font-semibold group-data-[collapsible=icon]:text-[10px]">
                     {user?.firstName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || "U"}
                   </AvatarFallback>
