@@ -24,9 +24,8 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
       icon: TrendingUp,
       trend: "+5.2%",
       trendUp: true,
-      gradient: "from-emerald-500/10 to-emerald-500/5",
-      iconBg: "bg-emerald-500",
-      textColor: "text-emerald-600 dark:text-emerald-400",
+      color: "var(--success)",
+      bgColor: "bg-success/10",
       testId: "monthly-income"
     },
     {
@@ -35,9 +34,8 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
       icon: CreditCard,
       trend: "+2.1%",
       trendUp: false,
-      gradient: "from-rose-500/10 to-rose-500/5",
-      iconBg: "bg-rose-500",
-      textColor: "text-rose-600 dark:text-rose-400",
+      color: "var(--destructive)",
+      bgColor: "bg-destructive/10",
       testId: "monthly-expenses"
     },
     {
@@ -46,9 +44,8 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
       icon: Wallet,
       trend: "+12.3%",
       trendUp: true,
-      gradient: "from-amber-500/10 to-amber-500/5",
-      iconBg: "bg-amber-500",
-      textColor: "text-amber-600 dark:text-amber-400",
+      color: "var(--primary)",
+      bgColor: "bg-primary/10",
       testId: "monthly-balance"
     },
     {
@@ -57,9 +54,8 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
       icon: Clock,
       trend: "Próximos 7 dias",
       trendUp: null,
-      gradient: "from-sky-500/10 to-sky-500/5",
-      iconBg: "bg-sky-500",
-      textColor: "text-sky-600 dark:text-sky-400",
+      color: "hsl(38, 92%, 50%)",
+      bgColor: "bg-warning/10",
       testId: "upcoming-bills"
     }
   ];
@@ -69,9 +65,15 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
       {cards.map((card, index) => (
         <div 
           key={index} 
-          className={`glass animate-in group border-none shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden relative bg-gradient-to-br ${card.gradient}`}
+          className="glass animate-in group border-none shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden relative"
           style={{ animationDelay: `${index * 100}ms` }}
         >
+          {/* Subtle top indicator */}
+          <div 
+            className="absolute top-0 left-0 right-0 h-1" 
+            style={{ backgroundColor: card.color }}
+          />
+
           <div className="p-6">
             <div className="flex items-start justify-between">
               <div className="space-y-1">
@@ -83,21 +85,22 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
                 </p>
               </div>
               <div 
-                className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 shadow-lg shadow-black/5 ${card.iconBg}`}
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 ${card.bgColor}`}
+                style={{ color: card.color }}
               >
-                <card.icon size={22} strokeWidth={2.5} className="text-white" />
+                <card.icon size={22} strokeWidth={2.5} />
               </div>
             </div>
             
             <div className="mt-4 flex items-center gap-1.5">
               {card.trendUp !== null && (
-                <span className={`flex items-center text-[10px] font-black px-2 py-0.5 rounded-lg ${card.trendUp ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/20 text-rose-600 dark:text-rose-400"}`}>
+                <span className={`flex items-center text-[10px] font-black px-2 py-0.5 rounded-lg ${card.trendUp ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/15 text-rose-600 dark:text-rose-400"}`}>
                   {card.trendUp ? <ArrowUpRight size={10} className="mr-0.5" /> : <ArrowDownRight size={10} className="mr-0.5" />}
                   {card.trend}
                 </span>
               )}
               {card.trendUp === null && (
-                 <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-600 dark:text-sky-400 uppercase tracking-tight">
+                 <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-muted text-muted-foreground uppercase tracking-tight">
                    {card.trend}
                  </span>
               )}

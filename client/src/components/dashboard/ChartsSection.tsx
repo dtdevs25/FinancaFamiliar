@@ -69,13 +69,13 @@ export default function ChartsSection({ data }: ChartsSectionProps) {
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
       {/* Monthly Trend Chart */}
       <div className="lg:col-span-2 glass animate-in overflow-hidden flex flex-col" style={{ animationDelay: '400ms' }}>
-        <div className="px-6 py-5 border-b border-border/50 bg-gradient-to-r from-emerald-600 to-teal-700">
+        <div className="px-6 py-5 border-b border-border/50 bg-gradient-to-r from-background to-secondary/5">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-white/20 rounded-xl text-white">
+            <div className="p-2.5 bg-primary/10 rounded-xl text-primary">
               <Activity className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-black text-white uppercase tracking-wider">Evolução Financeira</h3>
+              <h3 className="text-base font-bold text-foreground">Evolução Financeira</h3>
             </div>
           </div>
         </div>
@@ -158,13 +158,13 @@ export default function ChartsSection({ data }: ChartsSectionProps) {
 
       {/* Pie Chart */}
       <div className="glass animate-in overflow-hidden flex flex-col" style={{ animationDelay: '500ms' }}>
-        <div className="px-6 py-5 border-b border-border/50 bg-gradient-to-r from-amber-500 to-orange-600">
+        <div className="px-6 py-5 border-b border-border/50 bg-gradient-to-r from-background to-secondary/5">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-white/20 rounded-xl text-white">
+            <div className="p-2.5 bg-primary/10 rounded-xl text-primary">
               <PieChartIcon className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-black text-white uppercase tracking-wider">Categorias</h3>
+              <h3 className="text-base font-bold text-foreground">Categorias</h3>
             </div>
           </div>
         </div>

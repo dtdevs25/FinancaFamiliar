@@ -299,14 +299,14 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
   return (
     <>
       <div className="glass animate-in overflow-hidden border-none shadow-md" style={{ animationDelay: '600ms' }}>
-        <div className="px-6 py-5 border-b border-border/50 bg-gradient-to-r from-blue-600 to-indigo-700">
+        <div className="px-6 py-5 border-b border-border/50 bg-gradient-to-r from-background to-secondary/5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-white/20 rounded-xl text-white">
+              <div className="p-2.5 bg-primary/10 rounded-xl text-primary">
                 <CreditCard className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-black text-white uppercase tracking-wider">Contas a Vencer</h3>
+                <h3 className="text-base font-bold text-foreground uppercase tracking-wider">Contas a Vencer</h3>
               </div>
             </div>
             <Button 
