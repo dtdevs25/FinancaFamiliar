@@ -82,18 +82,18 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Decorative subtle background element */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/20 rounded-full blur-[120px] opacity-30 pointer-events-none" />
+    <div className="min-h-screen bg-gradient-to-br from-[#1a365d] via-[#b68d40] to-[#1a365d] flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Decorative subtle background overlay */}
+      <div className="absolute inset-0 bg-black/20 pointer-events-none" />
       
-      <div className="w-full max-w-[400px] animate-in" style={{ animationDuration: '800ms' }}>
-        <Card className="glass border-white/5 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-[400px] animate-in relative z-10" style={{ animationDuration: '800ms' }}>
+        <Card className="bg-white border-none shadow-2xl overflow-hidden rounded-3xl">
           <CardHeader className="pt-10 pb-6 text-center space-y-6">
             <div className="flex justify-center">
               <img 
                 src="/logo/LogoCompleto.png" 
                 alt="Santos Finance" 
-                className="h-16 w-auto object-contain brightness-110 drop-shadow-lg"
+                className="h-16 w-auto object-contain drop-shadow-md"
               />
             </div>
           </CardHeader>
@@ -108,17 +108,17 @@ export default function AuthPage() {
                       <FormLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Usuário / Email</FormLabel>
                       <FormControl>
                         <div className="relative group">
-                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-[#b68d40] transition-colors" />
                           <Input
                             {...field}
                             type="email"
                             placeholder="seu@email.com"
-                            className="h-12 pl-11 bg-white/[0.03] border-white/10 hover:border-white/20 focus:border-primary/50 transition-all rounded-xl text-white placeholder:text-muted-foreground/30"
+                            className="h-12 pl-11 bg-gray-50 border-gray-200 hover:border-[#b68d40]/30 focus:border-[#b68d40] transition-all rounded-xl text-gray-900 placeholder:text-gray-400"
                             data-testid="input-email"
                           />
                         </div>
                       </FormControl>
-                      <FormMessage className="text-[10px] uppercase font-bold text-red-400" />
+                      <FormMessage className="text-[10px] uppercase font-bold text-red-500" />
                     </FormItem>
                   )}
                 />
@@ -128,61 +128,64 @@ export default function AuthPage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <div className="flex items-center justify-between ml-1">
-                        <FormLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Senha</FormLabel>
-                        <button
-                          type="button"
-                          onClick={() => setShowForgotPassword(true)}
-                          className="text-[10px] font-black uppercase tracking-widest text-primary hover:text-primary/80 transition-colors"
-                        >
-                          Esqueci a Senha
-                        </button>
-                      </div>
+                      <FormLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Senha</FormLabel>
                       <FormControl>
                         <div className="relative group">
-                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-[#b68d40] transition-colors" />
                           <Input
                             {...field}
                             type={showPassword ? "text" : "password"}
                             placeholder="••••••••"
-                            className="h-12 pl-11 pr-11 bg-white/[0.03] border-white/10 hover:border-white/20 focus:border-primary/50 transition-all rounded-xl text-white placeholder:text-muted-foreground/30"
+                            className="h-12 pl-11 pr-11 bg-gray-50 border-gray-200 hover:border-[#b68d40]/30 focus:border-[#b68d40] transition-all rounded-xl text-gray-900 placeholder:text-gray-400"
                             data-testid="input-password"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground hover:text-white transition-colors"
+                            className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors"
                           >
                             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                           </button>
                         </div>
                       </FormControl>
-                      <FormMessage className="text-[10px] uppercase font-bold text-red-400" />
+                      <FormMessage className="text-[10px] uppercase font-bold text-red-500" />
                     </FormItem>
                   )}
                 />
 
-                <Button 
-                  type="submit" 
-                  className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-black uppercase tracking-widest rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] mt-2" 
-                  disabled={loginMutation.isPending}
-                  data-testid="button-login"
-                >
-                  {loginMutation.isPending ? "Autenticando..." : "Entrar"}
-                </Button>
+                <div className="space-y-4">
+                  <Button 
+                    type="submit" 
+                    className="w-full h-12 bg-[#b68d40] hover:bg-[#a17c38] text-white text-sm font-black uppercase tracking-widest rounded-xl shadow-lg shadow-[#b68d40]/20 transition-all active:scale-[0.98] mt-2" 
+                    disabled={loginMutation.isPending}
+                    data-testid="button-login"
+                  >
+                    {loginMutation.isPending ? "Autenticando..." : "Entrar"}
+                  </Button>
+
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotPassword(true)}
+                      className="text-[11px] font-bold text-muted-foreground hover:text-[#b68d40] transition-colors uppercase tracking-widest"
+                    >
+                      Esqueci minha senha
+                    </button>
+                  </div>
+                </div>
               </form>
             </Form>
 
             <Dialog open={showForgotPassword} onOpenChange={setShowForgotPassword}>
-              <DialogContent className="glass border-white/10 max-w-sm rounded-2xl shadow-2xl">
-                <DialogHeader className="space-y-2">
-                  <DialogTitle className="text-xl font-black text-white uppercase tracking-wider">Recuperar Senha</DialogTitle>
-                  <DialogDescription className="text-sm text-muted-foreground">
+              <DialogContent className="bg-white border-none max-w-sm rounded-[2rem] shadow-2xl p-8">
+                <DialogHeader className="space-y-3">
+                  <DialogTitle className="text-xl font-black text-gray-900 uppercase tracking-tight text-center">Recuperar Senha</DialogTitle>
+                  <DialogDescription className="text-sm text-gray-500 text-center leading-relaxed">
                     Enviaremos um link de redefinição para o seu e-mail cadastrado.
                   </DialogDescription>
                 </DialogHeader>
                 <Form {...forgotPasswordForm}>
-                  <form onSubmit={forgotPasswordForm.handleSubmit(onForgotPassword)} className="space-y-4 pt-4">
+                  <form onSubmit={forgotPasswordForm.handleSubmit(onForgotPassword)} className="space-y-5 pt-4">
                     <FormField
                       control={forgotPasswordForm.control}
                       name="email"
@@ -190,34 +193,34 @@ export default function AuthPage() {
                         <FormItem>
                           <FormControl>
                             <div className="relative group">
-                              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-[#b68d40] transition-colors" />
                               <Input
                                 {...field}
                                 type="email"
                                 placeholder="seu@email.com"
-                                className="h-11 pl-11 bg-white/5 border-white/10 rounded-xl text-white focus:border-primary/50"
+                                className="h-12 pl-11 bg-gray-50 border-gray-100 rounded-xl text-gray-900 focus:border-[#b68d40]"
                               />
                             </div>
                           </FormControl>
-                          <FormMessage className="text-[10px] uppercase font-bold text-red-400" />
+                          <FormMessage className="text-[10px] uppercase font-bold text-red-500" />
                         </FormItem>
                       )}
                     />
-                    <div className="flex gap-3 pt-2">
+                    <div className="flex flex-col gap-2">
+                       <Button 
+                        type="submit" 
+                        className="w-full h-12 bg-[#b68d40] font-black text-xs uppercase tracking-widest rounded-xl shadow-lg shadow-[#b68d40]/10" 
+                        disabled={forgotPasswordMutation.isPending}
+                      >
+                        {forgotPasswordMutation.isPending ? "Enviando..." : "Enviar Link"}
+                      </Button>
                       <Button
                         type="button"
                         variant="ghost"
                         onClick={() => setShowForgotPassword(false)}
-                        className="flex-1 h-11 text-muted-foreground hover:text-white hover:bg-white/5 font-bold text-xs uppercase tracking-widest rounded-xl"
+                        className="w-full h-12 text-gray-400 hover:text-gray-600 font-bold text-xs uppercase tracking-widest rounded-xl"
                       >
                         Voltar
-                      </Button>
-                      <Button 
-                        type="submit" 
-                        className="flex-1 h-11 bg-primary font-black text-xs uppercase tracking-widest rounded-xl" 
-                        disabled={forgotPasswordMutation.isPending}
-                      >
-                        {forgotPasswordMutation.isPending ? "Enviando..." : "Enviar Link"}
                       </Button>
                     </div>
                   </form>
@@ -226,8 +229,8 @@ export default function AuthPage() {
             </Dialog>
           </CardContent>
           
-          <div className="py-4 text-center border-t border-white/5 bg-white/[0.01]">
-             <p className="text-[9px] font-bold text-muted-foreground/40 uppercase tracking-[0.2em]">Santos Finance • Sistema de Gestão Privada</p>
+          <div className="py-5 text-center bg-gray-50">
+             <p className="text-[9px] font-bold text-gray-400 uppercase tracking-[0.2em]">Santos Finance • Gestão Financeira</p>
           </div>
         </Card>
       </div>
