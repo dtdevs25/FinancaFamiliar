@@ -51,23 +51,23 @@ export default function IncomePanel({ incomes, currentDate, onAddIncome }: Incom
     .reduce((sum, income) => sum + Number(income.amount), 0);
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-800 overflow-hidden h-full">
-      <div className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-gray-800 dark:to-gray-900 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+    <div className="glass animate-in overflow-hidden h-full flex flex-col" style={{ animationDelay: '600ms' }}>
+      <div className="px-6 py-5 border-b border-border/50 bg-emerald-500/10 transition-colors">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-green-100 dark:bg-green-900/20 rounded-lg">
-              <DollarSign className="w-5 h-5 text-green-600 dark:text-green-400" />
+            <div className="p-2.5 bg-emerald-500 rounded-xl text-white shadow-lg shadow-emerald-500/20">
+              <DollarSign className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Receitas</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Receitas do Mês: {formatCurrency(String(totalMonthlyIncome))}</p>
+              <h3 className="text-base font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Receitas</h3>
+              <p className="text-lg font-black text-foreground">{formatCurrency(String(totalMonthlyIncome))}</p>
             </div>
           </div>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setLocation("/receitas")}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 font-bold hover:bg-emerald-500/10 hover:text-emerald-600 transition-all"
           >
             Ver Detalhes
           </Button>
