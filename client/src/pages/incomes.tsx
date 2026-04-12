@@ -5,7 +5,7 @@ import type { Income, IncomeSource } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DollarSign, Plus, User, Wallet, Pencil, Calendar, X, Trash2 } from "lucide-react";
+import { DollarSign, Plus, User, Wallet, Pencil, Calendar, X, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { apiRequest } from "@/lib/queryClient";
@@ -135,35 +135,75 @@ export default function IncomePage() {
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 w-full sm:w-auto">
-                        {months.map((m) => (
-                            <button
-                                key={m.value}
-                                onClick={() => setSelectedMonth(m.value)}
-                                className={`px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap border shadow-sm ${
-                                    selectedMonth === m.value 
-                                    ? 'bg-[#0a2342] text-white border-transparent shadow-blue-900/20' 
-                                    : 'bg-white/50 dark:bg-white/5 text-muted-foreground border-white/40 hover:bg-white/80 dark:hover:bg-white/10'
-                                }`}
-                            >
-                                {m.label}
-                            </button>
-                        ))}
+                    <div className="glass p-1 rounded-full flex items-center shadow-lg border-white/40 min-w-[240px] justify-between w-full sm:w-auto">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-9 w-9 rounded-full hover:bg-primary/10 hover:text-primary transition-all ml-0.5"
+                            onClick={() => {
+                                let m = parseInt(selectedMonth) - 1;
+                                let y = parseInt(selectedYear);
+                                if (m < 0) {
+                                    m = 11;
+                                    y--;
+                                }
+                                setSelectedMonth(m.toString());
+                                setSelectedYear(y.toString());
+                            }}
+                        >
+                            <ChevronLeft className="h-5 w-5" />
+                        </Button>
+
+                        <div className="flex-1 flex items-center justify-center gap-2 px-4">
+                            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                                <SelectTrigger className="h-9 border-0 focus:ring-0 font-black text-xs hover:text-primary transition-colors bg-transparent min-w-[100px] justify-center text-center uppercase tracking-widest">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="rounded-2xl border-none shadow-2xl glass">
+                                    {months.map((m) => (
+                                        <SelectItem key={m.value} value={m.value} className="font-bold text-xs uppercase tracking-tight">
+                                            {m.label.toUpperCase()}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+
+                            <div className="w-1 h-1 rounded-full bg-border" />
+
+                            <Select value={selectedYear} onValueChange={setSelectedYear}>
+                                <SelectTrigger className="h-9 w-[70px] border-0 focus:ring-0 font-black text-xs bg-transparent justify-center hover:text-primary transition-colors tracking-widest">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="rounded-2xl border-none shadow-2xl glass">
+                                    {years.map((year) => (
+                                        <SelectItem key={year} value={year} className="font-bold text-xs">
+                                            {year}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-9 w-9 rounded-full hover:bg-primary/10 hover:text-primary transition-all mr-0.5"
+                            onClick={() => {
+                                let m = parseInt(selectedMonth) + 1;
+                                let y = parseInt(selectedYear);
+                                if (m > 11) {
+                                    m = 0;
+                                    y++;
+                                }
+                                setSelectedMonth(m.toString());
+                                setSelectedYear(y.toString());
+                            }}
+                        >
+                            <ChevronRight className="h-5 w-5" />
+                        </Button>
                     </div>
 
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                        <Select value={selectedYear} onValueChange={setSelectedYear}>
-                            <SelectTrigger className="h-10 w-[90px] glass rounded-full border-white/40 font-black text-[11px] uppercase tracking-wider justify-center focus:ring-primary/20">
-                                <SelectValue placeholder="Ano" />
-                            </SelectTrigger>
-                            <SelectContent className="rounded-2xl border-none shadow-2xl glass">
-                                {years.map((year) => (
-                                    <SelectItem key={year} value={year} className="font-bold text-xs uppercase">
-                                        {year}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+
 
                         <div className="flex gap-2">
                             <Button
