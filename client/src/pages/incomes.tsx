@@ -9,6 +9,7 @@ import { DollarSign, Plus, User, Wallet, Pencil, Calendar, X, Trash2, ChevronLef
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { apiRequest } from "@/lib/queryClient";
+import { formatCurrency } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import IncomeSourceManagementModal from "@/components/modals/IncomeSourceManagementModal";
 import AddIncomeModal from "@/components/modals/AddIncomeModal";
@@ -94,12 +95,6 @@ export default function IncomePage() {
         });
     }, [incomes, selectedMonth, selectedYear]);
 
-    const formatCurrency = (amount: string) => {
-        return new Intl.NumberFormat('pt-BR', {
-            style: 'currency',
-            currency: 'BRL'
-        }).format(parseFloat(amount));
-    };
 
     const formatReceiptDate = (day: number | null) => {
         if (!day) return "";

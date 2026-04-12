@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DollarSign, Wallet } from "lucide-react";
 import { useLocation } from "wouter";
+import { formatCurrency } from "@/lib/utils";
 
 interface IncomePanelProps {
   incomes: Income[];
@@ -22,12 +23,7 @@ export default function IncomePanel({ incomes, currentDate, onAddIncome }: Incom
     enabled: !!user,
   });
 
-  const formatCurrency = (amount: string) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL'
-    }).format(parseFloat(amount));
-  };
+
 
   const isSameMonth = (dateVal: string | Date | null) => {
     if (!dateVal) return false;

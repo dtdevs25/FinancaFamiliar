@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Calendar, Check, CheckCircle2, CreditCard, Edit, Plus, Trash2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatCurrency } from "@/lib/utils";
 
 interface BillsTableProps {
   bills: Bill[];
@@ -206,12 +207,7 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
     return category?.icon || "fas fa-tag";
   };
 
-  const formatCurrency = (amount: string) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL'
-    }).format(parseFloat(amount));
-  };
+
 
   const formatDueDate = (bill: Bill) => {
     if (!bill.isRecurring && bill.dueDate) {

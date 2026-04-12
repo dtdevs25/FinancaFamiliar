@@ -10,6 +10,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { cn, formatCurrency } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -281,7 +282,7 @@ export default function ContasPage() {
 
           <div className="flex items-center space-x-4">
             <div className="text-right">
-              <div className="font-semibold text-gray-900 dark:text-white">R$ {parseFloat(bill.amount).toFixed(2)}</div>
+              <div className="font-semibold text-gray-900 dark:text-white">{formatCurrency(bill.amount)}</div>
               <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
                 <Calendar size={10} /> {dueDateDisplay}
               </div>
@@ -381,7 +382,7 @@ export default function ContasPage() {
                 ? 'text-green-700 dark:text-green-300'
                 : 'bg-gradient-to-r from-gray-800 to-gray-600 dark:from-white dark:to-gray-300 bg-clip-text text-transparent'
                 }`}>
-                R$ {parseFloat(bill.amount).toFixed(2).replace('.', ',')}
+                {formatCurrency(bill.amount)}
               </div>
               {bill.installments && (
                 <div className="text-xs text-gray-600 dark:text-gray-400 font-medium flex items-center gap-1 justify-end">
@@ -822,7 +823,7 @@ export default function ContasPage() {
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm">Valor:</span>
-                    <span className="font-medium text-foreground">R$ {parseFloat(selectedBill.amount).toFixed(2).replace('.', ',')}</span>
+                    <span className="font-medium text-foreground">{formatCurrency(selectedBill.amount)}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm">Status:</span>

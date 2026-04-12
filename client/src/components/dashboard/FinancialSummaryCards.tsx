@@ -1,4 +1,5 @@
 import { TrendingUp, CreditCard, Wallet, Clock, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
 
 interface FinancialSummaryCardsProps {
   data: {
@@ -10,12 +11,7 @@ interface FinancialSummaryCardsProps {
 }
 
 export default function FinancialSummaryCards({ data }: FinancialSummaryCardsProps) {
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL'
-    }).format(amount);
-  };
+
 
   const cards = [
     {

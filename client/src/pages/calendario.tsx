@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn, formatCurrency } from "@/lib/utils";
 import {
   ChevronLeft,
   ChevronRight,
@@ -431,11 +432,11 @@ export default function CalendarioPage() {
             <div className="flex flex-col items-end">
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-black uppercase text-emerald-600">Entradas:</span>
-                <span className="text-lg font-black text-emerald-600">R$ {filteredEvents.filter(e => e.type === 'income').reduce((sum, e) => sum + e.amount, 0).toFixed(2)}</span>
+                <span className="text-lg font-black text-emerald-600">{formatCurrency(filteredEvents.filter(e => e.type === 'income').reduce((sum, e) => sum + e.amount, 0))}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-black uppercase text-red-600">Saídas:</span>
-                <span className="text-lg font-black text-red-600">R$ {filteredEvents.filter(e => e.type === 'bill').reduce((sum, e) => sum + e.amount, 0).toFixed(2)}</span>
+                <span className="text-lg font-black text-red-600">{formatCurrency(filteredEvents.filter(e => e.type === 'bill').reduce((sum, e) => sum + e.amount, 0))}</span>
               </div>
             </div>
           </div>
@@ -510,9 +511,7 @@ export default function CalendarioPage() {
                       </span>
                     </div>
                     <p className="font-bold text-sm mb-1 group-hover:text-[#0a2342] transition-colors">{event.title}</p>
-                    <p className={`text-lg font-black italic ${event.type === 'bill' ? 'text-red-600' : 'text-emerald-600'}`}>
-                      R$ {event.amount.toFixed(2)}
-                    </p>
+                    <span className={`text-xs font-black ${event.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}`}>{formatCurrency(event.amount)}</span>
                   </div>
                 ))}
                 {(selectedDate ? getEventsForDate(selectedDate) : filteredEvents).length === 0 && (

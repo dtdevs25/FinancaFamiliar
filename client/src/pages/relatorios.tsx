@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn, formatCurrency } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -319,7 +320,7 @@ export default function RelatoriosPage() {
                 <CardHeader className="pb-3 px-6 pt-6">
                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70">Receita Total</p>
                   <div className="text-2xl font-black text-blue-600 tracking-tight mt-1">
-                    R$ {dashboardData?.monthlyIncome?.toFixed(2) || "0,00"}
+                    {formatCurrency(dashboardData?.monthlyIncome || 0)}
                   </div>
                 </CardHeader>
               </Card>
@@ -329,7 +330,7 @@ export default function RelatoriosPage() {
                 <CardHeader className="pb-3 px-6 pt-6">
                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70">Despesas Totais</p>
                   <div className="text-2xl font-black text-red-600 tracking-tight mt-1">
-                    R$ {dashboardData?.monthlyExpenses?.toFixed(2) || "0,00"}
+                    {formatCurrency(dashboardData?.monthlyExpenses || 0)}
                   </div>
                 </CardHeader>
               </Card>
@@ -339,7 +340,7 @@ export default function RelatoriosPage() {
                 <CardHeader className="pb-3 px-6 pt-6">
                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70">Saldo Final</p>
                   <div className="text-2xl font-black text-green-600 tracking-tight mt-1">
-                    R$ {dashboardData?.monthlyBalance?.toFixed(2) || "0,00"}
+                    {formatCurrency(dashboardData?.monthlyBalance || 0)}
                   </div>
                 </CardHeader>
               </Card>
@@ -377,7 +378,7 @@ export default function RelatoriosPage() {
                     <XAxis dataKey="month" />
                     <YAxis />
                     <Tooltip
-                      formatter={(value: number) => [`R$ ${value.toFixed(2)}`, ""]}
+                      formatter={(value: number) => [formatCurrency(value), ""]}
                       labelStyle={{ color: '#374151' }}
                       contentStyle={{
                         backgroundColor: '#f9fafb',
@@ -432,7 +433,7 @@ export default function RelatoriosPage() {
                         ))}
                       </Pie>
                       <Tooltip
-                        formatter={(value: number) => [`R$ ${value.toFixed(2)}`, "Valor"]}
+                        formatter={(value: number) => [formatCurrency(value), "Valor"]}
                       />
                     </PieChart>
                   </ResponsiveContainer>
@@ -473,7 +474,7 @@ export default function RelatoriosPage() {
                             </div>
                           </div>
                           <div className="text-right">
-                            <div className="font-bold">R$ {category.value.toFixed(2)}</div>
+                            <div className="font-bold">{formatCurrency(category.value)}</div>
                             <Badge variant="secondary">
                               #{index + 1}
                             </Badge>
@@ -508,7 +509,7 @@ export default function RelatoriosPage() {
                     <XAxis dataKey="month" />
                     <YAxis />
                     <Tooltip
-                      formatter={(value: number) => [`R$ ${value.toFixed(2)}`, ""]}
+                      formatter={(value: number) => [formatCurrency(value), ""]}
                     />
                     <Area
                       type="monotone"
@@ -545,7 +546,7 @@ export default function RelatoriosPage() {
                     <XAxis dataKey="month" />
                     <YAxis />
                     <Tooltip
-                      formatter={(value: number) => [`R$ ${value.toFixed(2)}`, ""]}
+                      formatter={(value: number) => [formatCurrency(value), ""]}
                     />
                     <Line
                       type="monotone"

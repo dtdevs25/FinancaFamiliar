@@ -3,6 +3,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { useLocation } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { TrendingUp, DollarSign, PieChart as PieChartIcon, Activity } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
 
 interface ChartsSectionProps {
   data: {
@@ -45,13 +46,7 @@ export default function ChartsSection({ data }: ChartsSectionProps) {
   const totalPieValue = pieData.reduce((acc, item) => acc + item.value, 0);
   const activePieEntry = activePieIndex !== null ? pieData[activePieIndex] : null;
 
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-      minimumFractionDigits: 0
-    }).format(value);
-  };
+
 
   const handleChartClick = (data: any, chartType: string) => {
     if (chartType === 'categoria') {
