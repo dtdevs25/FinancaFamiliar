@@ -633,32 +633,31 @@ export default function ContasPage() {
                 )}
               </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-1.5 p-1 glass rounded-full border-white/40 shadow-sm self-end md:self-auto">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setViewMode("cards")}
-              className={`h-8 w-8 rounded-full p-0 transition-all ${viewMode === "cards" ? 'bg-[#0a2342] text-white shadow-md' : 'text-muted-foreground hover:bg-black/5'}`}
-              data-testid="view-cards"
-            >
-              <Grid3X3 size={16} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setViewMode("list")}
-              className={`h-8 w-8 rounded-full p-0 transition-all ${viewMode === "list" ? 'bg-[#0a2342] text-white shadow-md' : 'text-muted-foreground hover:bg-black/5'}`}
-              data-testid="view-list"
-            >
-              <List size={16} />
-            </Button>
+            <div className="flex items-center gap-1.5 p-1 glass rounded-full border-white/40 shadow-sm self-end md:self-auto">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setViewMode("cards")}
+                className={`h-8 w-8 rounded-full p-0 transition-all ${viewMode === "cards" ? 'bg-[#0a2342] text-white shadow-md' : 'text-muted-foreground hover:bg-black/5'}`}
+                data-testid="view-cards"
+              >
+                <Grid3X3 size={16} />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setViewMode("list")}
+                className={`h-8 w-8 rounded-full p-0 transition-all ${viewMode === "list" ? 'bg-[#0a2342] text-white shadow-md' : 'text-muted-foreground hover:bg-black/5'}`}
+                data-testid="view-list"
+              >
+                <List size={16} />
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="glass rounded-3xl shadow-lg border-white/40 overflow-hidden">
+        <div className="glass rounded-3xl shadow-lg border-white/40 overflow-hidden">
         <div className="bg-gradient-to-r from-[#0a2342]/10 to-[#1a3a5f]/10 dark:from-white/5 dark:to-white/10 px-6 py-5 border-b border-white/40">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>

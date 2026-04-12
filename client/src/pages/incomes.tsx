@@ -224,7 +224,6 @@ export default function IncomePage() {
                         </div>
                     </div>
                 </div>
-            </div>
 
             <div className="space-y-8">
                 {/* Total Summary for the selected period */}
