@@ -30,35 +30,6 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes("node_modules")) {
-            if (id.includes("recharts") || id.includes("d3-")) {
-              return "charts-vendor";
-            }
-            if (id.includes("@radix-ui")) {
-              return "ui-vendor";
-            }
-            if (id.includes("framer-motion")) {
-              return "motion-vendor";
-            }
-            if (id.includes("lucide-react") || id.includes("react-icons")) {
-              return "icons-vendor";
-            }
-            if (id.includes("date-fns")) {
-              return "date-vendor";
-            }
-            if (id.includes("@tanstack/react-query")) {
-              return "query-vendor";
-            }
-            if (id.includes("react-dom") || id.includes("/react/")) {
-              return "react-vendor";
-            }
-          }
-        },
-      },
-    },
   },
   server: {
     fs: {
