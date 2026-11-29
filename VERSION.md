@@ -12,7 +12,7 @@
 4. ✅ Added proper external packages to esbuild
 
 ## Environment Variables Required
-- DATABASE_URL=postgresql://postgres:a622e0d57488ec94@srv-captain--postgres:5432/santosfinance
-- SESSION_SECRET=foeqplj22XSOVnE66YaAFBTeLCnD12eUMg8q5OIJyExDXjEFRf0UueLtn3jgBas7
+- DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
+- SESSION_SECRET=<GENERATE_A_64_CHAR_HEX_SECRET>
 - NODE_ENV=production
 - PORT=5000

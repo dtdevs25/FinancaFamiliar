@@ -81,7 +81,7 @@ export default function CalendarView({ bills, incomes }: CalendarViewProps) {
   };
 
   const getEventsForDay = (day: number) => {
-    const events = [];
+    const events: Array<{ type: string; color: string; title: string }> = [];
     const now = new Date();
     now.setHours(0, 0, 0, 0);
 

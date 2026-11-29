@@ -1,4 +1,4 @@
-import { TrendingUp, CreditCard, Wallet, Clock, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { TrendingUp, CreditCard, Wallet, Clock, ArrowUpRight, ArrowDownRight, CheckCircle2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
 interface FinancialSummaryCardsProps {
@@ -11,95 +11,149 @@ interface FinancialSummaryCardsProps {
 }
 
 export default function FinancialSummaryCards({ data }: FinancialSummaryCardsProps) {
+  const expenseRatio =
+    data.monthlyIncome > 0
+      ? Math.round((data.monthlyExpenses / data.monthlyIncome) * 100)
+      : 0;
 
+  const savingsRate =
+    data.monthlyIncome > 0
+      ? Math.round((data.monthlyBalance / data.monthlyIncome) * 100)
+      : 0;
+
+  const isPositiveBalance = data.monthlyBalance >= 0;
 
   const cards = [
     {
-      title: "RECEITAS MÊS",
+      title: "Receitas",
       value: formatCurrency(data.monthlyIncome),
       icon: TrendingUp,
-      trend: "+5.2%",
-      trendUp: true,
-      gradient: "from-emerald-500/10 to-emerald-500/5",
-      iconBg: "bg-emerald-500",
-      textColor: "text-emerald-600 dark:text-emerald-400",
-      testId: "monthly-income"
+      badge: data.monthlyIncome > 0 ? "Entradas no período" : "Sem receitas",
+      badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+      badgeIcon: ArrowUpRight,
+      sublabel: "Total previsto/recebido",
+      gradient: "from-emerald-500/12 via-emerald-500/5 to-transparent",
+      borderAccent: "border-emerald-500/20",
+      iconBg: "bg-gradient-to-br from-emerald-500 to-teal-600",
+      valueClass: "text-foreground",
+      testId: "monthly-income",
     },
     {
-      title: "Gastos do Mês",
+      title: "Despesas",
       value: formatCurrency(data.monthlyExpenses),
       icon: CreditCard,
-      trend: "+2.1%",
-      trendUp: false,
-      gradient: "from-rose-500/10 to-rose-500/5",
-      iconBg: "bg-rose-500",
-      textColor: "text-rose-600 dark:text-rose-400",
-      testId: "monthly-expenses"
+      badge: data.monthlyIncome > 0 ? `${expenseRatio}% da renda` : "Saídas no período",
+      badgeClass:
+        expenseRatio > 90
+          ? "bg-rose-500/20 text-rose-700 dark:text-rose-300"
+          : expenseRatio > 70
+          ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+          : "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+      badgeIcon: ArrowDownRight,
+      sublabel: expenseRatio > 90 ? "Atenção ao limite" : "Comprometimento",
+      gradient: "from-rose-500/12 via-rose-500/5 to-transparent",
+      borderAccent: "border-rose-500/20",
+      iconBg: "bg-gradient-to-br from-rose-500 to-pink-600",
+      valueClass: "text-foreground",
+      testId: "monthly-expenses",
     },
     {
-      title: "Saldo Mensal",
+      title: "Saldo Líquido",
       value: formatCurrency(data.monthlyBalance),
       icon: Wallet,
-      trend: "+12.3%",
-      trendUp: true,
-      gradient: "from-amber-500/10 to-amber-500/5",
-      iconBg: "bg-amber-500",
-      textColor: "text-amber-600 dark:text-amber-400",
-      testId: "monthly-balance"
+      badge:
+        data.monthlyIncome > 0
+          ? `${savingsRate >= 0 ? "+" : ""}${savingsRate}% economia`
+          : isPositiveBalance
+          ? "Positivo"
+          : "Negativo",
+      badgeClass: isPositiveBalance
+        ? "bg-blue-500/15 text-blue-700 dark:text-blue-300"
+        : "bg-rose-500/20 text-rose-700 dark:text-rose-300",
+      badgeIcon: isPositiveBalance ? ArrowUpRight : ArrowDownRight,
+      sublabel: isPositiveBalance ? "Saldo disponível" : "Déficit no período",
+      gradient: isPositiveBalance
+        ? "from-blue-500/12 via-indigo-500/5 to-transparent"
+        : "from-rose-500/15 via-orange-500/5 to-transparent",
+      borderAccent: isPositiveBalance ? "border-blue-500/20" : "border-rose-500/25",
+      iconBg: isPositiveBalance
+        ? "bg-gradient-to-br from-[#0a2342] to-blue-600"
+        : "bg-gradient-to-br from-rose-600 to-red-700",
+      valueClass: isPositiveBalance
+        ? "text-foreground"
+        : "text-rose-600 dark:text-rose-400",
+      testId: "monthly-balance",
     },
     {
-      title: "Pendências",
-      value: `${data.upcomingBills} contas`,
-      icon: Clock,
-      trend: "Próximos 7 dias",
-      trendUp: null,
-      gradient: "from-sky-500/10 to-sky-500/5",
-      iconBg: "bg-sky-500",
-      textColor: "text-sky-600 dark:text-sky-400",
-      testId: "upcoming-bills"
-    }
+      title: "Vencimentos",
+      value:
+        data.upcomingBills === 0
+          ? "Tudo em dia"
+          : `${data.upcomingBills} ${data.upcomingBills === 1 ? "conta" : "contas"}`,
+      icon: data.upcomingBills === 0 ? CheckCircle2 : Clock,
+      badge: data.upcomingBills === 0 ? "Sem pendências" : "Próximos 7 dias",
+      badgeClass:
+        data.upcomingBills === 0
+          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+          : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+      badgeIcon: null,
+      sublabel: data.upcomingBills === 0 ? "Nenhuma conta urgente" : "A vencer em breve",
+      gradient: "from-sky-500/12 via-sky-500/5 to-transparent",
+      borderAccent: "border-sky-500/20",
+      iconBg:
+        data.upcomingBills === 0
+          ? "bg-gradient-to-br from-emerald-500 to-green-600"
+          : "bg-gradient-to-br from-sky-500 to-indigo-600",
+      valueClass: "text-foreground",
+      testId: "upcoming-bills",
+    },
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-      {cards.map((card, index) => (
-        <div 
-          key={index} 
-          className={`glass animate-in group border-none shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden relative bg-gradient-to-br rounded-3xl ${card.gradient}`}
-          style={{ animationDelay: `${index * 100}ms` }}
-        >
-          <div className="p-6">
-            <div className="flex items-start justify-between">
-              <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/80">{card.title}</p>
-                <p className="text-2xl font-black tracking-tight text-foreground" data-testid={card.testId}>
-                  {card.value}
-                </p>
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+      {cards.map((card, index) => {
+        const BadgeIcon = card.badgeIcon;
+        return (
+          <div
+            key={card.testId}
+            className={`glass group relative overflow-hidden rounded-3xl border ${card.borderAccent} bg-gradient-to-br ${card.gradient} shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300`}
+            style={{ animationDelay: `${index * 60}ms` }}
+          >
+            <div className="p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1.5 min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    {card.title}
+                  </p>
+                  <p
+                    className={`text-2xl font-extrabold tracking-tight tabular-nums truncate ${card.valueClass}`}
+                    data-testid={card.testId}
+                  >
+                    {card.value}
+                  </p>
+                </div>
+                <div
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105 shadow-md ${card.iconBg}`}
+                >
+                  <card.icon size={20} strokeWidth={2.25} className="text-white" />
+                </div>
               </div>
-              <div 
-                className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 shadow-lg shadow-black/5 ${card.iconBg}`}
-              >
-                <card.icon size={22} strokeWidth={2.5} className="text-white" />
-              </div>
-            </div>
-            
-            <div className="mt-4 flex items-center gap-1.5">
-              {card.trendUp !== null && (
-                <span className={`flex items-center text-xs font-black px-2.5 py-1 rounded-lg ${card.trendUp ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/20 text-rose-600 dark:text-rose-400"}`}>
-                  {card.trendUp ? <ArrowUpRight size={12} className="mr-0.5" /> : <ArrowDownRight size={12} className="mr-0.5" />}
-                  {card.trend}
+
+              <div className="mt-4 flex items-center justify-between gap-2 flex-wrap">
+                <span
+                  className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full ${card.badgeClass}`}
+                >
+                  {BadgeIcon && <BadgeIcon size={12} />}
+                  {card.badge}
                 </span>
-              )}
-              {card.trendUp === null && (
-                 <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-600 dark:text-sky-400 uppercase tracking-tight">
-                   {card.trend}
-                 </span>
-              )}
-              <span className="text-xs text-muted-foreground font-bold italic opacity-60">vs anterior</span>
+                <span className="text-[11px] text-muted-foreground font-medium">
+                  {card.sublabel}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

@@ -6,3 +6,8 @@ vite.config.ts.*
 *.tar.gz
 cookies.txt
 client/cookies.txt
+.env
+.env.*
+*.log
+.local/
+server/sync_debug.log

@@ -1,9 +1,0 @@
-🔍 Database URL: postgresql://postgres:***@localhost:5432/santosfinance 
-GEMINI_API_KEY environment variable is not set. AI features will run in mock mode.
-SENDGRID_API_KEY environment variable not set - email notifications will be disabled
-[32minfo[39m: Security configuration loaded {"corsOriginsCount":2,"enableHSTS":false,"enableSecureCookies":false,"isProduction":false,"timestamp":"2025-12-11T23:59:21.941Z"}
-[32minfo[39m: Security configuration validated successfully {"timestamp":"2025-12-11T23:59:21.944Z"}
-[32minfo[39m: Security configuration loaded {"corsOriginsCount":2,"enableHSTS":false,"enableSecureCookies":false,"isProduction":false,"timestamp":"2025-12-11T23:59:21.968Z"}
-[32minfo[39m: Security checks completed {"failed":1,"failedChecks":[{"details":"","name":"Database Connection"}],"passed":2,"timestamp":"2025-12-11T23:59:21.969Z","totalChecks":3}
-[31merror[39m: Security checks failed {"failedChecks":["Database Connection"],"timestamp":"2025-12-11T23:59:21.969Z"}
-[31merror[39m: Security checks failed - terminating application {"timestamp":"2025-12-11T23:59:21.969Z"}

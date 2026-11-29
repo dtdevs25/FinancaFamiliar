@@ -10,6 +10,10 @@ async function throwIfResNotOk(res: Response) {
 // Cache for CSRF token to avoid multiple requests
 let csrfTokenCache: string | null = null;
 
+export function clearCSRFTokenCache() {
+  csrfTokenCache = null;
+}
+
 async function getCSRFToken(): Promise<string> {
   if (csrfTokenCache) {
     return csrfTokenCache;

@@ -174,7 +174,7 @@ export default function NotificationsPanel({
                   ? 'opacity-60 bg-gray-50 dark:bg-gray-800/50 border-gray-200 dark:border-gray-700'
                   : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-purple-200 dark:hover:border-purple-800'
                   } ${getNotificationBg(notification.type)}`}
-                onClick={() => !notification.isRead && markAsReadMutation.mutate(notification.id)}
+                onClick={() => !notification.isRead && markAsReadMutation.mutate(String(notification.id))}
                 data-testid={`notification-${notification.id}`}
               >
                 <div className="w-10 h-10 bg-gradient-to-br from-purple-100 to-pink-100 dark:from-purple-900/20 dark:to-pink-900/20 rounded-full flex items-center justify-center flex-shrink-0">

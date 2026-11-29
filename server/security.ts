@@ -131,6 +131,26 @@ export const apiRateLimit = rateLimit({
   }
 });
 
+// Rate limiting específico para endpoints de IA (proteção de custo/cota)
+export const aiRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutos
+  max: 20, // máximo 20 requisições de IA por IP a cada 15 min
+  message: { message: "Limite de consultas à IA atingido. Tente novamente em alguns minutos." },
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    logSecurityEvent({
+      type: 'RATE_LIMIT_HIT',
+      userId: (req.user as any)?.id,
+      ip: req.ip || 'unknown',
+      userAgent: req.get('User-Agent'),
+      details: { endpoint: req.path },
+      severity: 'MEDIUM'
+    });
+    res.status(429).json({ message: "Limite de consultas à IA atingido. Tente novamente em alguns minutos." });
+  }
+});
+
 // Slow down middleware para reduzir velocidade de requests
 export const speedLimiter = slowDown({
   windowMs: 15 * 60 * 1000, // 15 minutos
@@ -139,41 +159,70 @@ export const speedLimiter = slowDown({
   validate: { delayMs: false } // desabilitar warning sobre delayMs
 });
 
-// Middleware para sanitizar entrada
+const SENSITIVE_UNMODIFIED_KEYS = new Set([
+  'password',
+  'currentPassword',
+  'newPassword',
+  'confirmPassword',
+]);
+
+const FORBIDDEN_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+// Middleware para sanitizar entrada (preservando senhas e bloqueando prototype pollution)
 export function sanitizeInput(req: Request, res: Response, next: NextFunction) {
-  // Remover tags HTML básicas de todos os strings no body
-  function sanitizeObject(obj: any): any {
+  function sanitizeObject(obj: any, keyName?: string): any {
     if (typeof obj === 'string') {
-      return obj.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+      if (keyName && SENSITIVE_UNMODIFIED_KEYS.has(keyName)) {
+        return obj;
+      }
+      return obj
+        .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
         .replace(/<[^>]*>/g, '')
         .trim();
     }
     if (Array.isArray(obj)) {
-      return obj.map(sanitizeObject);
+      return obj.map(item => sanitizeObject(item));
     }
     if (obj && typeof obj === 'object') {
-      const sanitized: any = {};
-      for (const key in obj) {
-        sanitized[key] = sanitizeObject(obj[key]);
+      const sanitized: Record<string, any> = {};
+      for (const key of Object.keys(obj)) {
+        if (FORBIDDEN_OBJECT_KEYS.has(key)) {
+          continue;
+        }
+        sanitized[key] = sanitizeObject(obj[key], key);
       }
       return sanitized;
     }
     return obj;
   }
 
-  if (req.body) {
+  if (req.body && typeof req.body === 'object') {
     req.body = sanitizeObject(req.body);
   }
 
   next();
 }
 
+// Comparação em tempo constante para tokens de segurança
+export function safeTokenEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 // Middleware para validar tokens CSRF personalizados
 export function generateCSRFToken(req: Request): string {
-  const token = crypto.randomBytes(32).toString('hex');
   if (!req.session) {
     throw new Error('Session not initialized');
   }
+  const existing = (req.session as any).csrfToken;
+  if (typeof existing === 'string' && existing.length === 64) {
+    return existing;
+  }
+  const token = crypto.randomBytes(32).toString('hex');
   (req.session as any).csrfToken = token;
   return token;
 }
@@ -184,15 +233,18 @@ export function validateCSRFToken(req: Request, res: Response, next: NextFunctio
     return next();
   }
 
-  const token = req.headers['x-csrf-token'] || req.body._csrf;
-  const sessionToken = req.session && (req.session as any).csrfToken;
+  const rawHeader = req.headers['x-csrf-token'];
+  const token = typeof rawHeader === 'string' ? rawHeader : (typeof req.body?._csrf === 'string' ? req.body._csrf : '');
+  const sessionToken = req.session && typeof (req.session as any).csrfToken === 'string'
+    ? (req.session as any).csrfToken
+    : '';
 
-  if (!token || !sessionToken || token !== sessionToken) {
+  if (!token || !sessionToken || !safeTokenEqual(token, sessionToken)) {
     logSecurityEvent({
       type: 'SUSPICIOUS_ACTIVITY',
       ip: req.ip || 'unknown',
       userAgent: req.get('User-Agent'),
-      details: { reason: 'CSRF token validation failed', endpoint: req.path },
+      details: { reason: 'CSRF token validation failed', endpoint: req.originalUrl || req.path },
       severity: 'HIGH'
     });
     return res.status(403).json({ message: "Token de segurança inválido" });
@@ -201,55 +253,63 @@ export function validateCSRFToken(req: Request, res: Response, next: NextFunctio
   next();
 }
 
-// Configurar todos os middlewares de segurança
-export function setupSecurity(app: Express) {
-  // Configurar helmet com configurações diferentes para dev/prod
+// Middlewares de segurança que devem rodar ANTES da autenticação e das rotas
+export function setupPreAuthSecurity(app: Express) {
   const isDevelopment = process.env.NODE_ENV === 'development';
+
+  app.disable('x-powered-by');
 
   app.use(helmet({
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "https:"],
         // Allow inline scripts in development for Vite HMR
         scriptSrc: isDevelopment ? ["'self'", "'unsafe-inline'", "'unsafe-eval'"] : ["'self'"],
-        connectSrc: ["'self'", "wss:", "ws:"],
+        connectSrc: isDevelopment ? ["'self'", "wss:", "ws:"] : ["'self'"],
         frameSrc: ["'none'"],
         objectSrc: ["'none'"],
-        // Only upgrade to HTTPS in production
         ...(isDevelopment ? {} : { upgradeInsecureRequests: [] })
       }
     },
     hsts: {
-      maxAge: isDevelopment ? 0 : 31536000, // Disable HSTS in development
+      maxAge: isDevelopment ? 0 : 31536000,
       includeSubDomains: !isDevelopment,
       preload: !isDevelopment
     },
     noSniff: true,
-    xssFilter: true,
+    frameguard: { action: 'deny' },
     referrerPolicy: { policy: "strict-origin-when-cross-origin" }
   }));
 
-  // Aplicar rate limiting
+  // Aplicar rate limiting global na API
   app.use('/api/', apiRateLimit);
   app.use('/api/', speedLimiter);
 
-  // Sanitizar entrada
-  app.use(sanitizeInput);
+  securityLogger.info('Pre-auth security middlewares configured (Helmet, rate limit)');
+}
 
-  // **CORREÇÃO CRÍTICA**: Aplicar proteção CSRF a TODAS as rotas de mutação
+// Configurar middlewares de segurança dependentes de sessão (após setupAuth)
+export function setupSecurity(app: Express) {
+  // Endpoint para obter token CSRF (deve estar disponível antes das rotas de mutação)
+  app.get('/api/csrf-token', (req, res) => {
+    if (!req.session) {
+      return res.status(500).json({ message: "Sessão não inicializada" });
+    }
+    const token = generateCSRFToken(req);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ csrfToken: token });
+  });
+
+  // Aplicar proteção CSRF a TODAS as rotas de mutação da API
   app.use('/api/', (req, res, next) => {
-    // Aplicar CSRF apenas para métodos que modificam dados
     if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
-      // Exceções para rotas de autenticação que têm CSRF específico
-      const authRoutes = ['/api/login', '/api/register', '/api/logout', '/api/forgot-password', '/api/reset-password'];
-      const isAuthRoute = authRoutes.some(route => req.path === route);
-
-      if (!isAuthRoute) {
-        return validateCSRFToken(req, res, next);
-      }
+      return validateCSRFToken(req, res, next);
     }
     next();
   });
@@ -259,7 +319,7 @@ export function setupSecurity(app: Express) {
     if (req.path.startsWith('/api/') && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
       logSecurityEvent({
         type: 'DATA_ACCESS',
-        userId: req.user?.id,
+        userId: (req.user as any)?.id,
         ip: req.ip || 'unknown',
         userAgent: req.get('User-Agent'),
         details: { method: req.method, endpoint: req.path },
@@ -269,16 +329,7 @@ export function setupSecurity(app: Express) {
     next();
   });
 
-  // Endpoint para obter token CSRF (deve estar disponível antes das outras rotas)
-  app.get('/api/csrf-token', (req, res) => {
-    if (!req.session) {
-      return res.status(500).json({ message: "Sessão não inicializada" });
-    }
-    const token = generateCSRFToken(req);
-    res.json({ csrfToken: token });
-  });
-
-  securityLogger.info('Security middlewares configured with global CSRF protection');
+  securityLogger.info('Post-auth security middlewares configured with global CSRF protection');
 }
 
 // Middleware para log de eventos de autenticação

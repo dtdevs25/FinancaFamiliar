@@ -7,14 +7,21 @@ const CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI || 'https://financeiro.ehspro.com.br/api/auth/google/callback';
 
-const oauth2Client = new google.auth.OAuth2(
-    CLIENT_ID,
-    CLIENT_SECRET,
-    REDIRECT_URI
-);
+// Cria uma instância isolada por operação para evitar vazamento de credenciais entre usuários concorrentes
+function createOAuthClient(accessToken?: string, refreshToken?: string) {
+    const client = new google.auth.OAuth2(CLIENT_ID, CLIENT_SECRET, REDIRECT_URI);
+    if (accessToken || refreshToken) {
+        client.setCredentials({
+            ...(accessToken ? { access_token: accessToken } : {}),
+            ...(refreshToken ? { refresh_token: refreshToken } : {}),
+        });
+    }
+    return client;
+}
 
 export const googleCalendarService = {
-    getAuthUrl: () => {
+    getAuthUrl: (state: string) => {
+        const oauth2Client = createOAuthClient();
         const scopes = [
             'https://www.googleapis.com/auth/calendar',
             'https://www.googleapis.com/auth/userinfo.email'
@@ -23,28 +30,26 @@ export const googleCalendarService = {
         return oauth2Client.generateAuthUrl({
             access_type: 'offline', // Crucial for refresh token
             scope: scopes,
-            prompt: 'consent' // Force consent to ensure refresh_token is returned
+            prompt: 'consent', // Force consent to ensure refresh_token is returned
+            state, // Proteção contra OAuth CSRF
         });
     },
 
     getTokens: async (code: string) => {
+        const oauth2Client = createOAuthClient();
         const { tokens } = await oauth2Client.getToken(code);
         return tokens;
     },
 
     getUserEmail: async (accessToken: string) => {
-        oauth2Client.setCredentials({ access_token: accessToken });
+        const oauth2Client = createOAuthClient(accessToken);
         const oauth2 = google.oauth2({ version: 'v2', auth: oauth2Client });
         const res = await oauth2.userinfo.get();
         return res.data.email;
     },
 
     listEvents: async (accessToken: string, refreshToken: string, timeMin?: Date, timeMax?: Date) => {
-        oauth2Client.setCredentials({
-            access_token: accessToken,
-            refresh_token: refreshToken
-        });
-
+        const oauth2Client = createOAuthClient(accessToken, refreshToken);
         const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
 
         try {
@@ -64,11 +69,7 @@ export const googleCalendarService = {
     },
 
     updateEvent: async (accessToken: string, refreshToken: string, eventId: string, eventData: { summary?: string, description?: string, start?: Date, allDay?: boolean, recurrence?: string[], colorId?: string, reminders?: any, extendedProperties?: any }) => {
-        oauth2Client.setCredentials({
-            access_token: accessToken,
-            refresh_token: refreshToken
-        });
-
+        const oauth2Client = createOAuthClient(accessToken, refreshToken);
         const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
 
         const eventResource: any = {};
@@ -107,11 +108,7 @@ export const googleCalendarService = {
     },
 
     createEvent: async (accessToken: string, refreshToken: string, eventData: { summary: string, description?: string, start: Date, allDay?: boolean, recurrence?: string[], colorId?: string, reminders?: any, extendedProperties?: any }) => {
-        oauth2Client.setCredentials({
-            access_token: accessToken,
-            refresh_token: refreshToken
-        });
-
+        const oauth2Client = createOAuthClient(accessToken, refreshToken);
         const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
 
         const eventResource: any = {
@@ -149,10 +146,7 @@ export const googleCalendarService = {
     },
 
     getCalendarClient: async (accessToken: string, refreshToken: string) => {
-        oauth2Client.setCredentials({
-            access_token: accessToken,
-            refresh_token: refreshToken
-        });
+        const oauth2Client = createOAuthClient(accessToken, refreshToken);
         return google.calendar({ version: 'v3', auth: oauth2Client });
     }
 };

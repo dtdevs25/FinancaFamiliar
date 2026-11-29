@@ -45,7 +45,7 @@ export default function AuthPage() {
 
   const forgotPasswordMutation = useMutation({
     mutationFn: async (data: ForgotPasswordData) => {
-      return apiRequest("/api/forgot-password", "POST", data);
+      return apiRequest("POST", "/api/forgot-password", data);
     },
     onSuccess: () => {
       toast({

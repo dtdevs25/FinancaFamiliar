@@ -7,7 +7,7 @@
 No painel do CapRover, vá em **App Configs** > **Environment Variables** e adicione:
 
 ```
-DATABASE_URL=postgresql://postgres:a622e0d57488ec94@srv-captain--postgres:5432/santosfinance
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
 SESSION_SECRET=GERE_UMA_CHAVE_SECRETA_DE_64_CARACTERES_AQUI
 NODE_ENV=production
 PORT=5000

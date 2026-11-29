@@ -25,7 +25,7 @@ declare global {
 }
 
 export async function hashPassword(password: string) {
-  return await bcrypt.hash(password, 10);
+  return await bcrypt.hash(password, 12);
 }
 
 async function comparePasswords(supplied: string, stored: string) {
@@ -52,7 +52,7 @@ export function setupAuth(app: Express) {
       secure: isProduction, // HTTPS apenas em produção
       httpOnly: true,
       maxAge: 8 * 60 * 60 * 1000, // 8 horas (reduzido para maior segurança)
-      sameSite: 'strict', // Proteção CSRF
+      sameSite: 'lax', // Compatível com callback OAuth (Google Agenda) + proteção CSRF via x-csrf-token
     },
     rolling: true, // Renovar sessão a cada request
   };
@@ -160,8 +160,8 @@ export function setupAuth(app: Express) {
 
               logAuthEvent('SESSION_CREATED', req, user.id);
 
-              // Return user without password
-              const { password, ...userWithoutPassword } = user;
+              // Return user without sensitive fields
+              const { password, passwordResetToken, passwordResetExpires, ...userWithoutPassword } = user;
               res.status(201).json(userWithoutPassword);
             });
           });
@@ -253,8 +253,8 @@ export function setupAuth(app: Express) {
                 logAuthEvent('AUTH_SUCCESS', req, user.id, { action: 'login' });
                 logAuthEvent('SESSION_CREATED', req, user.id);
 
-                // Return user without password
-                const { password, ...userWithoutPassword } = user;
+                // Return user without sensitive fields
+                const { password, passwordResetToken, passwordResetExpires, ...userWithoutPassword } = user;
                 res.status(200).json(userWithoutPassword);
               });
             });
@@ -270,7 +270,7 @@ export function setupAuth(app: Express) {
     });
 
   // Logout route
-  app.post("/api/logout", (req, res, next) => {
+  app.post("/api/logout", validateCSRFToken, (req, res, next) => {
     const userId = req.user?.id;
 
     req.logout((err) => {
@@ -288,8 +288,13 @@ export function setupAuth(app: Express) {
 
         logAuthEvent('SESSION_DESTROYED', req, userId, { action: 'logout' });
 
-        // Limpar cookie
-        res.clearCookie('finanfamily.sid');
+        // Limpar cookie com os mesmos atributos da sessão
+        res.clearCookie('finanfamily.sid', {
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: 'lax',
+          path: '/',
+        });
         res.sendStatus(200);
       });
     });
@@ -297,17 +302,18 @@ export function setupAuth(app: Express) {
 
   // Get current user route
   app.get("/api/user", (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     if (!req.isAuthenticated()) {
       return res.sendStatus(401);
     }
 
-    // Return user without password
-    const { password, ...userWithoutPassword } = req.user;
+    // Return user without password or reset tokens
+    const { password, passwordResetToken, passwordResetExpires, ...userWithoutPassword } = req.user;
     res.json(userWithoutPassword);
   });
 
   // Forgot password route
-  app.post("/api/forgot-password", async (req, res) => {
+  app.post("/api/forgot-password", authRateLimit, validateCSRFToken, async (req, res) => {
     try {
       const validatedData = forgotPasswordSchema.parse(req.body);
 
@@ -321,6 +327,7 @@ export function setupAuth(app: Express) {
       const resetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
 
       await storage.setPasswordResetToken(validatedData.email, resetToken, resetExpires);
+      logAuthEvent('PASSWORD_RESET', req, user.id, { action: 'forgot_password_requested' });
 
       // Send password reset email
       try {
@@ -340,20 +347,22 @@ export function setupAuth(app: Express) {
   });
 
   // Reset password route
-  app.post("/api/reset-password", async (req, res) => {
+  app.post("/api/reset-password", authRateLimit, validateCSRFToken, async (req, res) => {
     try {
       const validatedData = resetPasswordSchema.parse(req.body);
 
       const user = await storage.getUserByResetToken(validatedData.token);
       if (!user) {
+        logAuthEvent('AUTH_FAILURE', req, undefined, { action: 'reset_password', reason: 'Invalid or expired token' });
         return res.status(400).json({ message: "Token inválido ou expirado" });
       }
 
       const hashedPassword = await hashPassword(validatedData.password);
       await storage.updateUserPassword(String(user.id), hashedPassword);
 
-      // Clear reset token
-      await storage.setPasswordResetToken(user.email, "", new Date(0));
+      // Clear reset token completely
+      await storage.setPasswordResetToken(user.email, null, null);
+      logAuthEvent('PASSWORD_RESET', req, user.id, { action: 'password_reset_completed' });
 
       res.status(200).json({ message: "Senha redefinida com sucesso" });
     } catch (error) {

@@ -1,30 +1,20 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import session from "express-session";
-import createMemoryStore from "memorystore";
-import { setupSecurity, securityLogger } from "./security";
+import { setupPreAuthSecurity, sanitizeInput, securityLogger } from "./security";
 import { validateEnvironment, performSecurityChecks, checkApplicationIntegrity } from "./securityConfig";
 
 const app = express();
 
-app.use(express.json({ limit: '10mb' })); // Limitar tamanho do payload
-app.use(express.urlencoded({ extended: false, limit: '10mb' }));
+// Trust reverse proxy (CapRover / Nginx / Replit) before rate limiting and secure cookies
+app.set("trust proxy", 1);
 
-const MemoryStore = createMemoryStore(session);
-app.use(session({
-  secret: process.env.SESSION_SECRET || 'a-very-secret-key-that-should-be-at-least-32-chars-long',
-  resave: false,
-  saveUninitialized: false,
-  store: new MemoryStore({
-    checkPeriod: 86400000 // 24 hours
-  }),
-  cookie: {
-    secure: process.env.NODE_ENV === 'production',
-    httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24 // 24 hours
-  }
-}));
+// Segurança pré-autenticação (Helmet, headers, rate limit) aplicada a TODAS as rotas, incluindo /api/login
+setupPreAuthSecurity(app);
+
+app.use(express.json({ limit: '1mb' })); // Limitar tamanho do payload
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+app.use(sanitizeInput); // Sanitizar entradas de todas as rotas (preservando campos de senha)
 
 // Configurar verificação de integridade da aplicação
 app.use(checkApplicationIntegrity());
@@ -32,27 +22,12 @@ app.use(checkApplicationIntegrity());
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
 
   res.on("finish", () => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
-
-      log(logLine);
+      // Não logar corpo de respostas da API para evitar vazamento de dados sensíveis
+      log(`${req.method} ${path} ${res.statusCode} in ${duration}ms`);
     }
   });
 

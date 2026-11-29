@@ -13,7 +13,7 @@ export function useAuth() {
 // Legacy compatibility for existing code
 export function useUserId(): string | null {
   const { user } = useAuth();
-  return user?.id || null;
+  return user?.id != null ? String(user.id) : null;
 }
 
 export function useRequireAuth() {

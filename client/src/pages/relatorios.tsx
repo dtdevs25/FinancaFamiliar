@@ -15,6 +15,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
 import { useUserId } from "@/contexts/AuthContext";
 import { Plus, Target, TrendingUp, DollarSign, Edit, Trash2, Calendar, BarChart3 } from "lucide-react";
+import SavedReportsPanel from "@/components/reports/SavedReportsPanel";
 import type { Goal } from "@shared/schema";
 import {
   ResponsiveContainer,
@@ -306,11 +307,12 @@ export default function RelatoriosPage() {
         </div>
 
         <Tabs defaultValue="visao-geral" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 bg-white/40 dark:bg-black/20 p-1 rounded-2xl border border-white/20 h-auto gap-1 mb-8">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 bg-white/40 dark:bg-black/20 p-1 rounded-2xl border border-white/20 h-auto gap-1 mb-8">
             <TabsTrigger value="visao-geral" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Visão Geral</TabsTrigger>
             <TabsTrigger value="categorias" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Por Categoria</TabsTrigger>
             <TabsTrigger value="tendencias" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Tendências</TabsTrigger>
             <TabsTrigger value="metas" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Metas</TabsTrigger>
+            <TabsTrigger value="arquivos" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Arquivos</TabsTrigger>
           </TabsList>
 
           <TabsContent value="visao-geral" className="space-y-6">
@@ -720,6 +722,10 @@ export default function RelatoriosPage() {
                 </div>
               </div>
             </div>
+          </TabsContent>
+
+          <TabsContent value="arquivos" className="space-y-6">
+            <SavedReportsPanel />
           </TabsContent>
         </Tabs>
 

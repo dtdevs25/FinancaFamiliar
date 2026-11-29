@@ -323,7 +323,7 @@ export class ExportService {
         return [
           bill.name.substring(0, 20),
           `R$ ${parseFloat(bill.amount).toFixed(2)}`,
-          bill.dueDay.toString(),
+          bill.dueDay != null ? bill.dueDay.toString() : (bill.dueDate ? String(bill.dueDate) : '-'),
           (category?.name || 'Sem categoria').substring(0, 15),
           bill.isPaid ? 'Pago' : 'Pendente'
         ];

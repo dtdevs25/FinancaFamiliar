@@ -71,6 +71,17 @@ export default function ContasPage() {
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
       return apiRequest("PATCH", `/api/bills/${id}`, data);
     },
+    onMutate: async ({ id, data }) => {
+      await queryClient.cancelQueries({ queryKey: ["/api/bills"] });
+      const previousBills = queryClient.getQueryData<any[]>(["/api/bills"]);
+      if (Array.isArray(previousBills)) {
+        queryClient.setQueryData(
+          ["/api/bills"],
+          previousBills.map((b) => (String(b.id) === String(id) ? { ...b, ...data } : b))
+        );
+      }
+      return { previousBills };
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/bills"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
@@ -89,7 +100,10 @@ export default function ContasPage() {
         });
       }
     },
-    onError: () => {
+    onError: (_err, _vars, context) => {
+      if (context?.previousBills) {
+        queryClient.setQueryData(["/api/bills"], context.previousBills);
+      }
       toast({
         title: "Erro",
         description: "Erro ao atualizar a conta. Tente novamente.",
@@ -102,6 +116,17 @@ export default function ContasPage() {
     mutationFn: async (billId: string) => {
       return apiRequest("DELETE", `/api/bills/${billId}`);
     },
+    onMutate: async (billId) => {
+      await queryClient.cancelQueries({ queryKey: ["/api/bills"] });
+      const previousBills = queryClient.getQueryData<any[]>(["/api/bills"]);
+      if (Array.isArray(previousBills)) {
+        queryClient.setQueryData(
+          ["/api/bills"],
+          previousBills.filter((b) => String(b.id) !== String(billId))
+        );
+      }
+      return { previousBills };
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/bills"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
@@ -112,7 +137,10 @@ export default function ContasPage() {
         description: "A conta foi removida permanentemente do sistema.",
       });
     },
-    onError: () => {
+    onError: (_err, _vars, context) => {
+      if (context?.previousBills) {
+        queryClient.setQueryData(["/api/bills"], context.previousBills);
+      }
       toast({
         title: "Erro",
         description: "Erro ao excluir conta. Tente novamente.",

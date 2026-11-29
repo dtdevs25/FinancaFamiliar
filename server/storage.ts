@@ -12,11 +12,11 @@ import {
   type RegisterData,
   users, categories, bills, incomes, incomeSources, transactions, notifications, goals, activityLogs, userSettings, googleCalendarTokens
 } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { randomUUID, createHash } from "crypto";
 import session from "express-session";
-import createMemoryStore from "memorystore";
-import { eq, desc, and, ne, gte, lte, sql, inArray } from "drizzle-orm";
-import { db } from "./db";
+import connectPgSimple from "connect-pg-simple";
+import { eq, desc, and, ne, gt, gte, lte, sql, inArray } from "drizzle-orm";
+import { db, pool } from "./db";
 import bcrypt from "bcrypt";
 
 const FAMILY_IDS = [1, 2];
@@ -41,7 +41,7 @@ export interface IStorage {
   updateUser(userId: string, userData: Partial<User>): Promise<User | undefined>;
   updateUserPassword(userId: string, hashedPassword: string): Promise<boolean>;
   deleteUserData(userId: string): Promise<boolean>;
-  setPasswordResetToken(email: string, token: string, expires: Date): Promise<boolean>;
+  setPasswordResetToken(email: string, token: string | null, expires: Date | null): Promise<boolean>;
   getUserByResetToken(token: string): Promise<User | undefined>;
 
   // Session store for authentication
@@ -120,9 +120,12 @@ export class DatabaseStorage implements IStorage {
   sessionStore: session.Store;
 
   constructor() {
-    const MemoryStore = createMemoryStore(session);
-    this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000, // 24 hours
+    const PgStore = connectPgSimple(session);
+    this.sessionStore = new PgStore({
+      pool,
+      tableName: "sessions",
+      createTableIfMissing: true,
+      pruneSessionInterval: 60 * 15, // Limpar sessões expiradas a cada 15 min
     });
   }
 
@@ -261,11 +264,16 @@ export class DatabaseStorage implements IStorage {
     return (result.rowCount ?? 0) > 0;
   }
 
-  async setPasswordResetToken(email: string, token: string, expires: Date): Promise<boolean> {
+  private hashResetToken(token: string): string {
+    return createHash("sha256").update(token).digest("hex");
+  }
+
+  async setPasswordResetToken(email: string, token: string | null, expires: Date | null): Promise<boolean> {
+    const hashedToken = token ? this.hashResetToken(token) : null;
     const result = await db
       .update(users)
       .set({
-        passwordResetToken: token,
+        passwordResetToken: hashedToken,
         passwordResetExpires: expires,
         updatedAt: new Date(),
       })
@@ -274,12 +282,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByResetToken(token: string): Promise<User | undefined> {
+    if (!token) return undefined;
+    const hashedToken = this.hashResetToken(token);
     const [user] = await db
       .select()
       .from(users)
       .where(and(
-        eq(users.passwordResetToken, token),
-        // Check if token hasn't expired
+        eq(users.passwordResetToken, hashedToken),
+        gt(users.passwordResetExpires, new Date())
       ));
     return user || undefined;
   }

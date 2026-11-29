@@ -1,17 +1,58 @@
 import { GoogleGenAI } from "@google/genai";
 
-// DON'T DELETE THIS COMMENT
-// Follow these instructions when using this blueprint:
-// - Note that the newest Gemini model series is "gemini-2.5-flash" or gemini-2.5-pro"
-//   - do not change this unless explicitly requested by the user
+// Primary: Google Gemini | Backup: Groq (OpenAI-compatible API)
+const geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_STUDIO_API_KEY;
+const groqApiKey = process.env.GROQ_API_KEY;
+const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+const GEMINI_MODEL = "gemini-2.5-flash";
 
-// This API key is from Gemini Developer API Key, not vertex AI API Key
-const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_STUDIO_API_KEY;
-if (!apiKey) {
-  console.warn("GEMINI_API_KEY or GOOGLE_AI_STUDIO_API_KEY environment variable is not set. AI features will run in mock mode.");
+if (!geminiApiKey && !groqApiKey) {
+  console.warn("GEMINI_API_KEY e GROQ_API_KEY não configuradas. Recursos de IA rodarão em modo offline.");
 }
 
-const ai = new GoogleGenAI({ apiKey: apiKey || "mock_key" });
+const ai = geminiApiKey ? new GoogleGenAI({ apiKey: geminiApiKey }) : null;
+
+async function callGroq(
+  messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
+  options: { jsonMode?: boolean; temperature?: number } = {}
+): Promise<string> {
+  if (!groqApiKey) {
+    throw new Error("GROQ_API_KEY not configured");
+  }
+
+  const body: Record<string, any> = {
+    model: GROQ_MODEL,
+    messages,
+    temperature: options.temperature ?? 0.5,
+  };
+
+  if (options.jsonMode) {
+    body.response_format = { type: "json_object" };
+  }
+
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${groqApiKey}`,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(25000),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => "");
+    throw new Error(`Groq API error (${response.status}): ${errText.slice(0, 200)}`);
+  }
+
+  const payload = await response.json();
+  const content = payload?.choices?.[0]?.message?.content;
+  if (!content || typeof content !== "string") {
+    throw new Error("Empty response from Groq API");
+  }
+
+  return content;
+}
 
 export interface FinancialData {
   monthlyIncome: number; // Current or Average
@@ -84,41 +125,39 @@ export async function getAIChatResponse(
   data: FinancialData,
   history: ChatMessage[] = []
 ): Promise<string> {
-  if (!apiKey) {
+  if (!ai && !groqApiKey) {
     return "Estou em modo offline no momento, mas posso te ajudar a analisar seus dados manualmente. O que você gostaria de saber?";
   }
 
-  try {
-
-
-    const contextPrompt = `
+  const contextPrompt = `
 Você é um Consultor Financeiro Particular altamente especializado e amigável.
 Você tem acesso aos dados financeiros reais do usuário e deve usá-los para responder de forma PRECISA.
- 
+
 Contexto do Usuário (Mês Atual e Futuro):
 - Data de Hoje: ${new Date().toLocaleDateString('pt-BR')}
 - Renda Mensal Total (Atual): R$ ${data.monthlyIncome.toFixed(2)}
 - Detalhe das Rendas (Atual): ${data.incomes ? data.incomes.map(i => `${i.source}: R$ ${i.amount.toFixed(2)}`).join(' | ') : 'N/A'}
 - Gastos Mensais (Atual): R$ ${data.monthlyExpenses.toFixed(2)}
-- Previsão Janeiro/Próximo Mês: Renda Estimada (R$ ${data.nextMonth?.totalIncome ? data.nextMonth.totalIncome.toFixed(2) : '0.00'}), Gastos Estimados (R$ ${data.nextMonth?.expenses.toFixed(2) || '0.00'}).
-- Contas Previstas Janeiro: [${data.nextMonth?.bills.map(b => `${b.name} (R$ ${b.amount.toFixed(2)})`).join(', ') || 'Nenhuma'}]
+- Previsão Próximo Mês: Renda Estimada (R$ ${data.nextMonth?.totalIncome ? data.nextMonth.totalIncome.toFixed(2) : '0.00'}), Gastos Estimados (R$ ${data.nextMonth?.expenses.toFixed(2) || '0.00'}).
+- Contas Previstas Próximo Mês: [${data.nextMonth?.bills.map(b => `${b.name} (R$ ${b.amount.toFixed(2)})`).join(', ') || 'Nenhuma'}]
 - Categorias de Gastos: ${data.categories.map(c => `${c.name} (R$ ${c.totalAmount.toFixed(2)})`).join(', ')}
 - Todas as Contas do Mês: ${data.bills.map(b => `${b.name} (R$ ${b.amount.toFixed(2)})`).join(', ')}
 - Histórico Recente: ${data.history ? data.history.map(h => `${h.month}: Receitas R$ ${h.income.toFixed(2)} | Despesas R$ ${h.expenses.toFixed(2)}`).join(', ') : 'Não disponível'}
- 
+
 Regras do Chat:
 1. Seja sempre baseado em dados.
-2. IMPORTANTE - CONTEXTO: Analise o 'Histórico da Conversa'. Se o usuário perguntar algo vago (ex: "qual o maior?", "e as contas?"), RESPEITE O MÊS/ASSUNTO DA MENSAGEM ANTERIOR (ex: se estavam falando de Janeiro/Próximo mês, use os dados de 'Previsão Janeiro').
-3. Se o usuário perguntar explicitamente do mês que vem, olhe em "Previsão Janeiro". Para o mês atual, use os dados padrão.
+2. IMPORTANTE - CONTEXTO: Analise o 'Histórico da Conversa'. Se o usuário perguntar algo vago (ex: "qual o maior?", "e as contas?"), RESPEITE O MÊS/ASSUNTO DA MENSAGEM ANTERIOR.
+3. Se o usuário perguntar explicitamente do mês que vem, olhe em "Previsão Próximo Mês". Para o mês atual, use os dados padrão.
 4. Use um tom profissional, encorajador e empático.
 5. Responda sempre em Português do Brasil.
 6. NÃO use formatação Markdown (como **negrito**, *itálico*, # titulos). Escreva o texto puro, corrido e natural.
 7. Evite listas com marcadores se possível, prefira explicar em parágrafos fluídos.
 `;
 
-    // Construct a stateless prompt with full context and history
-    // This is often more robust than chat sessions for defined tasks
-    const fullPrompt = `
+  // 1. Tentar Gemini primeiro
+  if (ai) {
+    try {
+      const fullPrompt = `
 ${contextPrompt}
 
 Histórico da Conversa:
@@ -127,51 +166,58 @@ ${history.map(msg => `${msg.role === 'user' ? 'Usuário' : 'Consultor'}: ${msg.c
 Usuário: ${userMessage}
 Consultor (Linguagem natural, SEM markdown):`;
 
-    let retries = 0;
-    const maxRetries = 3;
+      const response = await ai.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: fullPrompt,
+      });
 
-    while (retries < maxRetries) {
-      try {
-        const response = await ai.models.generateContent({
-          model: "gemini-2.5-flash",
-          contents: fullPrompt
-        });
-        return response.text || "Desculpe, não consegui gerar uma resposta no momento.";
-      } catch (error: any) {
-        const isRateLimit = error.status === 429 ||
-          error.message?.includes('429') ||
-          error.message?.includes('Quota exceeded') ||
-          error.message?.includes('RESOURCE_EXHAUSTED');
-
-        if (isRateLimit) {
-          retries++;
-          if (retries === maxRetries) {
-            console.error("Rate limit exceeded after retries:", error);
-            return "Estou com um alto volume de processamento no momento. Poderia aguardar alguns instantes e tentar novamente? Estou me recuperando para te atender melhor.";
-          }
-          // Exponential backoff: 2s, 4s, 8s
-          const delay = Math.pow(2, retries) * 2000;
-          console.log(`Rate limit hit. Retrying in ${delay}ms...`);
-          await new Promise(resolve => setTimeout(resolve, delay));
-          continue;
-        }
-        throw error; // Re-throw other errors
+      if (response.text) {
+        return response.text;
       }
+      throw new Error("Empty response from Gemini");
+    } catch (geminiError: any) {
+      console.warn("Gemini falhou no chat, tentando fallback Groq:", geminiError?.message || geminiError);
     }
-    return "Desculpe, não consegui processar sua solicitação no momento.";
-  } catch (error: any) {
-    console.error("Error in AI Chat:", error);
-    // User-friendly error message instead of raw JSON
-    return "Desculpe, enfrentei uma instabilidade técnica momentânea. Por favor, tente perguntar novamente em alguns segundos.";
   }
+
+  // 2. Fallback automático para Groq
+  if (groqApiKey) {
+    try {
+      const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+        { role: "system", content: contextPrompt },
+        ...history.map((msg) => ({
+          role: (msg.role === "user" ? "user" : "assistant") as "user" | "assistant",
+          content: msg.content,
+        })),
+        { role: "user", content: userMessage },
+      ];
+
+      return await callGroq(messages, { temperature: 0.5 });
+    } catch (groqError: any) {
+      console.error("Groq fallback também falhou no chat:", groqError?.message || groqError);
+    }
+  }
+
+  return "Desculpe, enfrentei uma instabilidade técnica momentânea. Por favor, tente perguntar novamente em alguns segundos.";
+}
+
+function parseAdviceJson(rawText: string): AIResponse {
+  const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+  const result = JSON.parse(cleaned || "{}");
+  if (!result.suggestions || !Array.isArray(result.suggestions)) {
+    throw new Error("Invalid AI response format");
+  }
+  return {
+    analysis: result.generalAnalysis || "Análise detalhada concluída com sucesso.",
+    suggestions: result.suggestions,
+  };
 }
 
 export async function getAIFinancialAdvice(data: FinancialData): Promise<AIResponse> {
-  if (!apiKey) {
+  if (!ai && !groqApiKey) {
     return getMockAdvice();
   }
 
-  // Input Data Validation - Now accepts history as valid data source even if current month is empty
   const hasHistory = data.history && data.history.length > 0;
   const hasCurrentData = data.bills.length > 0 || data.categories.length > 0;
 
@@ -180,10 +226,9 @@ export async function getAIFinancialAdvice(data: FinancialData): Promise<AIRespo
     return getMockAdvice();
   }
 
-  console.log(`Generating AI Advice. History items: ${data.history?.length || 0}, Current Bills: ${data.bills.length}`);
+  const systemPrompt = "Você é um consultor financeiro sênior. Seja direto, empático e focado em resultados. Use português do Brasil e responda estritamente em JSON válido.";
 
-  try {
-    const prompt = `
+  const prompt = `
 Atue como um Consultor Financeiro Experiente para uma família brasileira.
 Analise os dados financeiros fornecidos, incluindo o histórico dos últimos meses (se disponível), para identificar tendências, anomalias e oportunidades de melhoria.
 
@@ -226,44 +271,49 @@ Responda ESTRITAMENTE no formato JSON com o seguinte schema:
 }
 `;
 
-    const systemPrompt = "Você é um consultor financeiro sênior. Seja direto, empático e focado em resultados. Use português do Brasil.";
-
-    const response = await ai.models.generateContent({
-      model: "gemini-1.5-flash",
-      config: {
-        systemInstruction: systemPrompt,
-        responseMimeType: "application/json",
-      },
-      contents: prompt
-    });
-
+  // 1. Tentar Gemini primeiro
+  if (ai) {
     try {
-      const result = JSON.parse(response.text || "{}");
-      if (!result.suggestions || !Array.isArray(result.suggestions)) {
-        throw new Error("Invalid AI response format");
-      }
-      return {
-        analysis: result.generalAnalysis || "Análise detalhada concluída com sucesso.",
-        suggestions: result.suggestions
-      };
-    } catch (parseError) {
-      console.error("Error parsing AI response:", parseError);
-      return getMockAdvice();
-    }
+      const response = await ai.models.generateContent({
+        model: GEMINI_MODEL,
+        config: {
+          systemInstruction: systemPrompt,
+          responseMimeType: "application/json",
+        },
+        contents: prompt,
+      });
 
-  } catch (error) {
-    console.error("Error getting AI financial advice:", error);
-    return getMockAdvice();
+      return parseAdviceJson(response.text || "{}");
+    } catch (geminiError: any) {
+      console.warn("Gemini falhou na análise financeira, tentando fallback Groq:", geminiError?.message || geminiError);
+    }
   }
+
+  // 2. Fallback automático para Groq
+  if (groqApiKey) {
+    try {
+      const groqText = await callGroq(
+        [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: prompt },
+        ],
+        { jsonMode: true, temperature: 0.4 }
+      );
+      return parseAdviceJson(groqText);
+    } catch (groqError: any) {
+      console.error("Groq fallback também falhou na análise financeira:", groqError?.message || groqError);
+    }
+  }
+
+  return getMockAdvice();
 }
 
 export async function analyzeBillPatterns(data: FinancialData): Promise<string> {
-  if (!apiKey) {
+  if (!ai && !groqApiKey) {
     return "Seus gastos estão dentro da média familiar. Continue monitorando para identificar oportunidades de economia. (Modo offline)";
   }
 
-  try {
-    const prompt = `
+  const prompt = `
 Analise rapidamente este padrão de gastos (histórico semestral):
 ${JSON.stringify(data.history || { income: data.monthlyIncome, expenses: data.monthlyExpenses })}
 
@@ -273,17 +323,27 @@ Responda em PT-BR em 3 frases curtas:
 3. Uma frase motivacional curta.
 `;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-1.5-flash",
-      contents: prompt
-    });
-
-    return response.text || "Análise indisponível no momento.";
-
-  } catch (error) {
-    console.error("Error analyzing bill patterns:", error);
-    return "Mantenha o controle dos seus gastos para alcançar seus objetivos financeiros.";
+  if (ai) {
+    try {
+      const response = await ai.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: prompt,
+      });
+      if (response.text) return response.text;
+    } catch (geminiError: any) {
+      console.warn("Gemini falhou em analyzeBillPatterns, tentando fallback Groq:", geminiError?.message || geminiError);
+    }
   }
+
+  if (groqApiKey) {
+    try {
+      return await callGroq([{ role: "user", content: prompt }], { temperature: 0.4 });
+    } catch (groqError: any) {
+      console.error("Groq fallback também falhou em analyzeBillPatterns:", groqError?.message || groqError);
+    }
+  }
+
+  return "Mantenha o controle dos seus gastos para alcançar seus objetivos financeiros.";
 }
 
 function getMockAdvice(): AIResponse {

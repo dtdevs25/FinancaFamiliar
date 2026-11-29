@@ -59,27 +59,27 @@
 
 .dark {
   color-scheme: dark;
-  --background: hsl(0, 0%, 7%);
-  --foreground: hsl(0, 0%, 95%);
+  --background: hsl(222, 22%, 8%);
+  --foreground: hsl(210, 20%, 96%);
 
-  --card: hsl(0, 0%, 12%);
-  --card-foreground: hsl(0, 0%, 95%);
+  --card: hsl(222, 20%, 12%);
+  --card-foreground: hsl(210, 20%, 96%);
 
-  --popover: hsl(0, 0%, 10%);
-  --popover-foreground: hsl(0, 0%, 95%);
+  --popover: hsl(222, 22%, 10%);
+  --popover-foreground: hsl(210, 20%, 96%);
 
-  --muted: hsl(0, 0%, 18%);
-  --muted-foreground: hsl(0, 0%, 65%);
+  --muted: hsl(220, 16%, 18%);
+  --muted-foreground: hsl(215, 14%, 66%);
 
-  --accent: hsl(0, 0%, 18%);
-  --accent-foreground: var(--primary);
+  --accent: hsl(220, 18%, 20%);
+  --accent-foreground: hsl(210, 30%, 92%);
 
-  --border: hsl(0, 0%, 20%);
-  --input: hsl(0, 0%, 20%);
-  
-  --sidebar: hsl(0, 0%, 10%);
-  --sidebar-foreground: hsl(0, 0%, 90%);
-  --sidebar-border: hsl(0, 0%, 15%);
+  --border: hsl(220, 15%, 20%);
+  --input: hsl(220, 15%, 20%);
+
+  --sidebar: hsl(222, 24%, 10%);
+  --sidebar-foreground: hsl(210, 20%, 92%);
+  --sidebar-border: hsl(220, 16%, 16%);
 }
 
 @layer base {

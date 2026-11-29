@@ -19,9 +19,24 @@ import {
 } from "@shared/schema";
 
 import { setupAuth, isAuthenticated, getAuthenticatedUserId } from "./auth";
-import { setupSecurity, validateCSRFToken } from "./security";
+import { setupSecurity, validateCSRFToken, aiRateLimit, safeTokenEqual, logSecurityEvent } from "./security";
+import { randomBytes } from "crypto";
 import { addMonths } from "date-fns";
 import { z } from "zod";
+
+const parsePositiveIntId = (raw: string): number | null => {
+  if (!/^\d+$/.test(raw)) return null;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+};
+
+const aiChatSchema = z.object({
+  message: z.string().trim().min(1, "Mensagem é obrigatória").max(2000, "Mensagem muito longa"),
+  history: z.array(z.object({
+    role: z.enum(["user", "model"]),
+    content: z.string().max(4000),
+  })).max(20).optional().default([]),
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
 
@@ -29,7 +44,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
 
   const isAllowed = (ownerId: number | null, currentUserId: string | number) => {
-    if (ownerId === null) return true;
+    if (ownerId === null || Number.isNaN(ownerId)) return false;
     return getContextUserIds(currentUserId).includes(ownerId);
   };
 
@@ -58,7 +73,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const { googleCalendarService } = await import("./services/googleCalendar");
 
   app.get("/api/auth/google", isAuthenticated, (req, res) => {
-    const url = googleCalendarService.getAuthUrl();
+    const state = randomBytes(32).toString("hex");
+    (req.session as any).googleOAuthState = state;
+    const url = googleCalendarService.getAuthUrl(state);
     res.json({ url });
   });
 
@@ -83,7 +100,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/auth/google/callback", isAuthenticated, async (req, res) => {
     try {
-      const code = req.query.code as string;
+      const code = typeof req.query.code === "string" ? req.query.code : "";
+      const state = typeof req.query.state === "string" ? req.query.state : "";
+      const expectedState = typeof (req.session as any)?.googleOAuthState === "string"
+        ? (req.session as any).googleOAuthState
+        : "";
+
+      // Consumir state imediatamente (uso único)
+      if (req.session) {
+        delete (req.session as any).googleOAuthState;
+      }
+
+      if (!code || !state || !expectedState || !safeTokenEqual(state, expectedState)) {
+        logSecurityEvent({
+          type: 'SUSPICIOUS_ACTIVITY',
+          userId: (req.user as any)?.id,
+          ip: req.ip || 'unknown',
+          userAgent: req.get('User-Agent'),
+          details: { reason: 'Invalid Google OAuth state parameter', endpoint: '/api/auth/google/callback' },
+          severity: 'HIGH'
+        });
+        return res.redirect('/configuracoes?error=google_invalid_state');
+      }
+
       const userId = getAuthenticatedUserId(req);
       const tokens = await googleCalendarService.getTokens(code);
 
@@ -368,7 +407,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Erro no dashboard:", error);
-      res.status(500).json({ message: "Erro ao carregar dashboard", error: (error as Error).message });
+      res.status(500).json({ message: "Erro ao carregar dashboard" });
     }
   });
 
@@ -396,8 +435,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      // Handle Installments: Create N bills
+      // Handle Installments: Create N bills (capped to prevent abuse/DoS)
       if (validatedBill.isInstallment && validatedBill.totalInstallments && validatedBill.totalInstallments > 1) {
+        if (validatedBill.totalInstallments > 120) {
+          return res.status(400).json({ message: "O número máximo de parcelas permitido é 120" });
+        }
         const createdBills = [];
         let startDate: Date;
         if (validatedBill.dueDate) {
@@ -459,6 +501,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = getAuthenticatedUserId(req);
       const { id } = req.params;
+      if (!parsePositiveIntId(id)) {
+        return res.status(400).json({ message: "ID inválido" });
+      }
       const validatedData = updateBillSchema.parse(req.body);
 
       const existingBill = await storage.getBill(id);
@@ -536,6 +581,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = getAuthenticatedUserId(req);
       const { id } = req.params;
+      if (!parsePositiveIntId(id)) {
+        return res.status(400).json({ message: "ID inválido" });
+      }
 
       const billToDelete = await storage.getBill(id);
       if (!billToDelete || !isAllowed(billToDelete.userId, userId)) {
@@ -576,6 +624,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = getAuthenticatedUserId(req);
       const validatedIncome = insertIncomeSchema.parse(req.body);
+
+      if (validatedIncome.incomeSourceId) {
+        const source = await storage.getIncomeSource(String(validatedIncome.incomeSourceId));
+        if (!source || !isAllowed(source.userId, userId)) {
+          return res.status(400).json({ message: "Fonte de renda não encontrada ou não pertence ao usuário" });
+        }
+      }
+
       const income = await storage.createIncome(userId, validatedIncome);
 
       await storage.createActivityLog(userId, {
@@ -596,11 +652,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = getAuthenticatedUserId(req);
       const { id } = req.params;
+      if (!parsePositiveIntId(id)) {
+        return res.status(400).json({ message: "ID inválido" });
+      }
       const validatedIncome = insertIncomeSchema.partial().parse(req.body);
 
       const existingIncome = await storage.getIncome(id);
       if (!existingIncome || !isAllowed(existingIncome.userId, userId)) {
         return res.status(404).json({ message: "Receita não encontrada" });
+      }
+
+      if (validatedIncome.incomeSourceId) {
+        const source = await storage.getIncomeSource(String(validatedIncome.incomeSourceId));
+        if (!source || !isAllowed(source.userId, userId)) {
+          return res.status(400).json({ message: "Fonte de renda não encontrada ou não pertence ao usuário" });
+        }
       }
 
       const income = await storage.updateIncome(id, validatedIncome);
@@ -626,6 +692,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = getAuthenticatedUserId(req);
       const { id } = req.params;
+      if (!parsePositiveIntId(id)) {
+        return res.status(400).json({ message: "ID inválido" });
+      }
 
       const existingIncome = await storage.getIncome(id);
       if (!existingIncome || !isAllowed(existingIncome.userId, userId)) {
@@ -686,6 +755,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = getAuthenticatedUserId(req);
       const { id } = req.params;
+      if (!parsePositiveIntId(id)) {
+        return res.status(400).json({ message: "ID inválido" });
+      }
 
       const existingSource = await storage.getIncomeSource(id);
       if (!existingSource || !isAllowed(existingSource.userId, userId)) {
@@ -716,6 +788,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = getAuthenticatedUserId(req);
       const { id } = req.params;
+      if (!parsePositiveIntId(id)) {
+        return res.status(400).json({ message: "ID inválido" });
+      }
 
       const existingSource = await storage.getIncomeSource(id);
       if (!existingSource || !isAllowed(existingSource.userId, userId)) {
@@ -779,6 +854,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = getAuthenticatedUserId(req);
       const { id } = req.params;
+      if (!parsePositiveIntId(id)) {
+        return res.status(400).json({ message: "ID inválido" });
+      }
 
       const existingCategory = await storage.getCategory(id);
       if (!existingCategory || !isAllowed(existingCategory.userId, userId)) {
@@ -809,6 +887,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = getAuthenticatedUserId(req);
       const { id } = req.params;
+      if (!parsePositiveIntId(id)) {
+        return res.status(400).json({ message: "ID inválido" });
+      }
 
       const categoryToDelete = await storage.getCategory(id);
       if (!categoryToDelete || !isAllowed(categoryToDelete.userId, userId)) {
@@ -872,6 +953,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = getAuthenticatedUserId(req);
       const { id } = req.params;
+      if (!parsePositiveIntId(id)) {
+        return res.status(400).json({ message: "ID inválido" });
+      }
 
       const notification = await storage.getNotification(id);
       if (!notification || !isAllowed(notification.userId, userId)) {
@@ -889,8 +973,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const authUserId = getAuthenticatedUserId(req);
       const { userId } = req.params;
+      const parsedTargetUserId = parsePositiveIntId(userId);
 
-      if (!isAllowed(parseInt(userId), authUserId)) {
+      if (!parsedTargetUserId || !isAllowed(parsedTargetUserId, authUserId)) {
         return res.status(403).json({ message: "Acesso negado" });
       }
 
@@ -905,7 +990,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/logs", isAuthenticated, async (req, res) => {
     try {
       const userId = getAuthenticatedUserId(req);
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const rawLimit = req.query.limit ? Number.parseInt(String(req.query.limit), 10) : 50;
+      const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 200) : 50;
       const logs = await storage.getActivityLogs(userId, limit);
       res.json(logs);
     } catch (error) {
@@ -1015,15 +1101,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         dueDay: b.dueDay || (b.dueDate ? new Date(b.dueDate).getDate() : 1)
       })),
       incomes: currentIncomes.map(i => ({
-        source: incomeSources.find(s => s.id === i.sourceId)?.name || "Renda",
+        source: incomeSources.find(s => s.id === i.incomeSourceId)?.name || i.source || "Renda",
         amount: Number(i.amount),
-        date: i.date
+        date: i.date || ""
       })),
       nextMonth: {
         expenses: nextMonthExpenses,
         totalIncome: nextMonthTotalIncome,
         incomes: nextMonthIncomes.map(i => ({
-          source: incomeSources.find(s => s.id === i.sourceId)?.name || "Renda Prevista",
+          source: incomeSources.find(s => s.id === i.incomeSourceId)?.name || i.source || "Renda Prevista",
           amount: Number(i.amount)
         })),
         bills: nextMonthBills.map(b => ({
@@ -1042,8 +1128,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     };
   };
 
-  // AI Assistant routes
-  app.post("/api/ai-advice", isAuthenticated, async (req, res) => {
+  // AI Assistant routes (rate-limited + validated)
+  app.post("/api/ai-advice", isAuthenticated, aiRateLimit, async (req, res) => {
     try {
       const userId = getAuthenticatedUserId(req);
       const { getAIFinancialAdvice } = await import("./services/aiAssistant");
@@ -1053,30 +1139,269 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(advice);
     } catch (error: any) {
       console.error("Erro ao gerar dicas de IA:", error);
-      res.status(500).json({ message: "Erro ao processar análise de IA", error: error.message });
+      res.status(500).json({ message: "Erro ao processar análise de IA" });
     }
   });
 
-  app.post("/api/ai-chat", isAuthenticated, async (req, res) => {
+  app.post("/api/ai-chat", isAuthenticated, aiRateLimit, async (req, res) => {
     try {
       const userId = getAuthenticatedUserId(req);
-      const { message, history } = req.body;
-      const { getAIChatResponse } = await import("./services/aiAssistant");
-
-      if (!message) {
-        return res.status(400).json({ message: "Mensagem é obrigatória" });
+      const parsed = aiChatSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: parsed.error.errors[0]?.message || "Dados inválidos para o chat" });
       }
 
+      const { message, history } = parsed.data;
+      const { getAIChatResponse } = await import("./services/aiAssistant");
+
       const financialData = await getAIFinancialDataContext(userId);
-      const responseText = await getAIChatResponse(message, financialData, history || []);
+      const responseText = await getAIChatResponse(message, financialData, history);
 
       res.json({ response: responseText });
     } catch (error: any) {
       console.error("Erro no chat de IA:", error);
-      res.status(500).json({ message: "Erro ao processar mensagem do chat", error: error.message });
+      res.status(500).json({ message: "Erro ao processar mensagem do chat" });
     }
   });
 
+  // Export & MinIO/S3 Reports routes
+  app.get("/api/export", isAuthenticated, async (req, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const formatParam = String(req.query.format || "json").toLowerCase();
+      if (!["json", "excel", "pdf"].includes(formatParam)) {
+        return res.status(400).json({ message: "Formato inválido. Use json, excel ou pdf." });
+      }
+
+      const [user, categories, bills, incomes, transactions, notifications, goals] = await Promise.all([
+        storage.getUser(userId),
+        storage.getCategories(userId),
+        storage.getBills(userId),
+        storage.getIncomes(userId),
+        storage.getTransactions(userId),
+        storage.getNotifications(userId),
+        storage.getGoals(userId),
+      ]);
+
+      const safeUser = user
+        ? {
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+          }
+        : {};
+
+      const exportPayload = {
+        user: safeUser,
+        categories,
+        bills,
+        incomes,
+        transactions,
+        notifications,
+        goals,
+        exportedAt: new Date().toISOString(),
+      };
+
+      const dateTag = new Date().toISOString().split("T")[0];
+      const { ExportService } = await import("./services/exportService");
+      const { s3StorageService } = await import("./services/s3Storage");
+
+      if (formatParam === "excel") {
+        const buffer = ExportService.generateExcel(exportPayload);
+        const filename = `finanfamily-relatorio-${dateTag}.xlsx`;
+        const contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+        // Arquivar cópia no MinIO em segundo plano (se configurado)
+        if (s3StorageService.isConfigured()) {
+          s3StorageService
+            .uploadReport(userId, filename, buffer, contentType)
+            .catch((err) => console.error("Erro ao arquivar Excel no MinIO:", err));
+        }
+
+        res.setHeader("Content-Type", contentType);
+        res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+        return res.send(buffer);
+      }
+
+      if (formatParam === "pdf") {
+        const buffer = await ExportService.generatePDF(exportPayload);
+        const filename = `finanfamily-relatorio-${dateTag}.pdf`;
+        const contentType = "application/pdf";
+
+        if (s3StorageService.isConfigured()) {
+          s3StorageService
+            .uploadReport(userId, filename, buffer, contentType)
+            .catch((err) => console.error("Erro ao arquivar PDF no MinIO:", err));
+        }
+
+        res.setHeader("Content-Type", contentType);
+        res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+        return res.send(buffer);
+      }
+
+      // JSON
+      const filename = `finanfamily-backup-${dateTag}.json`;
+      const jsonBuffer = Buffer.from(JSON.stringify(exportPayload, null, 2), "utf8");
+
+      if (s3StorageService.isConfigured()) {
+        s3StorageService
+          .uploadReport(userId, filename, jsonBuffer, "application/json")
+          .catch((err) => console.error("Erro ao arquivar JSON no MinIO:", err));
+      }
+
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      return res.json(exportPayload);
+    } catch (error) {
+      console.error("Erro ao exportar dados:", error);
+      res.status(500).json({ message: "Erro ao gerar relatório para exportação" });
+    }
+  });
+
+  app.get("/api/reports/saved", isAuthenticated, async (req, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const { s3StorageService } = await import("./services/s3Storage");
+
+      if (!s3StorageService.isConfigured()) {
+        return res.json({ configured: false, reports: [] });
+      }
+
+      const reports = await s3StorageService.listUserReports(userId);
+      res.json({ configured: true, reports });
+    } catch (error) {
+      console.error("Erro ao listar relatórios salvos no MinIO:", error);
+      res.status(500).json({ message: "Erro ao listar relatórios salvos" });
+    }
+  });
+
+  app.get("/api/reports/saved/download", isAuthenticated, async (req, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const key = typeof req.query.key === "string" ? req.query.key : "";
+      if (!key) {
+        return res.status(400).json({ message: "Chave do relatório é obrigatória" });
+      }
+
+      const { s3StorageService } = await import("./services/s3Storage");
+      const file = await s3StorageService.getUserReportStream(userId, key);
+      if (!file) {
+        return res.status(404).json({ message: "Relatório não encontrado" });
+      }
+
+      res.setHeader("Content-Type", file.contentType);
+      res.setHeader("Content-Disposition", `attachment; filename="${file.filename}"`);
+      file.stream.pipe(res);
+    } catch (error: any) {
+      if (error?.message === "Acesso negado ao arquivo solicitado") {
+        return res.status(403).json({ message: "Acesso negado" });
+      }
+      console.error("Erro ao baixar relatório do MinIO:", error);
+      res.status(500).json({ message: "Erro ao baixar relatório" });
+    }
+  });
+
+  app.delete("/api/reports/saved", isAuthenticated, validateCSRFToken, async (req, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const key = typeof req.body?.key === "string" ? req.body.key : "";
+      if (!key) {
+        return res.status(400).json({ message: "Chave do relatório é obrigatória" });
+      }
+
+      const { s3StorageService } = await import("./services/s3Storage");
+      await s3StorageService.deleteUserReport(userId, key);
+      res.status(204).send();
+    } catch (error: any) {
+      if (error?.message === "Acesso negado ao arquivo solicitado") {
+        return res.status(403).json({ message: "Acesso negado" });
+      }
+      console.error("Erro ao excluir relatório do MinIO:", error);
+      res.status(500).json({ message: "Erro ao excluir relatório" });
+    }
+  });
+
+  // Upload e leitura de foto de perfil via MinIO (com validação de tipo e tamanho)
+  const multerModule = await import("multer");
+  const avatarUpload = multerModule.default({
+    storage: multerModule.default.memoryStorage(),
+    limits: { fileSize: 2 * 1024 * 1024 }, // Máximo 2MB
+  });
+
+  const detectImageType = (buf: Buffer): { mime: string; ext: string } | null => {
+    if (buf.length < 12) return null;
+    // JPEG: FF D8 FF
+    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+      return { mime: "image/jpeg", ext: "jpg" };
+    }
+    // PNG: 89 50 4E 47 0D 0A 1A 0A
+    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+      return { mime: "image/png", ext: "png" };
+    }
+    // WEBP: RIFF....WEBP
+    if (buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP") {
+      return { mime: "image/webp", ext: "webp" };
+    }
+    return null;
+  };
+
+  app.post("/api/user/photo", isAuthenticated, validateCSRFToken, avatarUpload.single("photo"), async (req, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const file = req.file;
+      if (!file || !file.buffer) {
+        return res.status(400).json({ message: "Nenhuma imagem enviada" });
+      }
+
+      const detected = detectImageType(file.buffer);
+      if (!detected) {
+        return res.status(400).json({ message: "Formato inválido. Envie apenas JPG, PNG ou WEBP (até 2MB)." });
+      }
+
+      const { s3StorageService } = await import("./services/s3Storage");
+      if (!s3StorageService.isConfigured()) {
+        return res.status(503).json({ message: "Armazenamento de imagens não configurado no servidor" });
+      }
+
+      const uploaded = await s3StorageService.uploadAvatar(userId, file.buffer, detected.mime, detected.ext);
+      if (!uploaded) {
+        return res.status(500).json({ message: "Não foi possível salvar a imagem" });
+      }
+
+      const profileImageUrl = `/api/user/photo?key=${encodeURIComponent(uploaded.key)}`;
+      await storage.updateUser(userId, { profileImageUrl });
+
+      res.json({ profileImageUrl });
+    } catch (error) {
+      console.error("Erro no upload de avatar:", error);
+      res.status(500).json({ message: "Erro ao atualizar foto de perfil" });
+    }
+  });
+
+  app.get("/api/user/photo", isAuthenticated, async (req, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const key = typeof req.query.key === "string" ? req.query.key : "";
+      if (!key) {
+        return res.status(400).json({ message: "Chave da imagem é obrigatória" });
+      }
+
+      const { s3StorageService } = await import("./services/s3Storage");
+      const avatar = await s3StorageService.getAvatarStream(userId, key);
+      if (!avatar) {
+        return res.status(404).json({ message: "Imagem não encontrada" });
+      }
+
+      res.setHeader("Content-Type", avatar.contentType);
+      res.setHeader("Cache-Control", "private, max-age=3600");
+      avatar.stream.pipe(res);
+    } catch (error: any) {
+      if (error?.message === "Acesso negado ao avatar solicitado") {
+        return res.status(403).json({ message: "Acesso negado" });
+      }
+      res.status(500).json({ message: "Erro ao carregar foto de perfil" });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;

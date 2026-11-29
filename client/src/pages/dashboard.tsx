@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { useUserId } from "@/contexts/AuthContext";
+import { useUserId, useAuth } from "@/contexts/AuthContext";
 import type { Bill, Income, Category, Notification } from "@shared/schema";
 import FinancialSummaryCards from "@/components/dashboard/FinancialSummaryCards";
 import ChartsSection from "@/components/dashboard/ChartsSection";
@@ -59,6 +59,14 @@ export default function Dashboard() {
   const { toast } = useToast();
 
   const userId = useUserId();
+  const { user } = useAuth();
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Bom dia";
+    if (hour < 18) return "Boa tarde";
+    return "Boa noite";
+  };
 
   const handleViewReports = () => {
     setLocation('/relatorios');
@@ -149,12 +157,15 @@ export default function Dashboard() {
   const { data: dashboardData, isLoading, error } = useQuery<DashboardData>({
     queryKey: ["/api/dashboard", selectedDate.getMonth(), selectedDate.getFullYear(), period],
     queryFn: async () => {
-      const response = await fetch(`/api/dashboard?month=${selectedDate.getMonth()}&year=${selectedDate.getFullYear()}&period=${period}`);
+      const response = await fetch(`/api/dashboard?month=${selectedDate.getMonth()}&year=${selectedDate.getFullYear()}&period=${period}`, {
+        credentials: "include",
+      });
       if (!response.ok) throw new Error("Network response was not ok");
       return response.json();
     },
     enabled: !!userId,
-    refetchInterval: 30000,
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: true,
     retry: (failureCount, error: any) => {
       if (error?.message?.includes('401') && failureCount < 3) return true;
       return false;
@@ -196,13 +207,24 @@ export default function Dashboard() {
   if (isLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-muted rounded w-1/3"></div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="animate-pulse space-y-8">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="space-y-2">
+              <div className="h-8 bg-muted rounded-xl w-56"></div>
+              <div className="h-4 bg-muted/70 rounded-lg w-72"></div>
+            </div>
+            <div className="h-10 bg-muted rounded-full w-64"></div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-32 bg-muted rounded-xl"></div>
+              <div key={i} className="h-32 bg-muted/80 rounded-3xl"></div>
             ))}
           </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="h-80 bg-muted/70 rounded-3xl"></div>
+            <div className="h-80 bg-muted/70 rounded-3xl"></div>
+          </div>
+          <div className="h-64 bg-muted/60 rounded-3xl"></div>
         </div>
       </div>
     );
@@ -225,7 +247,9 @@ export default function Dashboard() {
         {/* Header with AI Assistant e Filtros Modernos */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 gap-6">
           <div className="space-y-1">
-            <h2 className="text-3xl font-black text-foreground tracking-tight">Olá, Daniel! 👋</h2>
+            <h2 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
+              {getGreeting()}, {user?.firstName || "Bem-vindo"}!
+            </h2>
             <p className="text-sm text-muted-foreground font-medium">Aqui está o resumo da sua saúde financeira.</p>
           </div>
 

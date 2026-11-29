@@ -6,7 +6,7 @@ import {
   UseMutationResult,
 } from "@tanstack/react-query";
 import { User, LoginData, RegisterData } from "@shared/schema";
-import { apiRequest, queryClient } from "../lib/queryClient";
+import { apiRequest, queryClient, clearCSRFTokenCache } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 export type AuthContextType = {
@@ -58,6 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return await res.json();
     },
     onSuccess: (user: User) => {
+      // Sessão foi regenerada no servidor: limpar cache do CSRF token antigo
+      clearCSRFTokenCache();
       // Set user data and invalidate all queries to ensure fresh data
       queryClient.setQueryData(["/api/user"], user);
       queryClient.invalidateQueries();
@@ -85,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return await res.json();
     },
     onSuccess: (user: User) => {
+      clearCSRFTokenCache();
       queryClient.setQueryData(["/api/user"], user);
       toast({
         title: "Conta criada!",
@@ -108,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: () => {
+      clearCSRFTokenCache();
       queryClient.setQueryData(["/api/user"], null);
       queryClient.clear(); // Clear all cached data
       toast({
@@ -159,5 +163,5 @@ export function useAuth() {
 
 export function useUserId(): string | null {
   const { user } = useAuth();
-  return user?.id || null;
+  return user?.id != null ? String(user.id) : null;
 }
