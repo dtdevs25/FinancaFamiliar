@@ -1,5 +1,7 @@
 import nodemailer from 'nodemailer';
 import { MailService } from '@sendgrid/mail';
+import fs from 'fs';
+import path from 'path';
 
 const SMTP_HOST = process.env.SMTP_HOST;
 const SMTP_PORT = parseInt(process.env.SMTP_PORT || '587', 10);
@@ -53,12 +55,33 @@ function getAppBaseUrl(): string {
   return configured.replace(/\/+$/, '');
 }
 
+interface EmailAttachment {
+  filename: string;
+  path: string;
+  cid: string;
+}
+
 interface EmailParams {
   to: string;
   from?: string;
   subject: string;
   text?: string;
   html?: string;
+  attachments?: EmailAttachment[];
+}
+
+function resolveLogoFilePath(): string | null {
+  const candidates = [
+    path.resolve(process.cwd(), 'dist', 'public', 'logo', 'LogoCompleto.png'),
+    path.resolve(process.cwd(), 'client', 'public', 'logo', 'LogoCompleto.png'),
+    path.resolve(process.cwd(), 'logo', 'LogoCompleto.png'),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
 }
 
 export async function sendEmail(params: EmailParams): Promise<boolean> {
@@ -72,6 +95,7 @@ export async function sendEmail(params: EmailParams): Promise<boolean> {
         subject: params.subject,
         text: params.text || '',
         html: params.html || params.text || '',
+        attachments: params.attachments,
       });
       return true;
     } catch (error) {
@@ -218,11 +242,12 @@ export async function sendPasswordResetEmail(
   resetToken: string
 ): Promise<boolean> {
   const safeName = escapeHtml(userName);
-  const subject = `🔐 Santos Finance - Redefinição de Senha`;
+  const subject = `🔐 Santos Finance - Redefinir Senha`;
 
   const baseUrl = getAppBaseUrl();
   const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(resetToken)}`;
-  const logoUrl = `${baseUrl}/logo/LogoCompleto.png?v=2`;
+  const logoPath = resolveLogoFilePath();
+  const logoSrc = logoPath ? 'cid:santos-logo' : `${baseUrl}/logo/LogoCompleto.png?v=2`;
 
   const html = `
 <!DOCTYPE html>
@@ -233,87 +258,52 @@ export async function sendPasswordResetEmail(
   <title>Santos Finance - Redefinir Senha</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #0b0518; font-family: 'Plus Jakarta Sans', 'Segoe UI', Roboto, Arial, sans-serif; color: #f5f3ff;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0b0518; background-image: linear-gradient(135deg, #0b0518 0%, #1b0c33 55%, #0c1328 100%); padding: 40px 16px;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0b0518; background-image: linear-gradient(135deg, #0b0518 0%, #1b0c33 55%, #0c1328 100%); padding: 36px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 560px; background-color: #1b0b33; border: 1px solid #d4af37; border-radius: 24px; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);">
-          <!-- Filete dourado superior -->
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 460px; background-color: #1b0b33; border: 1px solid #d4af37; border-radius: 22px; overflow: hidden;">
           <tr>
-            <td style="height: 4px; background-color: #d4af37; background-image: linear-gradient(90deg, #7c5812 0%, #e5c158 50%, #7c5812 100%); font-size: 0; line-height: 0;">&nbsp;</td>
+            <td style="height: 3px; background-color: #d4af37; background-image: linear-gradient(90deg, #7c5812 0%, #e5c158 50%, #7c5812 100%); font-size: 0; line-height: 0;">&nbsp;</td>
           </tr>
 
-          <!-- Logo -->
           <tr>
-            <td align="center" style="padding: 36px 32px 20px 32px;">
-              <img src="${logoUrl}" alt="Santos Finance" height="58" style="display: block; height: 58px; width: auto; max-width: 280px; border: 0;" />
+            <td align="center" style="padding: 34px 28px 18px 28px;">
+              <img src="${logoSrc}" alt="Santos Finance" height="54" style="display: block; height: 54px; width: auto; max-width: 240px; border: 0;" />
             </td>
           </tr>
 
-          <!-- Divisor sutil -->
           <tr>
-            <td style="padding: 0 36px;">
-              <div style="height: 1px; background-color: #3b1f66; background-image: linear-gradient(90deg, transparent, rgba(212,175,55,0.45), transparent);"></div>
-            </td>
-          </tr>
-
-          <!-- Conteúdo principal -->
-          <tr>
-            <td style="padding: 28px 36px 32px 36px;">
-              <h1 style="margin: 0 0 12px 0; font-size: 22px; font-weight: 800; color: #ffffff; text-align: center; letter-spacing: -0.02em;">
-                Redefinição de Senha
-              </h1>
-
-              <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #e2d9f3; text-align: center;">
-                Olá, <strong style="color: #f3d87d;">${safeName}</strong>!
+            <td style="padding: 12px 32px 32px 32px; text-align: center;">
+              <p style="margin: 0 0 10px 0; font-size: 16px; font-weight: 700; color: #ffffff;">
+                Olá, <span style="color: #f3d87d;">${safeName}</span>
               </p>
 
-              <p style="margin: 0 0 28px 0; font-size: 14px; line-height: 1.65; color: #c4b5fd; text-align: center;">
-                Recebemos uma solicitação para redefinir a senha da sua conta no <strong style="color: #ffffff;">Santos Finance</strong>. Clique no botão abaixo para criar uma nova senha com segurança:
+              <p style="margin: 0 0 26px 0; font-size: 14px; line-height: 1.6; color: #d8ccf0;">
+                Clique no botão abaixo para redefinir sua senha.<br />
+                Este link expira em <strong style="color: #ffffff;">1 hora</strong>.
               </p>
 
-              <!-- Botão CTA Dourado -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td align="center" style="padding: 4px 0 28px 0;">
+                  <td align="center" style="padding-bottom: 22px;">
                     <a href="${resetUrl}"
-                       style="display: inline-block; padding: 15px 34px; background-color: #d4af37; background-image: linear-gradient(90deg, #b8860b 0%, #e5c158 50%, #c49622 100%); color: #0b0518; font-size: 13px; font-weight: 800; text-decoration: none; text-transform: uppercase; letter-spacing: 0.12em; border-radius: 12px; box-shadow: 0 10px 24px rgba(212, 175, 55, 0.3);">
-                      Redefinir Minha Senha
+                       style="display: inline-block; padding: 14px 32px; background-color: #d4af37; background-image: linear-gradient(90deg, #b8860b 0%, #e5c158 50%, #c49622 100%); color: #0b0518; font-size: 13px; font-weight: 800; text-decoration: none; text-transform: uppercase; letter-spacing: 0.12em; border-radius: 12px;">
+                      Redefinir Senha
                     </a>
                   </td>
                 </tr>
               </table>
 
-              <!-- Aviso de segurança -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #120724; border: 1px solid rgba(212, 175, 55, 0.35); border-left: 4px solid #d4af37; border-radius: 14px; margin-bottom: 24px;">
-                <tr>
-                  <td style="padding: 16px 20px;">
-                    <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 800; color: #f3d87d; text-transform: uppercase; letter-spacing: 0.08em;">
-                      Importante para sua segurança
-                    </p>
-                    <ul style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: #d8ccf0;">
-                      <li>Este link é válido por apenas <strong>1 hora</strong>.</li>
-                      <li>Se você não solicitou esta alteração, basta ignorar este e-mail.</li>
-                      <li>Sua senha atual continua protegida até que uma nova seja definida.</li>
-                    </ul>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Link alternativo -->
-              <p style="margin: 0 0 8px 0; font-size: 12px; color: #a796c9; text-align: center;">
-                Problemas com o botão? Copie e cole o link abaixo no navegador:
-              </p>
-              <p style="margin: 0; padding: 12px 14px; background-color: #120724; border: 1px solid rgba(196, 181, 253, 0.2); border-radius: 10px; font-size: 11px; line-height: 1.5; word-break: break-all; color: #e5c158; text-align: center;">
-                ${escapeHtml(resetUrl)}
+              <p style="margin: 0; font-size: 12px; color: #9c8bc2;">
+                Se você não solicitou, ignore este e-mail.
               </p>
             </td>
           </tr>
 
-          <!-- Rodapé -->
           <tr>
-            <td align="center" style="padding: 18px 24px; background-color: #120724; border-top: 1px solid rgba(212, 175, 55, 0.2);">
+            <td align="center" style="padding: 14px 20px; background-color: #120724; border-top: 1px solid rgba(212, 175, 55, 0.22);">
               <p style="margin: 0; font-size: 11px; color: #8f7eb3;">
-                © ${new Date().getFullYear()} Santos Finance • E-mail automático, não responda esta mensagem.
+                © ${new Date().getFullYear()} Santos Finance
               </p>
             </td>
           </tr>
@@ -325,28 +315,15 @@ export async function sendPasswordResetEmail(
 </html>
   `;
 
-  const text = `
-Santos Finance - Redefinição de Senha
-
-Olá, ${userName}!
-
-Você solicitou a redefinição da sua senha.
-
-Acesse este link para criar uma nova senha:
-${resetUrl}
-
-IMPORTANTE:
-- Este link expira em 1 hora
-- Se você não solicitou esta alteração, ignore este e-mail
-- Sua senha atual permanece inalterada até você definir uma nova
-
-Santos Finance - E-mail automático.
-  `;
+  const text = `Santos Finance - Redefinir Senha\n\nOlá, ${userName}!\n\nAcesse o link abaixo para criar uma nova senha (válido por 1 hora):\n${resetUrl}\n\nSe você não solicitou, ignore este e-mail.`;
 
   return sendEmail({
     to: userEmail,
     subject,
     html,
     text,
+    attachments: logoPath
+      ? [{ filename: 'LogoCompleto.png', path: logoPath, cid: 'santos-logo' }]
+      : undefined,
   });
 }
