@@ -5,7 +5,7 @@ const SMTP_HOST = process.env.SMTP_HOST;
 const SMTP_PORT = parseInt(process.env.SMTP_PORT || '587', 10);
 const SMTP_USER = process.env.SMTP_USER;
 const SMTP_PASS = process.env.SMTP_PASS;
-const SMTP_FROM = process.env.SMTP_FROM || (SMTP_USER ? `FinanFamily <${SMTP_USER}>` : 'noreply@ehspro.com.br');
+const SMTP_FROM = process.env.SMTP_FROM || (SMTP_USER ? `Santos Finance <${SMTP_USER}>` : 'noreply@ehspro.com.br');
 
 const isSmtpConfigured = Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS);
 const isSendGridConfigured = Boolean(process.env.SENDGRID_API_KEY);
@@ -218,48 +218,115 @@ export async function sendPasswordResetEmail(
   resetToken: string
 ): Promise<boolean> {
   const safeName = escapeHtml(userName);
-  const subject = `🔐 FinanFamily - Redefinir sua senha`;
+  const subject = `🔐 Santos Finance - Redefinição de Senha`;
 
   const baseUrl = getAppBaseUrl();
   const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(resetToken)}`;
+  const logoUrl = `${baseUrl}/logo/LogoCompleto.png?v=2`;
 
   const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #3B82F6;">FinanFamily - Redefinir Senha</h2>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Santos Finance - Redefinir Senha</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #0b0518; font-family: 'Plus Jakarta Sans', 'Segoe UI', Roboto, Arial, sans-serif; color: #f5f3ff;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0b0518; background-image: linear-gradient(135deg, #0b0518 0%, #1b0c33 55%, #0c1328 100%); padding: 40px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 560px; background-color: #1b0b33; border: 1px solid #d4af37; border-radius: 24px; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);">
+          <!-- Filete dourado superior -->
+          <tr>
+            <td style="height: 4px; background-color: #d4af37; background-image: linear-gradient(90deg, #7c5812 0%, #e5c158 50%, #7c5812 100%); font-size: 0; line-height: 0;">&nbsp;</td>
+          </tr>
 
-      <p>Olá, ${safeName}!</p>
+          <!-- Logo -->
+          <tr>
+            <td align="center" style="padding: 36px 32px 20px 32px;">
+              <img src="${logoUrl}" alt="Santos Finance" height="58" style="display: block; height: 58px; width: auto; max-width: 280px; border: 0;" />
+            </td>
+          </tr>
 
-      <p>Você solicitou a redefinição da sua senha. Clique no botão abaixo para criar uma nova senha:</p>
+          <!-- Divisor sutil -->
+          <tr>
+            <td style="padding: 0 36px;">
+              <div style="height: 1px; background-color: #3b1f66; background-image: linear-gradient(90deg, transparent, rgba(212,175,55,0.45), transparent);"></div>
+            </td>
+          </tr>
 
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="${resetUrl}"
-           style="background-color: #3B82F6; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: 600;">
-          Redefinir Minha Senha
-        </a>
-      </div>
+          <!-- Conteúdo principal -->
+          <tr>
+            <td style="padding: 28px 36px 32px 36px;">
+              <h1 style="margin: 0 0 12px 0; font-size: 22px; font-weight: 800; color: #ffffff; text-align: center; letter-spacing: -0.02em;">
+                Redefinição de Senha
+              </h1>
 
-      <p>Ou copie e cole este link no seu navegador:</p>
-      <p style="word-break: break-all; background-color: #F3F4F6; padding: 10px; border-radius: 4px; font-size: 13px;">
-        ${escapeHtml(resetUrl)}
-      </p>
+              <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #e2d9f3; text-align: center;">
+                Olá, <strong style="color: #f3d87d;">${safeName}</strong>!
+              </p>
 
-      <div style="background-color: #FEF3C7; padding: 20px; border-radius: 8px; margin: 20px 0;">
-        <p style="margin: 0; color: #92400E;"><strong>⚠️ Importante:</strong></p>
-        <ul style="color: #92400E; margin: 10px 0;">
-          <li>Este link expira em 1 hora</li>
-          <li>Se você não solicitou esta alteração, ignore este email</li>
-          <li>Sua senha atual permanece inalterada até você definir uma nova</li>
-        </ul>
-      </div>
+              <p style="margin: 0 0 28px 0; font-size: 14px; line-height: 1.65; color: #c4b5fd; text-align: center;">
+                Recebemos uma solicitação para redefinir a senha da sua conta no <strong style="color: #ffffff;">Santos Finance</strong>. Clique no botão abaixo para criar uma nova senha com segurança:
+              </p>
 
-      <p style="color: #6B7280; font-size: 14px;">
-        Este é um e-mail automático do sistema FinanFamily.
-      </p>
-    </div>
+              <!-- Botão CTA Dourado -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="center" style="padding: 4px 0 28px 0;">
+                    <a href="${resetUrl}"
+                       style="display: inline-block; padding: 15px 34px; background-color: #d4af37; background-image: linear-gradient(90deg, #b8860b 0%, #e5c158 50%, #c49622 100%); color: #0b0518; font-size: 13px; font-weight: 800; text-decoration: none; text-transform: uppercase; letter-spacing: 0.12em; border-radius: 12px; box-shadow: 0 10px 24px rgba(212, 175, 55, 0.3);">
+                      Redefinir Minha Senha
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Aviso de segurança -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #120724; border: 1px solid rgba(212, 175, 55, 0.35); border-left: 4px solid #d4af37; border-radius: 14px; margin-bottom: 24px;">
+                <tr>
+                  <td style="padding: 16px 20px;">
+                    <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 800; color: #f3d87d; text-transform: uppercase; letter-spacing: 0.08em;">
+                      Importante para sua segurança
+                    </p>
+                    <ul style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: #d8ccf0;">
+                      <li>Este link é válido por apenas <strong>1 hora</strong>.</li>
+                      <li>Se você não solicitou esta alteração, basta ignorar este e-mail.</li>
+                      <li>Sua senha atual continua protegida até que uma nova seja definida.</li>
+                    </ul>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Link alternativo -->
+              <p style="margin: 0 0 8px 0; font-size: 12px; color: #a796c9; text-align: center;">
+                Problemas com o botão? Copie e cole o link abaixo no navegador:
+              </p>
+              <p style="margin: 0; padding: 12px 14px; background-color: #120724; border: 1px solid rgba(196, 181, 253, 0.2); border-radius: 10px; font-size: 11px; line-height: 1.5; word-break: break-all; color: #e5c158; text-align: center;">
+                ${escapeHtml(resetUrl)}
+              </p>
+            </td>
+          </tr>
+
+          <!-- Rodapé -->
+          <tr>
+            <td align="center" style="padding: 18px 24px; background-color: #120724; border-top: 1px solid rgba(212, 175, 55, 0.2);">
+              <p style="margin: 0; font-size: 11px; color: #8f7eb3;">
+                © ${new Date().getFullYear()} Santos Finance • E-mail automático, não responda esta mensagem.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
   `;
 
   const text = `
-FinanFamily - Redefinir Senha
+Santos Finance - Redefinição de Senha
 
 Olá, ${userName}!
 
@@ -270,10 +337,10 @@ ${resetUrl}
 
 IMPORTANTE:
 - Este link expira em 1 hora
-- Se você não solicitou esta alteração, ignore este email
+- Se você não solicitou esta alteração, ignore este e-mail
 - Sua senha atual permanece inalterada até você definir uma nova
 
-Este é um e-mail automático do sistema FinanFamily.
+Santos Finance - E-mail automático.
   `;
 
   return sendEmail({
