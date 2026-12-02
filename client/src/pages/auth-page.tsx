@@ -101,7 +101,10 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0b0518] via-[#1b0c33] to-[#0c1328] flex items-center justify-center p-4 relative overflow-hidden">
+    <div
+      className="min-h-screen bg-gradient-to-br from-[#0b0518] via-[#1b0c33] to-[#0c1328] flex items-center justify-center p-4 relative overflow-hidden"
+      style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+    >
       {/* Halo luminoso sutil em roxo e dourado */}
       <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-purple-600/20 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#d4af37]/15 blur-3xl pointer-events-none" />
@@ -111,10 +114,11 @@ export default function AuthPage() {
         {FLOATING_DOLLARS.map((item, idx) => (
           <span
             key={idx}
-            className={`animate-float-dollar absolute top-0 font-black tracking-tight ${item.size} ${
+            className={`animate-float-dollar absolute top-0 font-bold tracking-tight ${item.size} ${
               item.gold ? "text-[#e5c158]" : "text-purple-200"
             }`}
             style={{
+              fontFamily: "'Space Grotesk', sans-serif",
               left: item.left,
               animationDelay: item.delay,
               ["--dollar-duration" as any]: item.duration,
@@ -148,7 +152,7 @@ export default function AuthPage() {
                   name="email"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-300 ml-1">Usuário / Email</FormLabel>
+                      <FormLabel className="text-[11px] font-semibold tracking-wide text-slate-200/90 ml-1">Usuário / E-mail</FormLabel>
                       <FormControl>
                         <div className="relative group">
                           <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-[#e5c158] transition-colors" />
@@ -156,12 +160,12 @@ export default function AuthPage() {
                             {...field}
                             type="email"
                             placeholder="seu@email.com"
-                            className="h-12 pl-11 bg-white/[0.06] border-white/15 hover:border-[#d4af37]/40 focus:border-[#d4af37] focus:bg-white/[0.09] transition-all rounded-xl text-white placeholder:text-slate-400"
+                            className="h-12 pl-11 bg-white/[0.06] border-white/15 hover:border-[#d4af37]/40 focus:border-[#d4af37] focus:bg-white/[0.09] transition-all rounded-xl text-sm font-medium text-white placeholder:text-slate-400"
                             data-testid="input-email"
                           />
                         </div>
                       </FormControl>
-                      <FormMessage className="text-[10px] uppercase font-bold text-rose-400" />
+                      <FormMessage className="text-[11px] font-medium text-rose-400" />
                     </FormItem>
                   )}
                 />
@@ -171,7 +175,7 @@ export default function AuthPage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-300 ml-1">Senha</FormLabel>
+                      <FormLabel className="text-[11px] font-semibold tracking-wide text-slate-200/90 ml-1">Senha</FormLabel>
                       <FormControl>
                         <div className="relative group">
                           <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-[#e5c158] transition-colors" />
@@ -179,7 +183,7 @@ export default function AuthPage() {
                             {...field}
                             type={showPassword ? "text" : "password"}
                             placeholder="••••••••"
-                            className="h-12 pl-11 pr-11 bg-white/[0.06] border-white/15 hover:border-[#d4af37]/40 focus:border-[#d4af37] focus:bg-white/[0.09] transition-all rounded-xl text-white placeholder:text-slate-400"
+                            className="h-12 pl-11 pr-11 bg-white/[0.06] border-white/15 hover:border-[#d4af37]/40 focus:border-[#d4af37] focus:bg-white/[0.09] transition-all rounded-xl text-sm font-medium text-white placeholder:text-slate-400"
                             data-testid="input-password"
                           />
                           <button
@@ -191,7 +195,7 @@ export default function AuthPage() {
                           </button>
                         </div>
                       </FormControl>
-                      <FormMessage className="text-[10px] uppercase font-bold text-rose-400" />
+                      <FormMessage className="text-[11px] font-medium text-rose-400" />
                     </FormItem>
                   )}
                 />
@@ -200,7 +204,7 @@ export default function AuthPage() {
                   <button
                     type="button"
                     onClick={() => setShowForgotPassword(true)}
-                    className="text-[10px] font-extrabold text-[#e5c158] hover:text-[#f5d97e] transition-colors uppercase tracking-widest"
+                    className="text-xs font-semibold text-[#e5c158] hover:text-[#f5d97e] transition-colors tracking-wide"
                   >
                     Esqueci minha senha
                   </button>
@@ -209,7 +213,8 @@ export default function AuthPage() {
                 <div className="pt-2">
                   <Button 
                     type="submit" 
-                    className="w-full h-12 bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] hover:from-[#c99612] hover:via-[#e5c158] hover:to-[#d4af37] text-[#081326] text-sm font-black uppercase tracking-widest rounded-xl shadow-lg shadow-[#d4af37]/25 transition-all active:scale-[0.98]" 
+                    style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                    className="w-full h-12 bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] hover:from-[#c99612] hover:via-[#e5c158] hover:to-[#d4af37] text-[#081326] text-sm font-bold tracking-[0.14em] uppercase rounded-xl shadow-lg shadow-[#d4af37]/25 transition-all active:scale-[0.98]" 
                     disabled={loginMutation.isPending}
                     data-testid="button-login"
                   >
@@ -220,9 +225,17 @@ export default function AuthPage() {
             </Form>
 
             <Dialog open={showForgotPassword} onOpenChange={setShowForgotPassword}>
-              <DialogContent className="bg-[#1b0b33]/90 backdrop-blur-2xl border border-purple-300/20 text-white max-w-sm rounded-[2rem] shadow-2xl p-8">
+              <DialogContent
+                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                className="bg-[#1b0b33]/90 backdrop-blur-2xl border border-purple-300/20 text-white max-w-sm rounded-[2rem] shadow-2xl p-8"
+              >
                 <DialogHeader className="space-y-3">
-                  <DialogTitle className="text-xl font-black text-white uppercase tracking-tight text-center">Recuperar Senha</DialogTitle>
+                  <DialogTitle
+                    style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                    className="text-xl font-bold text-white tracking-tight text-center"
+                  >
+                    Recuperar Senha
+                  </DialogTitle>
                   <DialogDescription className="text-sm text-slate-300 text-center leading-relaxed">
                     Enviaremos um link de redefinição para o seu e-mail cadastrado.
                   </DialogDescription>
@@ -241,18 +254,19 @@ export default function AuthPage() {
                                 {...field}
                                 type="email"
                                 placeholder="seu@email.com"
-                                className="h-12 pl-11 bg-white/[0.06] border-white/15 rounded-xl text-white placeholder:text-slate-400 focus:border-[#d4af37]"
+                                className="h-12 pl-11 bg-white/[0.06] border-white/15 rounded-xl text-sm font-medium text-white placeholder:text-slate-400 focus:border-[#d4af37]"
                               />
                             </div>
                           </FormControl>
-                          <FormMessage className="text-[10px] uppercase font-bold text-rose-400" />
+                          <FormMessage className="text-[11px] font-medium text-rose-400" />
                         </FormItem>
                       )}
                     />
                     <div className="flex flex-col gap-2">
                        <Button 
                         type="submit" 
-                        className="w-full h-12 bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] hover:from-[#c99612] hover:via-[#e5c158] hover:to-[#d4af37] text-[#081326] font-black text-xs uppercase tracking-widest rounded-xl shadow-lg shadow-[#d4af37]/20" 
+                        style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                        className="w-full h-12 bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] hover:from-[#c99612] hover:via-[#e5c158] hover:to-[#d4af37] text-[#081326] font-bold text-xs uppercase tracking-[0.14em] rounded-xl shadow-lg shadow-[#d4af37]/20" 
                         disabled={forgotPasswordMutation.isPending}
                       >
                         {forgotPasswordMutation.isPending ? "Enviando..." : "Enviar Link"}
@@ -261,7 +275,7 @@ export default function AuthPage() {
                         type="button"
                         variant="ghost"
                         onClick={() => setShowForgotPassword(false)}
-                        className="w-full h-12 text-slate-400 hover:text-white hover:bg-white/5 font-bold text-xs uppercase tracking-widest rounded-xl"
+                        className="w-full h-12 text-slate-300 hover:text-white hover:bg-white/5 font-semibold text-xs tracking-wide rounded-xl"
                       >
                         Voltar
                       </Button>
