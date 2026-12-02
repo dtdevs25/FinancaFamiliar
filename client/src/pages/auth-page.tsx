@@ -14,6 +14,25 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { apiRequest } from "@/lib/queryClient";
 import { useMutation } from "@tanstack/react-query";
 
+const FLOATING_DOLLARS = [
+  { left: "5%", size: "text-3xl", duration: "15s", delay: "-2s", opacity: "0.14", sway: "18px", gold: true },
+  { left: "11%", size: "text-xl", duration: "19s", delay: "-9s", opacity: "0.10", sway: "-14px", gold: false },
+  { left: "17%", size: "text-5xl", duration: "22s", delay: "-5s", opacity: "0.12", sway: "22px", gold: true },
+  { left: "23%", size: "text-2xl", duration: "14s", delay: "-11s", opacity: "0.11", sway: "-16px", gold: false },
+  { left: "30%", size: "text-4xl", duration: "20s", delay: "-3s", opacity: "0.15", sway: "14px", gold: true },
+  { left: "37%", size: "text-xl", duration: "16s", delay: "-13s", opacity: "0.09", sway: "-12px", gold: false },
+  { left: "44%", size: "text-3xl", duration: "18s", delay: "-7s", opacity: "0.13", sway: "20px", gold: true },
+  { left: "52%", size: "text-5xl", duration: "24s", delay: "-15s", opacity: "0.10", sway: "-18px", gold: false },
+  { left: "59%", size: "text-2xl", duration: "15s", delay: "-4s", opacity: "0.14", sway: "16px", gold: true },
+  { left: "66%", size: "text-4xl", duration: "21s", delay: "-10s", opacity: "0.12", sway: "-20px", gold: true },
+  { left: "73%", size: "text-xl", duration: "13s", delay: "-1s", opacity: "0.10", sway: "12px", gold: false },
+  { left: "80%", size: "text-3xl", duration: "17s", delay: "-8s", opacity: "0.15", sway: "-16px", gold: true },
+  { left: "87%", size: "text-5xl", duration: "23s", delay: "-14s", opacity: "0.11", sway: "18px", gold: false },
+  { left: "93%", size: "text-2xl", duration: "16s", delay: "-6s", opacity: "0.13", sway: "-14px", gold: true },
+  { left: "27%", size: "text-2xl", duration: "18s", delay: "-16s", opacity: "0.10", sway: "15px", gold: false },
+  { left: "63%", size: "text-3xl", duration: "19s", delay: "-12s", opacity: "0.12", sway: "-15px", gold: true },
+];
+
 export default function AuthPage() {
   const [, setLocation] = useLocation();
   const [showPassword, setShowPassword] = useState(false);
@@ -79,19 +98,45 @@ export default function AuthPage() {
 
   const onForgotPassword = async (data: ForgotPasswordData) => {
     await forgotPasswordMutation.mutateAsync(data);
-  };  return (
-    <div className="min-h-screen bg-gradient-to-br from-[#b68d40] via-[#1a365d] to-[#b68d40] flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Decorative subtle background overlay */}
-      <div className="absolute inset-0 bg-black/10 pointer-events-none" />
-      
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-[#060d1a] via-[#0d1f3c] to-[#081326] flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Halo luminoso sutil em azul marinho e dourado */}
+      <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#d4af37]/15 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-sky-500/15 blur-3xl pointer-events-none" />
+
+      {/* Cifrões translúcidos subindo no fundo */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
+        {FLOATING_DOLLARS.map((item, idx) => (
+          <span
+            key={idx}
+            className={`animate-float-dollar absolute top-0 font-black tracking-tight ${item.size} ${
+              item.gold ? "text-[#e5c158]" : "text-sky-200"
+            }`}
+            style={{
+              left: item.left,
+              animationDelay: item.delay,
+              ["--dollar-duration" as any]: item.duration,
+              ["--dollar-opacity" as any]: item.opacity,
+              ["--dollar-sway" as any]: item.sway,
+            }}
+          >
+            $
+          </span>
+        ))}
+      </div>
+
       <div className="w-full max-w-[400px] animate-in relative z-10" style={{ animationDuration: '800ms' }}>
-        <Card className="bg-white border-none shadow-2xl overflow-hidden rounded-3xl">
+        <Card className="bg-[#0c172a]/85 backdrop-blur-xl border border-[#d4af37]/25 shadow-[0_25px_70px_rgba(0,0,0,0.65)] overflow-hidden rounded-3xl relative">
+          {/* Filete dourado superior */}
+          <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#d4af37]/70 to-transparent" />
           <CardHeader className="pt-10 pb-6 text-center space-y-6">
             <div className="flex justify-center">
               <img 
                 src="/logo/LogoCompleto.png?v=2" 
                 alt="Santos Finance" 
-                className="h-16 w-auto object-contain drop-shadow-md"
+                className="h-16 w-auto object-contain drop-shadow-[0_4px_14px_rgba(212,175,55,0.28)]"
               />
             </div>
           </CardHeader>
@@ -103,20 +148,20 @@ export default function AuthPage() {
                   name="email"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Usuário / Email</FormLabel>
+                      <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-300 ml-1">Usuário / Email</FormLabel>
                       <FormControl>
                         <div className="relative group">
-                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-[#b68d40] transition-colors" />
+                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-[#e5c158] transition-colors" />
                           <Input
                             {...field}
                             type="email"
                             placeholder="seu@email.com"
-                            className="h-12 pl-11 bg-gray-50 border-gray-200 hover:border-[#b68d40]/30 focus:border-[#b68d40] transition-all rounded-xl text-gray-900 placeholder:text-gray-400"
+                            className="h-12 pl-11 bg-white/[0.06] border-white/15 hover:border-[#d4af37]/40 focus:border-[#d4af37] focus:bg-white/[0.09] transition-all rounded-xl text-white placeholder:text-slate-400"
                             data-testid="input-email"
                           />
                         </div>
                       </FormControl>
-                      <FormMessage className="text-[10px] uppercase font-bold text-red-500" />
+                      <FormMessage className="text-[10px] uppercase font-bold text-rose-400" />
                     </FormItem>
                   )}
                 />
@@ -126,27 +171,27 @@ export default function AuthPage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Senha</FormLabel>
+                      <FormLabel className="text-[10px] font-black uppercase tracking-widest text-slate-300 ml-1">Senha</FormLabel>
                       <FormControl>
                         <div className="relative group">
-                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-[#b68d40] transition-colors" />
+                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-[#e5c158] transition-colors" />
                           <Input
                             {...field}
                             type={showPassword ? "text" : "password"}
                             placeholder="••••••••"
-                            className="h-12 pl-11 pr-11 bg-gray-50 border-gray-200 hover:border-[#b68d40]/30 focus:border-[#b68d40] transition-all rounded-xl text-gray-900 placeholder:text-gray-400"
+                            className="h-12 pl-11 pr-11 bg-white/[0.06] border-white/15 hover:border-[#d4af37]/40 focus:border-[#d4af37] focus:bg-white/[0.09] transition-all rounded-xl text-white placeholder:text-slate-400"
                             data-testid="input-password"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors"
+                            className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 hover:text-[#e5c158] transition-colors"
                           >
                             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                           </button>
                         </div>
                       </FormControl>
-                      <FormMessage className="text-[10px] uppercase font-bold text-red-500" />
+                      <FormMessage className="text-[10px] uppercase font-bold text-rose-400" />
                     </FormItem>
                   )}
                 />
@@ -155,7 +200,7 @@ export default function AuthPage() {
                   <button
                     type="button"
                     onClick={() => setShowForgotPassword(true)}
-                    className="text-[10px] font-extrabold text-[#b68d40] hover:text-[#a17c38] transition-colors uppercase tracking-widest"
+                    className="text-[10px] font-extrabold text-[#e5c158] hover:text-[#f5d97e] transition-colors uppercase tracking-widest"
                   >
                     Esqueci minha senha
                   </button>
@@ -164,7 +209,7 @@ export default function AuthPage() {
                 <div className="pt-2">
                   <Button 
                     type="submit" 
-                    className="w-full h-12 bg-[#b68d40] hover:bg-[#a17c38] text-white text-sm font-black uppercase tracking-widest rounded-xl shadow-lg shadow-[#b68d40]/20 transition-all active:scale-[0.98]" 
+                    className="w-full h-12 bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] hover:from-[#c99612] hover:via-[#e5c158] hover:to-[#d4af37] text-[#081326] text-sm font-black uppercase tracking-widest rounded-xl shadow-lg shadow-[#d4af37]/25 transition-all active:scale-[0.98]" 
                     disabled={loginMutation.isPending}
                     data-testid="button-login"
                   >
@@ -175,10 +220,10 @@ export default function AuthPage() {
             </Form>
 
             <Dialog open={showForgotPassword} onOpenChange={setShowForgotPassword}>
-              <DialogContent className="bg-white border-none max-w-sm rounded-[2rem] shadow-2xl p-8">
+              <DialogContent className="bg-[#0c172a] border border-[#d4af37]/25 text-white max-w-sm rounded-[2rem] shadow-2xl p-8">
                 <DialogHeader className="space-y-3">
-                  <DialogTitle className="text-xl font-black text-gray-900 uppercase tracking-tight text-center">Recuperar Senha</DialogTitle>
-                  <DialogDescription className="text-sm text-gray-500 text-center leading-relaxed">
+                  <DialogTitle className="text-xl font-black text-white uppercase tracking-tight text-center">Recuperar Senha</DialogTitle>
+                  <DialogDescription className="text-sm text-slate-300 text-center leading-relaxed">
                     Enviaremos um link de redefinição para o seu e-mail cadastrado.
                   </DialogDescription>
                 </DialogHeader>
@@ -191,23 +236,23 @@ export default function AuthPage() {
                         <FormItem>
                           <FormControl>
                             <div className="relative group">
-                              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-[#b68d40] transition-colors" />
+                              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-[#e5c158] transition-colors" />
                               <Input
                                 {...field}
                                 type="email"
                                 placeholder="seu@email.com"
-                                className="h-12 pl-11 bg-gray-50 border-gray-100 rounded-xl text-gray-900 focus:border-[#b68d40]"
+                                className="h-12 pl-11 bg-white/[0.06] border-white/15 rounded-xl text-white placeholder:text-slate-400 focus:border-[#d4af37]"
                               />
                             </div>
                           </FormControl>
-                          <FormMessage className="text-[10px] uppercase font-bold text-red-500" />
+                          <FormMessage className="text-[10px] uppercase font-bold text-rose-400" />
                         </FormItem>
                       )}
                     />
                     <div className="flex flex-col gap-2">
                        <Button 
                         type="submit" 
-                        className="w-full h-12 bg-[#b68d40] font-black text-xs uppercase tracking-widest rounded-xl shadow-lg shadow-[#b68d40]/10" 
+                        className="w-full h-12 bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] hover:from-[#c99612] hover:via-[#e5c158] hover:to-[#d4af37] text-[#081326] font-black text-xs uppercase tracking-widest rounded-xl shadow-lg shadow-[#d4af37]/20" 
                         disabled={forgotPasswordMutation.isPending}
                       >
                         {forgotPasswordMutation.isPending ? "Enviando..." : "Enviar Link"}
@@ -216,7 +261,7 @@ export default function AuthPage() {
                         type="button"
                         variant="ghost"
                         onClick={() => setShowForgotPassword(false)}
-                        className="w-full h-12 text-gray-400 hover:text-gray-600 font-bold text-xs uppercase tracking-widest rounded-xl"
+                        className="w-full h-12 text-slate-400 hover:text-white hover:bg-white/5 font-bold text-xs uppercase tracking-widest rounded-xl"
                       >
                         Voltar
                       </Button>
