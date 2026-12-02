@@ -76,21 +76,21 @@
   }
 }
 
-/* Glassmorphism Roxo Escuro Translúcido */
+/* Glassmorphism Roxo Escuro Translúcido com Borda Dourada */
 .glass {
   background: rgba(27, 11, 51, 0.55);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(216, 180, 254, 0.16);
-  box-shadow: 0 16px 40px rgba(8, 2, 22, 0.5);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  box-shadow: 0 16px 40px rgba(8, 2, 22, 0.5), inset 0 1px 0 rgba(229, 193, 88, 0.14);
 }
 
 .dark .glass {
   background: rgba(27, 11, 51, 0.55);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(216, 180, 254, 0.16);
-  box-shadow: 0 16px 40px rgba(8, 2, 22, 0.5);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  box-shadow: 0 16px 40px rgba(8, 2, 22, 0.5), inset 0 1px 0 rgba(229, 193, 88, 0.14);
 }
 
 .card-gradient {

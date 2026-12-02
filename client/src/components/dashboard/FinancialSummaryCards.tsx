@@ -33,7 +33,7 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
       badgeIcon: ArrowUpRight,
       sublabel: "Total previsto/recebido",
       gradient: "from-emerald-500/12 via-emerald-500/5 to-transparent",
-      borderAccent: "border-emerald-500/20",
+      borderAccent: "border-[#d4af37]/35 hover:border-[#d4af37]/65",
       iconBg: "bg-gradient-to-br from-emerald-500 to-teal-600",
       valueClass: "text-foreground",
       testId: "monthly-income",
@@ -52,7 +52,7 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
       badgeIcon: ArrowDownRight,
       sublabel: expenseRatio > 90 ? "Atenção ao limite" : "Comprometimento",
       gradient: "from-rose-500/12 via-rose-500/5 to-transparent",
-      borderAccent: "border-rose-500/20",
+      borderAccent: "border-[#d4af37]/35 hover:border-[#d4af37]/65",
       iconBg: "bg-gradient-to-br from-rose-500 to-pink-600",
       valueClass: "text-foreground",
       testId: "monthly-expenses",
@@ -75,7 +75,7 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
       gradient: isPositiveBalance
         ? "from-[#d4af37]/15 via-purple-500/10 to-transparent"
         : "from-rose-500/15 via-orange-500/5 to-transparent",
-      borderAccent: isPositiveBalance ? "border-[#d4af37]/30" : "border-rose-500/25",
+      borderAccent: isPositiveBalance ? "border-[#d4af37]/45 hover:border-[#d4af37]/75" : "border-[#d4af37]/35 hover:border-rose-400/60",
       iconBg: isPositiveBalance
         ? "bg-gradient-to-br from-[#b8860b] via-[#d4af37] to-[#9a6f07]"
         : "bg-gradient-to-br from-rose-600 to-red-700",
@@ -99,7 +99,7 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
       badgeIcon: null,
       sublabel: data.upcomingBills === 0 ? "Nenhuma conta urgente" : "A vencer em breve",
       gradient: "from-sky-500/12 via-sky-500/5 to-transparent",
-      borderAccent: "border-sky-500/20",
+      borderAccent: "border-[#d4af37]/35 hover:border-[#d4af37]/65",
       iconBg:
         data.upcomingBills === 0
           ? "bg-gradient-to-br from-emerald-500 to-green-600"

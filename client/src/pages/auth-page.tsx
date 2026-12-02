@@ -147,7 +147,7 @@ export default function AuthPage() {
       </div>
 
       <div className="w-full max-w-[400px] animate-in relative z-10" style={{ animationDuration: '800ms' }}>
-        <Card className="bg-[#1b0b33]/55 backdrop-blur-2xl border border-purple-300/20 shadow-[0_25px_70px_rgba(10,3,24,0.75)] overflow-hidden rounded-3xl relative">
+        <Card className="bg-[#1b0b33]/55 backdrop-blur-2xl border border-[#d4af37]/40 shadow-[0_25px_70px_rgba(10,3,24,0.75)] overflow-hidden rounded-3xl relative">
           {/* Filete dourado superior */}
           <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#d4af37]/75 to-transparent" />
           <CardHeader className="pt-10 pb-6 text-center space-y-6">
@@ -242,7 +242,7 @@ export default function AuthPage() {
             <Dialog open={showForgotPassword} onOpenChange={setShowForgotPassword}>
               <DialogContent
                 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-                className="bg-[#1b0b33]/90 backdrop-blur-2xl border border-purple-300/20 text-white max-w-sm rounded-[2rem] shadow-2xl p-8"
+                className="bg-[#1b0b33]/90 backdrop-blur-2xl border border-[#d4af37]/40 text-white max-w-sm rounded-[2rem] shadow-2xl p-8"
               >
                 <DialogHeader className="space-y-3">
                   <DialogTitle
