@@ -71,6 +71,7 @@ export default function AuthPage() {
       toast({
         title: "E-mail enviado!",
         description: data?.message || "Link de redefinição enviado para o seu e-mail com sucesso!",
+        duration: 15000,
       });
       setShowForgotPassword(false);
       forgotPasswordForm.reset();
@@ -94,6 +95,7 @@ export default function AuthPage() {
         title: raw.startsWith("404:") ? "E-mail não encontrado" : "Erro ao enviar e-mail",
         description: friendlyMessage,
         variant: "destructive",
+        duration: 15000,
       });
     },
   });
