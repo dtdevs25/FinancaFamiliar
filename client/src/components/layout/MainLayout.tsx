@@ -232,7 +232,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
             </Button>
           )}
           <img
-            src="/logo/LogoCompleto.png"
+            src="/logo/LogoCompleto.png?v=2"
             alt="Santos Finance"
             className="h-full object-contain max-h-12"
           />

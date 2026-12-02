@@ -89,7 +89,7 @@ export default function AuthPage() {
           <CardHeader className="pt-10 pb-6 text-center space-y-6">
             <div className="flex justify-center">
               <img 
-                src="/logo/LogoCompleto.png" 
+                src="/logo/LogoCompleto.png?v=2" 
                 alt="Santos Finance" 
                 className="h-16 w-auto object-contain drop-shadow-md"
               />
