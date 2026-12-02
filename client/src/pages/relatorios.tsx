@@ -307,12 +307,12 @@ export default function RelatoriosPage() {
         </div>
 
         <Tabs defaultValue="visao-geral" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 bg-white/40 dark:bg-black/20 p-1 rounded-2xl border border-white/20 h-auto gap-1 mb-8">
-            <TabsTrigger value="visao-geral" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Visão Geral</TabsTrigger>
-            <TabsTrigger value="categorias" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Por Categoria</TabsTrigger>
-            <TabsTrigger value="tendencias" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Tendências</TabsTrigger>
-            <TabsTrigger value="metas" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Metas</TabsTrigger>
-            <TabsTrigger value="arquivos" className="rounded-xl font-black text-[10px] uppercase tracking-widest py-3 data-[state=active]:bg-[#0a2342] data-[state=active]:text-white shadow-sm transition-all italic">Arquivos</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 bg-[#1b0b33]/60 backdrop-blur-xl p-1 rounded-2xl border border-purple-300/20 h-auto gap-1 mb-8">
+            <TabsTrigger value="visao-geral" className="rounded-xl font-bold text-[10px] uppercase tracking-widest py-3 text-purple-200/80 data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#b8860b] data-[state=active]:via-[#d4af37] data-[state=active]:to-[#c49622] data-[state=active]:text-[#0b0518] shadow-sm transition-all">Visão Geral</TabsTrigger>
+            <TabsTrigger value="categorias" className="rounded-xl font-bold text-[10px] uppercase tracking-widest py-3 text-purple-200/80 data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#b8860b] data-[state=active]:via-[#d4af37] data-[state=active]:to-[#c49622] data-[state=active]:text-[#0b0518] shadow-sm transition-all">Por Categoria</TabsTrigger>
+            <TabsTrigger value="tendencias" className="rounded-xl font-bold text-[10px] uppercase tracking-widest py-3 text-purple-200/80 data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#b8860b] data-[state=active]:via-[#d4af37] data-[state=active]:to-[#c49622] data-[state=active]:text-[#0b0518] shadow-sm transition-all">Tendências</TabsTrigger>
+            <TabsTrigger value="metas" className="rounded-xl font-bold text-[10px] uppercase tracking-widest py-3 text-purple-200/80 data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#b8860b] data-[state=active]:via-[#d4af37] data-[state=active]:to-[#c49622] data-[state=active]:text-[#0b0518] shadow-sm transition-all">Metas</TabsTrigger>
+            <TabsTrigger value="arquivos" className="rounded-xl font-bold text-[10px] uppercase tracking-widest py-3 text-purple-200/80 data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#b8860b] data-[state=active]:via-[#d4af37] data-[state=active]:to-[#c49622] data-[state=active]:text-[#0b0518] shadow-sm transition-all">Arquivos</TabsTrigger>
           </TabsList>
 
           <TabsContent value="visao-geral" className="space-y-6">

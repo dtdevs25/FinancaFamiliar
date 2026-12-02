@@ -265,10 +265,10 @@ export default function Dashboard() {
                 <button
                   key={p.id}
                   onClick={() => setPeriod(p.id as any)}
-                  className={`px-5 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap border shadow-sm ${
+                  className={`px-5 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap border shadow-sm ${
                     period === p.id 
-                    ? 'bg-[#0a2342] text-white border-transparent shadow-blue-900/20' 
-                    : 'bg-white/50 dark:bg-white/5 text-muted-foreground border-white/40 hover:bg-white/80 dark:hover:bg-white/10'
+                    ? 'bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] text-[#0b0518] border-transparent shadow-[#d4af37]/25' 
+                    : 'bg-[#1b0b33]/55 text-purple-200/80 border-purple-300/20 hover:border-[#d4af37]/40 hover:text-white'
                   }`}
                 >
                   {p.label}

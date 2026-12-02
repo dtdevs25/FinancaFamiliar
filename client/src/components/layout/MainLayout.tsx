@@ -214,10 +214,24 @@ function MainLayoutContent({ children }: MainLayoutProps) {
     }
   ];
 
+const APP_FLOATING_DOLLARS = [
+  { left: "6%", size: "text-3xl", duration: "19s", delay: "-3s", opacity: "0.07", sway: "16px", gold: true },
+  { left: "16%", size: "text-xl", duration: "23s", delay: "-11s", opacity: "0.06", sway: "-14px", gold: false },
+  { left: "27%", size: "text-4xl", duration: "25s", delay: "-6s", opacity: "0.07", sway: "20px", gold: true },
+  { left: "39%", size: "text-2xl", duration: "18s", delay: "-14s", opacity: "0.06", sway: "-16px", gold: false },
+  { left: "51%", size: "text-5xl", duration: "27s", delay: "-9s", opacity: "0.06", sway: "18px", gold: true },
+  { left: "63%", size: "text-2xl", duration: "20s", delay: "-4s", opacity: "0.07", sway: "-12px", gold: false },
+  { left: "74%", size: "text-4xl", duration: "24s", delay: "-16s", opacity: "0.07", sway: "16px", gold: true },
+  { left: "85%", size: "text-xl", duration: "17s", delay: "-8s", opacity: "0.06", sway: "-14px", gold: false },
+  { left: "93%", size: "text-3xl", duration: "22s", delay: "-12s", opacity: "0.07", sway: "14px", gold: true },
+];
+
   return (
-    <div className="flex flex-col min-h-screen w-full bg-background">
+    <div className="flex flex-col min-h-screen w-full bg-[#0b0518] text-foreground">
       {/* HEADER FIXO DE FORA A FORA - Z-INDEX REDUZIDO PARA Z-40 PARA NÃO COBRIR MODAIS (Z-50) */}
-      <header className="fixed top-0 left-0 right-0 z-40 flex h-16 shrink-0 items-center justify-between border-b bg-white px-4 shadow-sm">
+      <header className="fixed top-0 left-0 right-0 z-40 flex h-16 shrink-0 items-center justify-between border-b border-purple-300/15 bg-[#120724]/85 backdrop-blur-xl px-4 shadow-[0_8px_30px_rgba(8,2,20,0.65)]">
+        {/* Filete dourado sutil na base do header */}
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#d4af37]/50 to-transparent" />
         {/* Lado Esquerdo: Logo Completo */}
         <div className="flex items-center gap-2 h-full py-2">
           {isMobile && (
@@ -225,7 +239,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
               variant="ghost" 
               size="icon"
               onClick={() => toggleSidebar()}
-              className="h-10 w-10 text-slate-700 hover:bg-slate-100"
+              className="h-10 w-10 text-purple-100 hover:bg-purple-500/20 hover:text-[#e5c158]"
               data-testid="mobile-menu-trigger"
             >
               <Menu size={24} strokeWidth={2.5} />
@@ -234,7 +248,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
           <img
             src="/logo/LogoCompleto.png?v=2"
             alt="Santos Finance"
-            className="h-full object-contain max-h-12"
+            className="h-full object-contain max-h-12 drop-shadow-[0_2px_10px_rgba(212,175,55,0.22)]"
           />
         </div>
 
@@ -246,7 +260,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
               <Button
                 variant="ghost"
                 size="sm"
-                className="relative h-9 w-9 rounded-full hover:bg-accent"
+                className="relative h-9 w-9 rounded-full text-purple-100 hover:bg-purple-500/20 hover:text-[#e5c158]"
                 data-testid="notifications-button"
               >
                 <BellRing size={16} />
@@ -328,7 +342,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
               <Button
                 variant="ghost"
                 size="sm"
-                className="relative h-9 w-9 rounded-full hover:bg-red-100 hover:text-red-600 text-muted-foreground"
+                className="relative h-9 w-9 rounded-full text-purple-200/80 hover:bg-rose-500/20 hover:text-rose-300"
                 onClick={() => {
                   logoutMutation.mutate(undefined, {
                     onSuccess: () => {
@@ -350,7 +364,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
 
       {/* ÁREA INFERIOR: Sidebar e Conteúdo (com pt-16 para não encavalar com o header) */}
       <div className="flex flex-1 pt-16 overflow-hidden relative">
-      <Sidebar collapsible="icon" variant="sidebar" className="!top-16 !h-[calc(100svh-4rem)] border-t border-t-transparent shadow-sm">
+      <Sidebar collapsible="icon" variant="sidebar" className="!top-16 !h-[calc(100svh-4rem)] border-r border-purple-300/15 bg-[#120724]/85 backdrop-blur-xl shadow-xl">
         {/* Usamos className="hidden" no SidebarHeader para esconder a antiga logo */}
         <SidebarHeader className="hidden" />
 
@@ -366,11 +380,11 @@ function MainLayoutContent({ children }: MainLayoutProps) {
                         <SidebarMenuButton
                           onClick={() => navigateToPage(item.url)}
                           isActive={item.isActive}
-                          className="group h-12 hover:bg-accent transition-all data-[collapsible=icon]:justify-center"
+                          className="group h-12 rounded-xl text-purple-100/80 hover:bg-purple-500/15 hover:text-[#e5c158] data-[active=true]:bg-gradient-to-r data-[active=true]:from-[#d4af37]/20 data-[active=true]:to-purple-500/15 data-[active=true]:text-[#e5c158] data-[active=true]:border data-[active=true]:border-[#d4af37]/30 transition-all data-[collapsible=icon]:justify-center"
                           data-testid={`nav-${item.title.toLowerCase()}`}
                         >
                           <item.icon size={24} className="shrink-0 transition-transform group-hover:scale-110" />
-                          <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-sm font-bold">{item.title}</span>
+                          <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-sm font-semibold">{item.title}</span>
                         </SidebarMenuButton>
                       </TooltipTrigger>
                       <TooltipContent side="right" className="group-data-[collapsible=icon]:block hidden">
@@ -387,11 +401,11 @@ function MainLayoutContent({ children }: MainLayoutProps) {
                       <SidebarMenuButton
                         onClick={() => navigateToPage("/notificacoes")}
                         isActive={location === "/notificacoes"}
-                        className="group h-12 hover:bg-accent transition-all data-[collapsible=icon]:justify-center relative"
+                        className="group h-12 rounded-xl text-purple-100/80 hover:bg-purple-500/15 hover:text-[#e5c158] data-[active=true]:bg-gradient-to-r data-[active=true]:from-[#d4af37]/20 data-[active=true]:to-purple-500/15 data-[active=true]:text-[#e5c158] data-[active=true]:border data-[active=true]:border-[#d4af37]/30 transition-all data-[collapsible=icon]:justify-center relative"
                         data-testid="nav-notifications"
                       >
                         <BellRing size={24} className="shrink-0 transition-transform group-hover:scale-110" />
-                        <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-sm font-bold">Notificações</span>
+                        <span className="group-data-[collapsible=icon]:sr-only transition-opacity text-sm font-semibold">Notificações</span>
                         {unreadCount > 0 && (
                           <SidebarMenuBadge className="group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:w-4 group-data-[collapsible=icon]:text-xs">
                             {unreadCount > 9 ? "9+" : unreadCount}
@@ -477,8 +491,31 @@ function MainLayoutContent({ children }: MainLayoutProps) {
       {/* Botão circular de recolher a sidebar - fixo sobre a divisão da sidebar em si */}
       <SidebarCollapseButton />
 
-      <SidebarInset className="flex-1 overflow-hidden mt-0 pt-0 bg-background transition-colors duration-300">
-        <main className="flex-1 overflow-auto">
+      <SidebarInset className="flex-1 overflow-hidden mt-0 pt-0 relative bg-gradient-to-br from-[#0b0518] via-[#170a2e] to-[#0c1226] transition-colors duration-300">
+        {/* Halos sutis roxo e dourado + cifrões translúcidos subindo no fundo */}
+        <div className="pointer-events-none fixed inset-0 overflow-hidden select-none z-0" aria-hidden="true">
+          <div className="absolute -top-24 right-1/4 w-[28rem] h-[28rem] rounded-full bg-purple-600/15 blur-3xl" />
+          <div className="absolute bottom-0 left-1/3 w-[24rem] h-[24rem] rounded-full bg-[#d4af37]/10 blur-3xl" />
+          {APP_FLOATING_DOLLARS.map((item, idx) => (
+            <span
+              key={idx}
+              className={`animate-float-dollar absolute top-0 font-bold tracking-tight ${item.size} ${
+                item.gold ? "text-[#e5c158]" : "text-purple-200"
+              }`}
+              style={{
+                fontFamily: "'Space Grotesk', sans-serif",
+                left: item.left,
+                animationDelay: item.delay,
+                ["--dollar-duration" as any]: item.duration,
+                ["--dollar-opacity" as any]: item.opacity,
+                ["--dollar-sway" as any]: item.sway,
+              }}
+            >
+              $
+            </span>
+          ))}
+        </div>
+        <main className="flex-1 overflow-auto relative z-10">
           {children}
         </main>
       </SidebarInset>

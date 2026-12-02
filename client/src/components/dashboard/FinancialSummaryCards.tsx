@@ -68,16 +68,16 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
           ? "Positivo"
           : "Negativo",
       badgeClass: isPositiveBalance
-        ? "bg-blue-500/15 text-blue-700 dark:text-blue-300"
-        : "bg-rose-500/20 text-rose-700 dark:text-rose-300",
+        ? "bg-[#d4af37]/20 text-[#f3d87d]"
+        : "bg-rose-500/20 text-rose-300",
       badgeIcon: isPositiveBalance ? ArrowUpRight : ArrowDownRight,
       sublabel: isPositiveBalance ? "Saldo disponível" : "Déficit no período",
       gradient: isPositiveBalance
-        ? "from-blue-500/12 via-indigo-500/5 to-transparent"
+        ? "from-[#d4af37]/15 via-purple-500/10 to-transparent"
         : "from-rose-500/15 via-orange-500/5 to-transparent",
-      borderAccent: isPositiveBalance ? "border-blue-500/20" : "border-rose-500/25",
+      borderAccent: isPositiveBalance ? "border-[#d4af37]/30" : "border-rose-500/25",
       iconBg: isPositiveBalance
-        ? "bg-gradient-to-br from-[#0a2342] to-blue-600"
+        ? "bg-gradient-to-br from-[#b8860b] via-[#d4af37] to-[#9a6f07]"
         : "bg-gradient-to-br from-rose-600 to-red-700",
       valueClass: isPositiveBalance
         ? "text-foreground"

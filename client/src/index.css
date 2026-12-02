@@ -2,84 +2,62 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  /* Brand Palette - Santos Finance (Gold, Black, White) */
-  --primary: hsl(215, 56%, 24%); /* Deep Blue from Logo */
-  --primary-foreground: hsl(0, 0%, 100%);
-  
-  --secondary: hsl(0, 0%, 15%); /* Deep Charcoal */
-  --secondary-foreground: hsl(40, 10%, 95%);
-
-  --background: hsl(0, 0%, 98%);
-  --foreground: hsl(0, 0%, 12%);
-
-  --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(0, 0%, 12%);
-
-  --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(0, 0%, 12%);
-
-  --muted: hsl(0, 0%, 94%);
-  --muted-foreground: hsl(0, 0%, 45%);
-
-  --accent: hsl(40, 52%, 92%);
-  --accent-foreground: hsl(40, 52%, 25%);
-
-  --destructive: hsl(0, 84%, 60%);
-  --destructive-foreground: hsl(0, 0%, 100%);
-
-  --success: hsl(158, 64%, 42%);
-  --success-foreground: hsl(0, 0%, 100%);
-
-  --warning: hsl(38, 92%, 50%);
-  --warning-foreground: hsl(0, 0%, 100%);
-
-  --border: hsl(0, 0%, 90%);
-  --input: hsl(0, 0%, 90%);
-  --ring: var(--primary);
-
-  --sidebar: hsl(0, 0%, 100%);
-  --sidebar-foreground: hsl(0, 0%, 12%);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: hsl(0, 0%, 96%);
-  --sidebar-accent-foreground: var(--primary);
-  --sidebar-border: hsl(0, 0%, 90%);
-  --sidebar-ring: var(--primary);
-
-  --radius: 12px;
-  
-  /* Premium Shadows */
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-md: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-  --shadow-gold: 0 10px 15px -3px hsla(40, 52%, 58%, 0.2);
-}
-
+:root,
 .dark {
   color-scheme: dark;
-  --background: hsl(222, 22%, 8%);
-  --foreground: hsl(210, 20%, 96%);
 
-  --card: hsl(222, 20%, 12%);
-  --card-foreground: hsl(210, 20%, 96%);
+  /* Brand Palette - Santos Finance (Deep Purple Glass + Luxury Gold) */
+  --primary: hsl(44, 65%, 52%); /* Brushed Gold #d4af37 */
+  --primary-foreground: hsl(262, 65%, 8%);
 
-  --popover: hsl(222, 22%, 10%);
-  --popover-foreground: hsl(210, 20%, 96%);
+  --secondary: hsl(265, 52%, 20%);
+  --secondary-foreground: hsl(260, 30%, 94%);
 
-  --muted: hsl(220, 16%, 18%);
-  --muted-foreground: hsl(215, 14%, 66%);
+  --background: hsl(262, 65%, 6%); /* #0b0518 */
+  --foreground: hsl(260, 30%, 96%);
 
-  --accent: hsl(220, 18%, 20%);
-  --accent-foreground: hsl(210, 30%, 92%);
+  --card: hsl(264, 58%, 12%); /* #1b0b33 */
+  --card-foreground: hsl(260, 30%, 96%);
 
-  --border: hsl(220, 15%, 20%);
-  --input: hsl(220, 15%, 20%);
+  --popover: hsl(264, 60%, 10%);
+  --popover-foreground: hsl(260, 30%, 96%);
 
-  --sidebar: hsl(222, 24%, 10%);
-  --sidebar-foreground: hsl(210, 20%, 92%);
-  --sidebar-border: hsl(220, 16%, 16%);
+  --muted: hsl(265, 45%, 17%);
+  --muted-foreground: hsl(262, 24%, 72%);
+
+  --accent: hsl(265, 48%, 22%);
+  --accent-foreground: hsl(45, 75%, 68%);
+
+  --destructive: hsl(0, 80%, 58%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+
+  --success: hsl(158, 64%, 44%);
+  --success-foreground: hsl(0, 0%, 100%);
+
+  --warning: hsl(38, 92%, 52%);
+  --warning-foreground: hsl(262, 65%, 8%);
+
+  --border: hsl(265, 36%, 24%);
+  --input: hsl(265, 38%, 22%);
+  --ring: hsl(44, 65%, 52%);
+
+  --sidebar: hsl(264, 64%, 9%); /* #120724 */
+  --sidebar-foreground: hsl(260, 28%, 92%);
+  --sidebar-primary: hsl(44, 65%, 52%);
+  --sidebar-primary-foreground: hsl(262, 65%, 8%);
+  --sidebar-accent: hsl(265, 50%, 18%);
+  --sidebar-accent-foreground: hsl(45, 78%, 66%);
+  --sidebar-border: hsl(265, 36%, 20%);
+  --sidebar-ring: hsl(44, 65%, 52%);
+
+  --radius: 12px;
+
+  /* Premium Shadows */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.25);
+  --shadow: 0 6px 16px -2px rgb(8 2 20 / 0.45);
+  --shadow-md: 0 12px 24px -4px rgb(8 2 20 / 0.55);
+  --shadow-lg: 0 24px 48px -8px rgb(8 2 20 / 0.7);
+  --shadow-gold: 0 10px 25px -3px hsla(44, 65%, 52%, 0.25);
 }
 
 @layer base {
@@ -88,35 +66,41 @@
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground transition-colors duration-300;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    @apply antialiased bg-background text-foreground transition-colors duration-300;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-semibold tracking-tight;
+    font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+    @apply font-bold tracking-tight;
   }
 }
 
-/* Glassmorphism & Modern Utils */
+/* Glassmorphism Roxo Escuro Translúcido */
 .glass {
-  @apply bg-white/70 backdrop-blur-md border border-white/20 shadow-lg;
+  background: rgba(27, 11, 51, 0.55);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(216, 180, 254, 0.16);
+  box-shadow: 0 16px 40px rgba(8, 2, 22, 0.5);
 }
 
 .dark .glass {
-  @apply bg-black/40 backdrop-blur-md border border-white/10 shadow-xl;
+  background: rgba(27, 11, 51, 0.55);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(216, 180, 254, 0.16);
+  box-shadow: 0 16px 40px rgba(8, 2, 22, 0.5);
 }
 
 .card-gradient {
-  background: linear-gradient(135deg, var(--card) 0%, hsl(0, 0%, 97%) 100%);
-}
-
-.dark .card-gradient {
-  background: linear-gradient(135deg, var(--card) 0%, hsl(0, 0%, 10%) 100%);
+  background: linear-gradient(135deg, rgba(35, 16, 65, 0.78) 0%, rgba(19, 8, 38, 0.85) 100%);
 }
 
 /* Premium Gold Gradient */
 .bg-gold-gradient {
-  background: linear-gradient(135deg, #d4af37 0%, #f9e29c 50%, #b8860b 100%);
-  color: hsl(0, 0%, 10%);
+  background: linear-gradient(135deg, #b8860b 0%, #e5c158 50%, #c49622 100%);
+  color: #0b0518;
 }
 
 /* Animations */
@@ -158,19 +142,19 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-float-dollar {
     animation: none;
-    opacity: 0.08;
+    opacity: 0.06;
   }
 }
 
 /* Refined Success/Warning/Error with more vibrancy */
-.text-success { color: hsl(142, 71%, 45%); }
-.bg-success { background-color: hsl(142, 71%, 45%); }
+.text-success { color: hsl(152, 72%, 52%); }
+.bg-success { background-color: hsl(152, 72%, 46%); }
 
-.text-warning { color: hsl(38, 92%, 50%); }
-.bg-warning { background-color: hsl(38, 92%, 50%); }
+.text-warning { color: hsl(42, 92%, 58%); }
+.bg-warning { background-color: hsl(42, 92%, 52%); }
 
-.text-destructive { color: hsl(0, 84%, 60%); }
-.bg-destructive { background-color: hsl(0, 84%, 60%); }
+.text-destructive { color: hsl(0, 84%, 64%); }
+.bg-destructive { background-color: hsl(0, 84%, 58%); }
 
 /* Mobile navigation fix */
 @media (max-width: 768px) {
@@ -182,12 +166,18 @@
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-transparent;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-muted rounded-full hover:bg-muted-foreground transition-colors;
+  background: rgba(192, 132, 252, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.55);
 }
