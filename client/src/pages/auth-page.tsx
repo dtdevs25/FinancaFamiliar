@@ -101,10 +101,10 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#060d1a] via-[#0d1f3c] to-[#081326] flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Halo luminoso sutil em azul marinho e dourado */}
-      <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#d4af37]/15 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-sky-500/15 blur-3xl pointer-events-none" />
+    <div className="min-h-screen bg-gradient-to-br from-[#0b0518] via-[#1b0c33] to-[#0c1328] flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Halo luminoso sutil em roxo e dourado */}
+      <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-purple-600/20 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#d4af37]/15 blur-3xl pointer-events-none" />
 
       {/* Cifrões translúcidos subindo no fundo */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
@@ -112,7 +112,7 @@ export default function AuthPage() {
           <span
             key={idx}
             className={`animate-float-dollar absolute top-0 font-black tracking-tight ${item.size} ${
-              item.gold ? "text-[#e5c158]" : "text-sky-200"
+              item.gold ? "text-[#e5c158]" : "text-purple-200"
             }`}
             style={{
               left: item.left,
@@ -128,9 +128,9 @@ export default function AuthPage() {
       </div>
 
       <div className="w-full max-w-[400px] animate-in relative z-10" style={{ animationDuration: '800ms' }}>
-        <Card className="bg-[#0c172a]/85 backdrop-blur-xl border border-[#d4af37]/25 shadow-[0_25px_70px_rgba(0,0,0,0.65)] overflow-hidden rounded-3xl relative">
+        <Card className="bg-[#1b0b33]/55 backdrop-blur-2xl border border-purple-300/20 shadow-[0_25px_70px_rgba(10,3,24,0.75)] overflow-hidden rounded-3xl relative">
           {/* Filete dourado superior */}
-          <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#d4af37]/70 to-transparent" />
+          <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#d4af37]/75 to-transparent" />
           <CardHeader className="pt-10 pb-6 text-center space-y-6">
             <div className="flex justify-center">
               <img 
@@ -220,7 +220,7 @@ export default function AuthPage() {
             </Form>
 
             <Dialog open={showForgotPassword} onOpenChange={setShowForgotPassword}>
-              <DialogContent className="bg-[#0c172a] border border-[#d4af37]/25 text-white max-w-sm rounded-[2rem] shadow-2xl p-8">
+              <DialogContent className="bg-[#1b0b33]/90 backdrop-blur-2xl border border-purple-300/20 text-white max-w-sm rounded-[2rem] shadow-2xl p-8">
                 <DialogHeader className="space-y-3">
                   <DialogTitle className="text-xl font-black text-white uppercase tracking-tight text-center">Recuperar Senha</DialogTitle>
                   <DialogDescription className="text-sm text-slate-300 text-center leading-relaxed">
