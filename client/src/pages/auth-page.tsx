@@ -277,22 +277,14 @@ export default function AuthPage() {
                         </FormItem>
                       )}
                     />
-                    <div className="flex flex-col gap-2">
-                       <Button 
+                    <div className="pt-1">
+                      <Button 
                         type="submit" 
                         style={{ fontFamily: "'Space Grotesk', sans-serif" }}
                         className="w-full h-12 bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] hover:from-[#c99612] hover:via-[#e5c158] hover:to-[#d4af37] text-[#081326] font-bold text-xs uppercase tracking-[0.14em] rounded-xl shadow-lg shadow-[#d4af37]/20" 
                         disabled={forgotPasswordMutation.isPending}
                       >
                         {forgotPasswordMutation.isPending ? "Enviando..." : "Enviar Link"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => setShowForgotPassword(false)}
-                        className="w-full h-12 text-slate-300 hover:text-white hover:bg-white/5 font-semibold text-xs tracking-wide rounded-xl"
-                      >
-                        Voltar
                       </Button>
                     </div>
                   </form>
