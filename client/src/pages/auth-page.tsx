@@ -64,20 +64,35 @@ export default function AuthPage() {
 
   const forgotPasswordMutation = useMutation({
     mutationFn: async (data: ForgotPasswordData) => {
-      return apiRequest("POST", "/api/forgot-password", data);
+      const res = await apiRequest("POST", "/api/forgot-password", data);
+      return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       toast({
-        title: "Email enviado!",
-        description: "Se o email existir, você receberá um link para redefinir sua senha",
+        title: "E-mail enviado!",
+        description: data?.message || "Link de redefinição enviado para o seu e-mail com sucesso!",
       });
       setShowForgotPassword(false);
       forgotPasswordForm.reset();
     },
     onError: (error: any) => {
+      let friendlyMessage = "Não foi possível processar sua solicitação.";
+      const raw = typeof error?.message === "string" ? error.message : "";
+      const jsonStart = raw.indexOf("{");
+      if (jsonStart !== -1) {
+        try {
+          const parsed = JSON.parse(raw.slice(jsonStart));
+          if (parsed?.message) friendlyMessage = parsed.message;
+        } catch {
+          friendlyMessage = raw;
+        }
+      } else if (raw) {
+        friendlyMessage = raw;
+      }
+
       toast({
-        title: "Erro ao enviar email",
-        description: error.message || "Ocorreu um erro inesperado",
+        title: raw.startsWith("404:") ? "E-mail não encontrado" : "Erro ao enviar e-mail",
+        description: friendlyMessage,
         variant: "destructive",
       });
     },

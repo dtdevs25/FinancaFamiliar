@@ -319,8 +319,7 @@ export function setupAuth(app: Express) {
 
       const user = await storage.getUserByEmail(validatedData.email);
       if (!user) {
-        // Don't reveal if email exists or not
-        return res.status(200).json({ message: "Se o email existir, você receberá um link para redefinir sua senha" });
+        return res.status(404).json({ message: "E-mail não encontrado em nossa base de dados." });
       }
 
       const resetToken = randomBytes(32).toString("hex");
@@ -330,19 +329,19 @@ export function setupAuth(app: Express) {
       logAuthEvent('PASSWORD_RESET', req, user.id, { action: 'forgot_password_requested' });
 
       // Send password reset email
-      try {
-        await sendPasswordResetEmail(
-          user.email,
-          `${user.firstName} ${user.lastName}`,
-          resetToken
-        );
-      } catch (emailError) {
-        console.error("Error sending password reset email:", emailError);
+      const emailSent = await sendPasswordResetEmail(
+        user.email,
+        `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email,
+        resetToken
+      );
+
+      if (!emailSent) {
+        return res.status(500).json({ message: "Não foi possível enviar o e-mail no momento. Verifique as configurações de envio e tente novamente." });
       }
 
-      res.status(200).json({ message: "Se o email existir, você receberá um link para redefinir sua senha" });
+      res.status(200).json({ message: "Link de redefinição enviado para o seu e-mail com sucesso!" });
     } catch (error) {
-      res.status(400).json({ message: "Email inválido" });
+      res.status(400).json({ message: "Informe um e-mail válido." });
     }
   });
 
