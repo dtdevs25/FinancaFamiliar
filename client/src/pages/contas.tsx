@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { Search, Plus, Grid3X3, List, Edit, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Building, Zap, Wifi, Car, Phone, Utensils, GraduationCap, Heart, Gamepad2, Home, Wrench, Trash2, X, ChevronLeft, ChevronRight } from "lucide-react";
 import AddBillModal from "@/components/modals/AddBillModal";
+import { CategoryIcon } from "@/components/ui/category-icon";
 import { apiRequest } from "@/lib/queryClient";
 
 export default function ContasPage() {
@@ -471,8 +472,13 @@ export default function ContasPage() {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Badge variant="outline" className="bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm border font-medium px-2 py-1 cursor-help hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                      {category.icon}
+                    <Badge
+                      variant="outline"
+                      className="backdrop-blur-sm border border-[#d4af37]/30 font-medium px-2.5 py-1 cursor-help flex items-center gap-1.5 transition-colors"
+                      style={{ backgroundColor: `${category.color || '#d4af37'}22`, color: category.color || '#f3dc88' }}
+                    >
+                      <CategoryIcon icon={category.icon} name={category.name} size={14} />
+                      <span className="text-[11px] text-purple-100/90">{category.name}</span>
                     </Badge>
                   </TooltipTrigger>
                   <TooltipContent>

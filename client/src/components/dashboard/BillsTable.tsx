@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Calendar, Check, CheckCircle2, CreditCard, Edit, Plus, Trash2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { CategoryIcon } from "@/components/ui/category-icon";
 import { formatCurrency, getInstallmentProgress } from "@/lib/utils";
 
 interface BillsTableProps {
@@ -395,7 +396,28 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                       data-testid={`bill-row-${bill.id}`}
                     >
                       <td className="py-5 px-6">
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-3">
+                          {(() => {
+                            const cat = categories.find((c) => c.id === bill.categoryId);
+                            const catColor = cat?.color || "#d4af37";
+                            return (
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <div
+                                      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-white/10 shadow-sm"
+                                      style={{ backgroundColor: `${catColor}22`, color: catColor }}
+                                    >
+                                      <CategoryIcon icon={cat?.icon} name={cat?.name} size={16} />
+                                    </div>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p className="text-xs font-semibold">{cat?.name || "Sem categoria"}</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            );
+                          })()}
                           <div className="max-w-[180px] sm:max-w-xs">
                             <div className="flex items-center gap-2 flex-wrap mb-0.5">
                               <p className="font-bold text-sm text-foreground truncate">{bill.name}</p>

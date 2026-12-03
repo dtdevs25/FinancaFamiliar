@@ -16,8 +16,9 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
-import { CalendarIcon, Plus, Info } from "lucide-react";
+import { CalendarIcon, Plus, Info, Receipt, Pencil, Loader2 } from "lucide-react";
 import { z } from "zod";
+import { CategoryIcon } from "@/components/ui/category-icon";
 import CategoryManagementModal from "./CategoryManagementModal";
 
 // Schema validation
@@ -177,28 +178,30 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[450px] p-0 overflow-hidden border border-[#d4af37]/40 shadow-2xl rounded-2xl bg-[#16092b]/95 backdrop-blur-2xl text-purple-50">
 
-        {/* Compact, Cleaner Header */}
-        <div className="bg-[#1b0b33]/80 border-b border-[#d4af37]/25 p-4 pb-3">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-white flex items-center gap-2">
-              <div className="bg-[#d4af37]/20 text-[#e5c158] border border-[#d4af37]/30 w-8 h-8 rounded-lg flex items-center justify-center text-sm shadow-sm">
-                <i className={`fas ${billToEdit ? 'fa-edit' : 'fa-plus'}`}></i>
+        {/* Cabeçalho em destaque Roxo + Dourado */}
+        <div className="bg-gradient-to-r from-[#2c1254] via-[#1f0c3d] to-[#16082c] border-b border-[#d4af37]/35 px-5 pt-5 pb-4">
+          <div className="flex items-center justify-between mb-4 pr-7">
+            <h2 className="text-lg font-bold text-white flex items-center gap-3">
+              <div className="bg-gradient-to-br from-[#d4af37]/25 to-[#b8860b]/15 text-[#f3dc88] border border-[#d4af37]/45 w-9 h-9 rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(212,175,55,0.2)]">
+                {billToEdit ? <Pencil className="w-4 h-4" /> : <Receipt className="w-4 h-4" />}
               </div>
-              {billToEdit ? "Editar Despesa" : "Nova Despesa"}
+              <div>
+                <span className="block leading-tight">{billToEdit ? "Editar Despesa" : "Nova Despesa"}</span>
+                <span className="block text-[11px] font-medium text-purple-200/65">
+                  {billToEdit ? "Atualize os dados da conta" : "Registre uma conta única, fixa ou parcelada"}
+                </span>
+              </div>
             </h2>
-            <Button variant="ghost" size="icon" onClick={handleClose} className="h-8 w-8 text-purple-200/70 hover:text-white hover:bg-purple-500/20 rounded-full">
-              <i className="fas fa-times"></i>
-            </Button>
           </div>
 
-          {/* Segmented Control - The Crash Fix & Space Saver */}
-          <div className="flex p-1 bg-[#0e051d] border border-purple-300/15 rounded-lg">
+          {/* Segmented Control */}
+          <div className="flex p-1 bg-[#0d041b]/90 border border-[#d4af37]/25 rounded-xl">
             <button
               type="button"
               onClick={() => setMode('single')}
               className={cn(
-                "flex-1 py-1.5 text-xs font-bold rounded-md transition-all duration-200",
-                mode === 'single' ? "bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] text-[#0b0518] shadow-sm" : "text-purple-200/70 hover:text-white"
+                "flex-1 py-1.5 text-xs font-bold rounded-lg transition-all duration-200",
+                mode === 'single' ? "bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] shadow-sm" : "text-purple-200/70 hover:text-white"
               )}
             >
               Única
@@ -207,8 +210,8 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
               type="button"
               onClick={() => setMode('recurring')}
               className={cn(
-                "flex-1 py-1.5 text-xs font-bold rounded-md transition-all duration-200",
-                mode === 'recurring' ? "bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] text-[#0b0518] shadow-sm" : "text-purple-200/70 hover:text-white"
+                "flex-1 py-1.5 text-xs font-bold rounded-lg transition-all duration-200",
+                mode === 'recurring' ? "bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] shadow-sm" : "text-purple-200/70 hover:text-white"
               )}
             >
               Recorrente
@@ -217,8 +220,8 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
               type="button"
               onClick={() => setMode('installment')}
               className={cn(
-                "flex-1 py-1.5 text-xs font-bold rounded-md transition-all duration-200",
-                mode === 'installment' ? "bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] text-[#0b0518] shadow-sm" : "text-purple-200/70 hover:text-white"
+                "flex-1 py-1.5 text-xs font-bold rounded-lg transition-all duration-200",
+                mode === 'installment' ? "bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] shadow-sm" : "text-purple-200/70 hover:text-white"
               )}
             >
               Parcelada
@@ -241,7 +244,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                       <div className="relative group">
                         <MoneyInput
                           placeholder="0,00"
-                          className="pl-10 h-14 bg-gray-50 border-transparent focus:bg-white focus:border-emerald-500 text-3xl font-bold text-gray-800 transition-all text-left placeholder:text-gray-300 rounded-xl"
+                          className="pl-10 h-14 bg-[#100520]/85 border border-[#d4af37]/30 focus:border-[#d4af37] text-3xl font-bold text-white transition-all text-left placeholder:text-purple-300/35 rounded-xl"
                           value={field.value}
                           onChange={field.onChange}
                           onBlur={field.onBlur}
@@ -260,11 +263,11 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                   name="name"
                   render={({ field }) => (
                     <FormItem className="space-y-1 col-span-2 sm:col-span-1">
-                      <FormLabel className="text-[10px] uppercase font-bold text-gray-500">Nome</FormLabel>
+                      <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-purple-200/70">Nome</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="Ex: Mercado"
-                          className="bg-gray-50 border-gray-100 focus:bg-white focus:border-emerald-500 h-10 text-sm rounded-lg"
+                          className="bg-[#100520]/85 border-[#d4af37]/25 focus:border-[#d4af37] text-white h-10 text-sm rounded-xl"
                           {...field}
                         />
                       </FormControl>
@@ -277,19 +280,21 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                   name="categoryId"
                   render={({ field }) => (
                     <FormItem className="space-y-1 col-span-2 sm:col-span-1">
-                      <FormLabel className="text-[10px] uppercase font-bold text-gray-500">Categoria</FormLabel>
-                      <div className="flex gap-1">
+                      <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-purple-200/70">Categoria</FormLabel>
+                      <div className="flex gap-1.5">
                         <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
-                            <SelectTrigger className="bg-gray-50 border-gray-100 focus:ring-emerald-500 h-10 text-sm rounded-lg flex-1">
+                            <SelectTrigger className="bg-[#100520]/85 border-[#d4af37]/25 focus:ring-[#d4af37]/50 text-white h-10 text-sm rounded-xl flex-1">
                               <SelectValue placeholder="Selecione" />
                             </SelectTrigger>
                           </FormControl>
-                          <SelectContent>
+                          <SelectContent className="bg-[#16092b] border-[#d4af37]/30 text-purple-50">
                             {categories.map((category) => (
                               <SelectItem key={category.id} value={String(category.id)}>
-                                <span className="mr-2">{category.icon}</span>
-                                {category.name}
+                                <span className="inline-flex items-center gap-2">
+                                  <CategoryIcon icon={category.icon} name={category.name} size={15} className="text-[#f3dc88]" />
+                                  <span>{category.name}</span>
+                                </span>
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -298,8 +303,9 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-10 w-10 shrink-0 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-lg"
+                          className="h-10 w-10 shrink-0 text-[#f3dc88] bg-[#d4af37]/15 border border-[#d4af37]/35 hover:bg-[#d4af37]/25 hover:text-white rounded-xl transition-all"
                           onClick={() => setIsCategoryManagementOpen(true)}
+                          title="Gerenciar categorias"
                         >
                           <Plus className="h-4 w-4" />
                         </Button>
@@ -310,21 +316,21 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
               </div>
 
               {/* Conditional Row based on Mode */}
-              <div className="p-3 bg-gray-50 rounded-xl border border-gray-100 grid grid-cols-2 gap-3 items-center animate-in fade-in zoom-in-95 duration-200">
+              <div className="p-3.5 bg-[#100520]/80 rounded-xl border border-[#d4af37]/25 grid grid-cols-2 gap-3 items-center animate-in fade-in zoom-in-95 duration-200">
                 {mode === 'recurring' ? (
                   <FormField
                     control={form.control}
                     name="dueDay"
                     render={({ field }) => (
                       <FormItem className="space-y-1">
-                        <FormLabel className="text-[10px] uppercase font-bold text-emerald-600">Dia Vencimento</FormLabel>
+                        <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88]">Dia Vencimento</FormLabel>
                         <FormControl>
                           <Input
                             type="number"
                             min="1"
                             max="31"
                             placeholder="Dia (1-31)"
-                            className="bg-white border-emerald-100 focus:border-emerald-500 h-9 text-sm text-center font-semibold text-emerald-700"
+                            className="bg-[#1b0b33]/90 border-[#d4af37]/30 focus:border-[#d4af37] h-9 text-sm text-center font-bold text-[#f3dc88] rounded-lg"
                             {...field}
                           />
                         </FormControl>
@@ -337,15 +343,15 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                     name="dueDate"
                     render={({ field }) => (
                       <FormItem className="space-y-1">
-                        <FormLabel className="text-[10px] uppercase font-bold text-gray-500">
+                        <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-purple-200/75">
                           {mode === 'installment' ? '1º Vencimento' : 'Data do Pagamento'}
                         </FormLabel>
                         <FormControl>
                           <Input
                             type="date"
-                            className="bg-white border-gray-200 focus:border-emerald-500 h-9 text-xs"
+                            className="bg-[#1b0b33]/90 border-[#d4af37]/25 focus:border-[#d4af37] text-white h-9 text-xs rounded-lg"
                             {...field}
-                            value={field.value || ""} // Ensure controlled
+                            value={field.value || ""}
                           />
                         </FormControl>
                       </FormItem>
@@ -355,7 +361,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
 
                 {/* Second Column depends on mode */}
                 {mode === 'single' && (
-                  <div className="flex items-center justify-center text-xs text-gray-400 italic">
+                  <div className="flex items-center justify-center text-xs text-purple-200/60 italic">
                     Despesa pontual
                   </div>
                 )}
@@ -366,14 +372,14 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                     name="installmentsCount"
                     render={({ field }) => (
                       <FormItem className="space-y-1">
-                        <FormLabel className="text-[10px] uppercase font-bold text-[#e5c158]">Qtd. Parcelas</FormLabel>
+                        <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88]">Qtd. Parcelas</FormLabel>
                         <FormControl>
                           <Input
                             type="number"
                             min="2"
                             max="120"
                             placeholder="Ex: 10"
-                            className="h-9 text-sm text-center font-bold"
+                            className="bg-[#1b0b33]/90 border-[#d4af37]/30 focus:border-[#d4af37] h-9 text-sm text-center font-bold text-[#f3dc88] rounded-lg"
                             {...field}
                           />
                         </FormControl>
@@ -388,11 +394,11 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                     name="recurringStartDate"
                     render={({ field }) => (
                       <FormItem className="space-y-1">
-                        <FormLabel className="text-[10px] uppercase font-bold text-gray-500">Início Cobrança</FormLabel>
+                        <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-purple-200/75">Início Cobrança</FormLabel>
                         <FormControl>
                           <Input
                             type="date"
-                            className="bg-white border-gray-200 focus:border-emerald-500 h-9 text-xs"
+                            className="bg-[#1b0b33]/90 border-[#d4af37]/25 focus:border-[#d4af37] text-white h-9 text-xs rounded-lg"
                             {...field}
                             value={field.value || ""}
                           />
@@ -431,7 +437,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                     <FormControl>
                       <Input
                         placeholder="Observações (opcional)..."
-                        className="bg-transparent border-0 border-b border-gray-200 hover:border-gray-300 focus:border-emerald-500 focus:ring-0 rounded-none h-8 text-sm px-0 placeholder:text-gray-400"
+                        className="bg-transparent border-0 border-b border-[#d4af37]/25 hover:border-[#d4af37]/45 focus:border-[#d4af37] focus:ring-0 rounded-none h-9 text-sm px-1 text-purple-50 placeholder:text-purple-300/45"
                         {...field}
                       />
                     </FormControl>
@@ -445,21 +451,19 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                   type="button"
                   variant="ghost"
                   onClick={handleClose}
-                  className="flex-1 rounded-xl text-gray-500 hover:bg-gray-100 font-medium h-11"
+                  className="flex-1 rounded-xl border border-white/10 bg-white/5 text-purple-200/80 hover:bg-white/10 hover:text-white font-semibold h-11 transition-all"
                 >
                   Cancelar
                 </Button>
                 <Button
                   type="submit"
-                  className="flex-[2] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-200 font-bold h-11 transition-all transform hover:scale-[1.02]"
+                  className="flex-[2] rounded-xl bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] hover:brightness-110 text-[#110622] shadow-[0_6px_20px_rgba(212,175,55,0.28)] font-bold h-11 transition-all"
                   disabled={mutation.isPending}
                 >
                   {mutation.isPending ? (
-                    <i className="fas fa-circle-notch fa-spin"></i>
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <>
-                      {billToEdit ? "Salvar" : "Adicionar"}
-                    </>
+                    billToEdit ? "Salvar Alterações" : "Adicionar Despesa"
                   )}
                 </Button>
               </div>

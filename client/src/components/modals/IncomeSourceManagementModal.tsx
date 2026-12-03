@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { z } from "zod";
+import { Wallet, Plus, Pencil, Trash2, Coins, DollarSign, Loader2 } from "lucide-react";
 
 const incomeSourceFormSchema = insertIncomeSourceSchema.extend({
     name: z.string().min(1, "Nome é obrigatório"),
@@ -164,84 +165,88 @@ export default function IncomeSourceManagementModal({ isOpen, onClose, userId, o
 
     return (
         <Dialog open={isOpen} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center space-x-2">
-                        <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                            <i className="fas fa-wallet text-green-600"></i>
-                        </div>
-                        <span>Gerenciar Fontes de Renda</span>
-                    </DialogTitle>
-                    <DialogDescription>
-                        Crie, edite ou exclua fontes de renda (ex: Salário, Freelance, Dividendos).
-                    </DialogDescription>
-                </DialogHeader>
+            <DialogContent className="sm:max-w-lg p-0 overflow-hidden max-h-[90vh] flex flex-col border border-[#d4af37]/40 shadow-2xl rounded-2xl bg-[#16092b]/95 backdrop-blur-2xl text-purple-50">
+                <div className="bg-gradient-to-r from-[#2c1254] via-[#1f0c3d] to-[#16082c] border-b border-[#d4af37]/35 px-5 pt-5 pb-4 shrink-0">
+                    <DialogHeader className="pr-7 text-left">
+                        <DialogTitle className="flex items-center gap-3 text-lg font-bold text-white">
+                            <div className="bg-gradient-to-br from-[#d4af37]/25 to-[#b8860b]/15 text-[#f3dc88] border border-[#d4af37]/45 w-9 h-9 rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(212,175,55,0.2)]">
+                                <Wallet className="w-4 h-4" />
+                            </div>
+                            <span>Gerenciar Fontes de Renda</span>
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-purple-200/70">
+                            Crie, edite ou exclua fontes de renda (ex: Salário, Freelance, Dividendos).
+                        </DialogDescription>
+                    </DialogHeader>
+                </div>
 
-                <div className="space-y-4">
+                <div className="space-y-4 px-5 py-4 overflow-y-auto">
                     {/* List */}
                     <div>
                         <div className="flex items-center justify-between mb-3">
-                            <h3 className="text-sm font-medium">Suas Fontes</h3>
+                            <h3 className="text-xs font-bold uppercase tracking-wider text-purple-200/75">Suas Fontes</h3>
                             <Button
                                 size="sm"
                                 onClick={() => setIsCreating(true)}
                                 disabled={isCreating}
-                                className="bg-green-600 hover:bg-green-700"
+                                className="rounded-xl bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] font-bold hover:brightness-110 h-8 text-xs"
                             >
-                                <i className="fas fa-plus mr-2"></i>
+                                <Plus className="w-3.5 h-3.5 mr-1.5" />
                                 Nova Fonte
                             </Button>
                         </div>
 
                         {isLoading ? (
-                            <div className="text-center py-4">
-                                <i className="fas fa-spinner fa-spin"></i>
-                                <p className="text-sm text-muted-foreground mt-2">Carregando...</p>
+                            <div className="text-center py-6">
+                                <Loader2 className="w-5 h-5 animate-spin text-[#f3dc88] mx-auto" />
+                                <p className="text-sm text-purple-200/70 mt-2">Carregando...</p>
                             </div>
                         ) : sources.length === 0 ? (
-                            <div className="text-center py-8 text-muted-foreground">
-                                <i className="fas fa-coins text-2xl mb-2"></i>
+                            <div className="text-center py-8 text-purple-200/65">
+                                <Coins className="w-7 h-7 mx-auto mb-2 text-[#f3dc88]/70" />
                                 <p>Nenhuma fonte encontrada</p>
-                                <p className="text-sm">Clique em "Nova Fonte" para começar</p>
+                                <p className="text-xs">Clique em "Nova Fonte" para começar</p>
                             </div>
                         ) : (
-                            <div className="space-y-2 max-h-60 overflow-y-auto">
+                            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                                 {sources.map((source) => (
-                                    <Card key={source.id} className="p-3">
+                                    <Card key={source.id} className="p-3 bg-[#100520]/80 border-[#d4af37]/20">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center space-x-3">
                                                 <div
-                                                    className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm"
+                                                    className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm"
                                                     style={{ backgroundColor: source.color }}
                                                 >
-                                                    <i className="fas fa-dollar-sign"></i>
+                                                    <DollarSign className="w-4 h-4" />
                                                 </div>
                                                 <div>
-                                                    <p className="font-medium">{source.name}</p>
-                                                    <div className="flex items-center space-x-2 text-xs text-muted-foreground">
-                                                        <Badge variant="outline">{source.color}</Badge>
+                                                    <p className="font-semibold text-white text-sm">{source.name}</p>
+                                                    <div className="flex items-center space-x-1.5 mt-0.5">
+                                                        <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: source.color }} />
+                                                        <span className="text-[11px] text-purple-200/60">{source.color}</span>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className="flex space-x-2">
+                                            <div className="flex space-x-1">
                                                 <Button
-                                                    size="sm"
-                                                    variant="outline"
+                                                    size="icon"
+                                                    variant="ghost"
+                                                    className="h-8 w-8 text-[#f3dc88] hover:text-white hover:bg-[#d4af37]/20 rounded-lg"
                                                     onClick={() => handleEdit(source)}
                                                     disabled={isCreating}
+                                                    title="Editar"
                                                 >
-                                                    <i className="fas fa-edit mr-1"></i>
-                                                    Editar
+                                                    <Pencil className="w-4 h-4" />
                                                 </Button>
                                                 <Button
-                                                    size="sm"
-                                                    variant="outline"
+                                                    size="icon"
+                                                    variant="ghost"
                                                     onClick={() => setDeletingSource(source)}
                                                     disabled={deleteSourceMutation.isPending}
-                                                    className="text-red-600 hover:text-red-700 hover:border-red-300"
+                                                    className="h-8 w-8 text-rose-400 hover:text-rose-300 hover:bg-rose-500/15 rounded-lg"
+                                                    title="Excluir"
                                                 >
-                                                    <i className="fas fa-trash mr-1"></i>
-                                                    Excluir
+                                                    <Trash2 className="w-4 h-4" />
                                                 </Button>
                                             </div>
                                         </div>
@@ -253,8 +258,8 @@ export default function IncomeSourceManagementModal({ isOpen, onClose, userId, o
 
                     {isCreating && (
                         <>
-                            <Separator />
-                            <div className="bg-slate-50 p-4 rounded-lg">
+                            <Separator className="bg-[#d4af37]/20" />
+                            <div className="bg-[#100520]/85 border border-[#d4af37]/25 p-4 rounded-xl">
                                 <h3 className="text-sm font-medium mb-3">
                                     {editingSource ? "Editar Fonte" : "Nova Fonte"}
                                 </h3>
