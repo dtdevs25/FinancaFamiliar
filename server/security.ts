@@ -306,8 +306,11 @@ export function setupSecurity(app: Express) {
     res.json({ csrfToken: token });
   });
 
-  // Aplicar proteção CSRF a TODAS as rotas de mutação da API
+  // Aplicar proteção CSRF a TODAS as rotas de mutação da API (exceto webhooks server-to-server autenticados por API key)
   app.use('/api/', (req, res, next) => {
+    if (req.path === '/webhooks/whatsapp-command') {
+      return next();
+    }
     if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
       return validateCSRFToken(req, res, next);
     }

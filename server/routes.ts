@@ -1436,6 +1436,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Webhook server-to-server do n8n para comandos via WhatsApp (protegido por N8N_API_SECRET + whitelist de números)
+  app.post("/api/webhooks/whatsapp-command", aiRateLimit, async (req, res) => {
+    try {
+      const expectedSecret = process.env.N8N_API_SECRET;
+      if (!expectedSecret || expectedSecret.length < 16) {
+        return res.status(503).json({ shouldReply: false, message: "N8N_API_SECRET não configurada no servidor" });
+      }
+
+      const providedKey = typeof req.headers["x-api-key"] === "string" ? req.headers["x-api-key"] : "";
+      if (!providedKey || !safeTokenEqual(providedKey, expectedSecret)) {
+        logSecurityEvent({
+          type: "SUSPICIOUS_ACTIVITY",
+          ip: req.ip || "unknown",
+          userAgent: req.get("User-Agent"),
+          details: { reason: "Invalid x-api-key on WhatsApp command webhook", endpoint: "/api/webhooks/whatsapp-command" },
+          severity: "HIGH",
+        });
+        return res.status(401).json({ shouldReply: false, message: "Não autorizado" });
+      }
+
+      const numero = typeof req.body?.numero === "string" ? req.body.numero : "";
+      const mensagem = typeof req.body?.mensagem === "string" ? req.body.mensagem : "";
+
+      if (!numero || !mensagem) {
+        return res.status(400).json({ shouldReply: false, message: "Campos numero e mensagem são obrigatórios" });
+      }
+
+      const { processWhatsAppCommand } = await import("./services/whatsappCommandService");
+      const result = await processWhatsAppCommand({ numero, mensagem });
+      res.json(result);
+    } catch (error) {
+      console.error("[WhatsApp Command Webhook] Erro:", error);
+      res.status(500).json({ shouldReply: false, message: "Erro ao processar comando" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
