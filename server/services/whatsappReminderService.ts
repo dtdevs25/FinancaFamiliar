@@ -105,8 +105,8 @@ async function collectUpcomingBills(userId: string): Promise<ReminderBill[]> {
   const upcoming: ReminderBill[] = [];
 
   for (const bill of allBills) {
-    // Ignora compras individuais filhas de cartão (o lembrete vai pela fatura do cartão-pai)
-    if (bill.parentBillId) continue;
+    // Ignora compras individuais filhas de cartão e cartões Vale/Benefício (pré-pagos, sem fatura)
+    if (bill.parentBillId || bill.cardType === "benefit") continue;
 
     const isRecurring = bill.isRecurring !== false;
 

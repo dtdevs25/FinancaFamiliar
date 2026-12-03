@@ -139,6 +139,10 @@ export default function CreditCardStatementModal({
 
   const parsedCount = Math.min(Math.max(parseInt(installmentsCount || "1", 10) || 1, 1), 120);
   const parsedVal = parseFloat(amount || "0") || 0;
+  const isBenefitCard = cardBill.cardType === "benefit";
+  const depositedAmount = Number((data?.card as any)?.amount ?? (cardBill as any).depositedAmount ?? cardBill.amount ?? 0);
+  const remainingBalance = Math.max(0, depositedAmount - total);
+  const usedPercent = depositedAmount > 0 ? Math.min(100, Math.round((total / depositedAmount) * 100)) : 0;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -147,34 +151,76 @@ export default function CreditCardStatementModal({
         <div className="bg-gradient-to-r from-[#2c1254] via-[#1f0c3d] to-[#16082c] border-b border-[#d4af37]/35 px-5 pt-5 pb-4 shrink-0">
           <div className="flex items-center justify-between pr-7">
             <div className="flex items-center gap-3">
-              <div className="bg-gradient-to-br from-[#d4af37]/25 to-[#b8860b]/15 text-[#f3dc88] border border-[#d4af37]/45 w-10 h-10 rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(212,175,55,0.2)]">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center border shadow-sm ${
+                isBenefitCard
+                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/45"
+                  : "bg-gradient-to-br from-[#d4af37]/25 to-[#b8860b]/15 text-[#f3dc88] border-[#d4af37]/45"
+              }`}>
                 <CreditCard className="w-5 h-5" />
               </div>
               <div>
                 <h2 className="text-lg font-bold text-white leading-tight">{cardBill.name}</h2>
                 <p className="text-xs text-purple-200/70">
-                  Fatura de {MONTH_NAMES[month]} / {year} • Vence dia {cardBill.dueDay || 10}
+                  {isBenefitCard
+                    ? `Vale / Benefício • ${MONTH_NAMES[month]} / ${year} • Depósito dia ${cardBill.dueDay || 1}`
+                    : `Fatura de ${MONTH_NAMES[month]} / ${year} • Vence dia ${cardBill.dueDay || 10}`}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between bg-[#0d041b]/80 border border-[#d4af37]/25 rounded-xl px-4 py-3">
-            <div>
-              <p className="text-[10px] uppercase font-bold tracking-wider text-purple-200/65">
-                Total da Fatura ({items.length} {items.length === 1 ? "lançamento" : "lançamentos"})
-              </p>
-              <p className="text-2xl font-black text-[#f3dc88] tabular-nums">
-                {formatCurrency(total)}
-              </p>
+          <div className="mt-4 bg-[#0d041b]/80 border border-[#d4af37]/25 rounded-xl px-4 py-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
+              {isBenefitCard ? (
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                  <div>
+                    <p className="text-[10px] uppercase font-bold tracking-wider text-emerald-300/80">
+                      Saldo Restante
+                    </p>
+                    <p className="text-2xl font-black text-emerald-400 tabular-nums">
+                      {formatCurrency(remainingBalance)}
+                    </p>
+                  </div>
+                  <div className="text-xs text-purple-200/75 tabular-nums">
+                    <div>Depositado: <strong className="text-white">{formatCurrency(depositedAmount)}</strong></div>
+                    <div>Consumido: <strong className="text-[#f3dc88]">{formatCurrency(total)}</strong> ({items.length})</div>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <p className="text-[10px] uppercase font-bold tracking-wider text-purple-200/65">
+                    Total da Fatura ({items.length} {items.length === 1 ? "lançamento" : "lançamentos"})
+                  </p>
+                  <p className="text-2xl font-black text-[#f3dc88] tabular-nums">
+                    {formatCurrency(total)}
+                  </p>
+                </div>
+              )}
+              <ExpandButton
+                size="sm"
+                variant="gold"
+                onClick={() => setShowAddForm((prev) => !prev)}
+                icon={<Plus className="w-4 h-4" />}
+                label={showAddForm ? "Fechar" : isBenefitCard ? "Lançar Consumo" : "Lançar Compra"}
+              />
             </div>
-            <ExpandButton
-              size="sm"
-              variant="gold"
-              onClick={() => setShowAddForm((prev) => !prev)}
-              icon={<Plus className="w-4 h-4" />}
-              label={showAddForm ? "Fechar" : "Lançar Compra"}
-            />
+
+            {isBenefitCard && (
+              <div className="space-y-1">
+                <div className="h-1.5 w-full rounded-full bg-purple-950/90 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      usedPercent >= 90 ? "bg-rose-500" : usedPercent >= 70 ? "bg-amber-400" : "bg-emerald-400"
+                    }`}
+                    style={{ width: `${usedPercent}%` }}
+                  />
+                </div>
+                <div className="flex justify-between text-[10px] text-purple-200/60 font-semibold">
+                  <span>{usedPercent}% consumido</span>
+                  <span>{100 - usedPercent}% disponível</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

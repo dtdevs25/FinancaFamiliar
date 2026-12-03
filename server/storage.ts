@@ -331,6 +331,10 @@ export class DatabaseStorage implements IStorage {
       `);
       await db.execute(sql`
         ALTER TABLE bills
+        ADD COLUMN IF NOT EXISTS card_type TEXT;
+      `);
+      await db.execute(sql`
+        ALTER TABLE bills
         ADD COLUMN IF NOT EXISTS parent_bill_id INTEGER REFERENCES bills(id) ON DELETE CASCADE;
       `);
 
@@ -439,6 +443,7 @@ export class DatabaseStorage implements IStorage {
         recurringStartDate: bill.recurringStartDate ?? null,
         recurringEndDate: bill.recurringEndDate ?? null,
         isCreditCard: bill.isCreditCard ?? false,
+        cardType: bill.cardType ?? (bill.isCreditCard ? "credit" : null),
         parentBillId: bill.parentBillId ?? null,
       })
       .returning();

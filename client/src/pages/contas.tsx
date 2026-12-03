@@ -197,6 +197,18 @@ export default function ContasPage() {
         return parseInt(monthStr) - 1 === parseInt(selectedMonth) && parseInt(yearStr) === parseInt(selectedYear);
       });
       const statementTotal = monthItems.reduce((sum: number, item: any) => sum + Number(item.amount || 0), 0);
+      if (bill.cardType === 'benefit') {
+        const deposited = Number(bill.amount || 0);
+        return {
+          ...bill,
+          amount: statementTotal.toFixed(2),
+          depositedAmount: deposited,
+          remainingBalance: Math.max(0, deposited - statementTotal),
+          isPaid: true,
+          cardItemsCount: monthItems.length,
+          billType: 'cartao',
+        };
+      }
       return {
         ...bill,
         amount: statementTotal.toFixed(2),
@@ -505,6 +517,32 @@ export default function ContasPage() {
               </div>
             );
           })()}
+          {bill.isCreditCard && bill.cardType === "benefit" && (() => {
+            const dep = Number(bill.depositedAmount || 0);
+            const spent = Number(bill.amount || 0);
+            const rem = Math.max(0, dep - spent);
+            const pct = dep > 0 ? Math.min(100, Math.round((spent / dep) * 100)) : 0;
+            return (
+              <div className="mb-4 rounded-xl bg-[#120724]/80 border border-emerald-400/30 px-3.5 py-2.5 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-semibold tabular-nums">
+                  <span className="text-purple-200/85">
+                    Depositado: <strong className="text-white">{formatCurrency(dep)}</strong>
+                  </span>
+                  <span className="text-emerald-400 font-bold">
+                    Saldo: {formatCurrency(rem)}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-purple-950/90 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      pct >= 90 ? "bg-rose-500" : pct >= 70 ? "bg-amber-400" : "bg-emerald-400"
+                    }`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })()}
           <div className="flex items-center justify-between mb-4">
             <div className="flex flex-wrap items-center gap-2">
               <Badge className={`${typeInfo.color} font-semibold px-3 py-1 shadow-sm`}>
@@ -540,10 +578,14 @@ export default function ContasPage() {
               {bill.isCreditCard && (
                 <ExpandButton
                   size="sm"
-                  variant="gold"
+                  variant={bill.cardType === "benefit" ? "success" : "gold"}
                   onClick={() => setSelectedCardBill(bill)}
                   icon={<CreditCard size={14} />}
-                  label={`Fatura (${bill.cardItemsCount ?? 0})`}
+                  label={
+                    bill.cardType === "benefit"
+                      ? `Extrato VR (${bill.cardItemsCount ?? 0})`
+                      : `Fatura (${bill.cardItemsCount ?? 0})`
+                  }
                 />
               )}
 

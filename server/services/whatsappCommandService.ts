@@ -638,7 +638,9 @@ export async function processWhatsAppCommand(input: {
         .map((b) => {
           const key = normalizeText(b.name);
           const tag = b.isCreditCard
-            ? " (CARTÃO DE CRÉDITO)"
+            ? b.cardType === "benefit"
+              ? " (VALE/BENEFÍCIO VR)"
+              : " (CARTÃO DE CRÉDITO)"
             : b.isInstallment && b.totalInstallments
               ? " (parcelada)"
               : b.isRecurring !== false
@@ -844,7 +846,20 @@ export async function processWhatsAppCommand(input: {
     });
 
     const tipoLabel = isRec ? `Fixa (dia ${dueDayVal})` : `Venc. ${dueDateStr!.split("-").reverse().join("/")}`;
-    const reply = `✅ *${created.name}* — *${formatBRL(command.amount)}*${cardTag} • ${tipoLabel}.\n👶 Cadastrado, *${parentTitle}*! Economiza aí pras minhas fraldas 😎`;
+    let balanceNote = "";
+    if (matchedCard && matchedCard.cardType === "benefit") {
+      const monthSpent =
+        allBills
+          .filter((b) => {
+            if (b.parentBillId !== matchedCard.id || !b.dueDate) return false;
+            const [yStr, mStr] = String(b.dueDate).split("T")[0].split("-");
+            return Number(yStr) === today.year && Number(mStr) === today.month;
+          })
+          .reduce((sum, b) => sum + Number(b.amount || 0), 0) + command.amount;
+      const remainingVr = Math.max(0, Number(matchedCard.amount || 0) - monthSpent);
+      balanceNote = ` • Saldo VR: *${formatBRL(remainingVr)}*`;
+    }
+    const reply = `✅ *${created.name}* — *${formatBRL(command.amount)}*${cardTag} • ${tipoLabel}${balanceNote}.\n👶 Cadastrado, *${parentTitle}*! Economiza aí pras minhas fraldas 😎`;
     await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
 
     return {

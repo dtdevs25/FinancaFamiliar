@@ -63,6 +63,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
 
   // Local state for UI mode to prevent form-render conflicts
   const [mode, setMode] = useState<'single' | 'recurring' | 'installment' | 'credit_card'>('single');
+  const [cardSubType, setCardSubType] = useState<'credit' | 'benefit'>('credit');
 
   const form = useForm<z.infer<typeof billFormSchema>>({
     resolver: zodResolver(billFormSchema),
@@ -105,7 +106,10 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           parentBillId: billToEdit.parentBillId ? String(billToEdit.parentBillId) : "none",
         });
 
-        if (billToEdit.isCreditCard) setMode('credit_card');
+        if (billToEdit.isCreditCard) {
+          setMode('credit_card');
+          setCardSubType(billToEdit.cardType === 'benefit' ? 'benefit' : 'credit');
+        }
         else if (billToEdit.isRecurring) setMode('recurring');
         else if (billToEdit.isInstallment) setMode('installment');
         else setMode('single');
@@ -125,25 +129,27 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           parentBillId: "none",
         });
         setMode('single');
+        setCardSubType('credit');
       }
     }
   }, [billToEdit, isOpen, form]);
 
   const mutation = useMutation({
     mutationFn: async (data: z.infer<typeof billFormSchema>) => {
-      if (mode !== 'credit_card') {
+      const isCreditInvoiceCard = mode === 'credit_card' && cardSubType === 'credit';
+      if (!isCreditInvoiceCard) {
         const parsedAmount = parseFloat(data.amount || "");
         if (isNaN(parsedAmount) || parsedAmount <= 0) {
-          throw new Error("Informe um valor válido");
+          throw new Error(mode === 'credit_card' ? "Informe o valor depositado mensalmente no cartão" : "Informe um valor válido");
         }
-        if (!data.categoryId) {
-          throw new Error("Selecione uma categoria");
-        }
+      }
+      if (mode !== 'credit_card' && !data.categoryId) {
+        throw new Error("Selecione uma categoria");
       }
 
       if (mode === 'recurring' || mode === 'credit_card') {
         if (!data.dueDay || parseInt(data.dueDay) < 1 || parseInt(data.dueDay) > 31) {
-          throw new Error("Informe o dia de vencimento (1 a 31)");
+          throw new Error(cardSubType === 'benefit' && mode === 'credit_card' ? "Informe o dia do depósito (1 a 31)" : "Informe o dia de vencimento (1 a 31)");
         }
       } else {
         if (!data.dueDate) throw new Error("Data de vencimento obrigatória");
@@ -163,7 +169,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
 
       const payload = {
         ...data,
-        amount: mode === 'credit_card' ? "0.00" : parseFloat(data.amount || "0").toFixed(2),
+        amount: isCreditInvoiceCard ? "0.00" : parseFloat(data.amount || "0").toFixed(2),
         dueDay: (mode === 'recurring' || mode === 'credit_card') && data.dueDay
           ? Number(data.dueDay)
           : (data.dueDate ? new Date(data.dueDate + 'T12:00:00').getDate() : null),
@@ -172,6 +178,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
         categoryId: resolvedCategoryId,
         isRecurring: mode === 'recurring' || mode === 'credit_card',
         isCreditCard: mode === 'credit_card',
+        cardType: mode === 'credit_card' ? cardSubType : null,
         parentBillId: selectedParentCardId,
         isInstallment: mode === 'installment',
         totalInstallments: mode === 'installment' && data.installmentsCount ? parseInt(data.installmentsCount) : null,
@@ -284,18 +291,76 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           <Form {...form}>
             <form onSubmit={form.handleSubmit((d) => mutation.mutate(d))} className="space-y-3">
 
-              {/* Amount - Hero Field (oculto para Cartão, pois a fatura soma as compras automaticamente) */}
-              {mode === 'credit_card' ? (
-                <div className="rounded-xl border border-[#d4af37]/35 bg-[#100520]/85 px-4 py-3 flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#d4af37]/15 border border-[#d4af37]/35 flex items-center justify-center text-[#f3dc88] shrink-0">
-                    <CreditCard className="w-4 h-4" />
+              {/* Seletor de tipo de Cartão (Crédito Fatura vs Vale/Benefício Saldo) */}
+              {mode === 'credit_card' && (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCardSubType('credit')}
+                      className={cn(
+                        "px-3 py-2 rounded-xl border text-xs font-bold transition-all text-left",
+                        cardSubType === 'credit'
+                          ? "bg-[#d4af37]/20 border-[#d4af37] text-[#f3dc88]"
+                          : "bg-[#100520]/70 border-white/10 text-purple-200/70 hover:text-white"
+                      )}
+                    >
+                      💳 Crédito (Fatura)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCardSubType('benefit')}
+                      className={cn(
+                        "px-3 py-2 rounded-xl border text-xs font-bold transition-all text-left",
+                        cardSubType === 'benefit'
+                          ? "bg-emerald-500/20 border-emerald-400 text-emerald-300"
+                          : "bg-[#100520]/70 border-white/10 text-purple-200/70 hover:text-white"
+                      )}
+                    >
+                      🍽️ Vale / Benefício (VR)
+                    </button>
                   </div>
-                  <div className="text-xs text-purple-200/80 leading-snug">
-                    <strong className="text-[#f3dc88] block">Fatura automática</strong>
-                    O valor deste cartão será somado automaticamente conforme você lançar as compras dentro dele.
-                  </div>
+
+                  {cardSubType === 'credit' ? (
+                    <div className="rounded-xl border border-[#d4af37]/35 bg-[#100520]/85 px-3.5 py-2.5 flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-[#d4af37]/15 border border-[#d4af37]/35 flex items-center justify-center text-[#f3dc88] shrink-0">
+                        <CreditCard className="w-4 h-4" />
+                      </div>
+                      <div className="text-[11px] text-purple-200/80 leading-snug">
+                        <strong className="text-[#f3dc88] block">Fatura automática</strong>
+                        O valor soma automaticamente conforme você lançar compras neste cartão.
+                      </div>
+                    </div>
+                  ) : (
+                    <FormField
+                      control={form.control}
+                      name="amount"
+                      render={({ field }) => (
+                        <FormItem className="space-y-1">
+                          <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-emerald-300">
+                            Valor depositado por mês (Saldo VR/VA)
+                          </FormLabel>
+                          <FormControl>
+                            <div className="relative group">
+                              <MoneyInput
+                                placeholder="0,00"
+                                className="pl-10 h-12 bg-[#100520]/85 border border-emerald-400/35 focus:border-emerald-400 text-2xl font-bold text-white transition-all text-left placeholder:text-purple-300/35 rounded-xl"
+                                value={field.value || ""}
+                                onChange={field.onChange}
+                                onBlur={field.onBlur}
+                                disabled={field.disabled}
+                              />
+                            </div>
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  )}
                 </div>
-              ) : (
+              )}
+
+              {/* Amount - Hero Field (para Única, Recorrente e Parcelada) */}
+              {mode !== 'credit_card' && (
                 <FormField
                   control={form.control}
                   name="amount"
@@ -306,7 +371,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                         <div className="relative group">
                           <MoneyInput
                             placeholder="0,00"
-                            className="pl-10 h-14 bg-[#100520]/85 border border-[#d4af37]/30 focus:border-[#d4af37] text-3xl font-bold text-white transition-all text-left placeholder:text-purple-300/35 rounded-xl"
+                            className="pl-10 h-12 bg-[#100520]/85 border border-[#d4af37]/30 focus:border-[#d4af37] text-2xl font-bold text-white transition-all text-left placeholder:text-purple-300/35 rounded-xl"
                             value={field.value || ""}
                             onChange={field.onChange}
                             onBlur={field.onBlur}
@@ -389,7 +454,9 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                     render={({ field }) => (
                       <FormItem className="space-y-1">
                         <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88]">
-                          {mode === 'credit_card' ? 'Dia Venc. Fatura (1-31)' : 'Dia Vencimento (1-31)'}
+                          {mode === 'credit_card'
+                            ? (cardSubType === 'benefit' ? 'Dia do Depósito (1-31)' : 'Dia Venc. Fatura (1-31)')
+                            : 'Dia Vencimento (1-31)'}
                         </FormLabel>
                         <FormControl>
                           <Input
@@ -468,7 +535,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
 
                 {mode === 'credit_card' && (
                   <div className="flex items-center justify-center text-xs text-[#f3dc88]/80 italic text-center">
-                    Fatura mensal agrupadora
+                    {cardSubType === 'benefit' ? 'Saldo pré-pago (sem fatura)' : 'Fatura mensal agrupadora'}
                   </div>
                 )}
 
@@ -514,7 +581,9 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                           <SelectItem value="none">Nenhum (conta avulsa)</SelectItem>
                           {creditCards.map((card) => (
                             <SelectItem key={card.id} value={String(card.id)}>
-                              💳 {card.name} (vence dia {card.dueDay || 10})
+                              {card.cardType === 'benefit'
+                                ? `🍽️ ${card.name} (VR • saldo mensal)`
+                                : `💳 ${card.name} (vence dia ${card.dueDay || 10})`}
                             </SelectItem>
                           ))}
                         </SelectContent>

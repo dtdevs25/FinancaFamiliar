@@ -295,6 +295,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
               item => item.parentBillId === bill.id && isSamemonth(item.dueDate, refDate.getMonth(), refDate.getFullYear())
             );
             const statementTotal = monthCardItems.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+            if (bill.cardType === "benefit") {
+              const deposited = Number(bill.amount || 0);
+              return {
+                ...bill,
+                amount: statementTotal.toFixed(2),
+                depositedAmount: deposited,
+                remainingBalance: Math.max(0, deposited - statementTotal),
+                isPaid: true, // VR/Benefício é pré-pago, não gera fatura pendente
+                cardItemsCount: monthCardItems.length,
+              };
+            }
             return {
               ...bill,
               amount: statementTotal.toFixed(2),
@@ -312,13 +323,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const m = d.getMonth();
         const y = d.getFullYear();
 
-        // Incomes
+        // Incomes (inclui também o saldo mensal depositado nos cartões Vale/Benefício)
         const monthIncomes = incomes.filter(i => {
           if (i.isRecurring !== false) return true;
           return isSamemonth(i.date, m, y);
         });
+        const benefitCardsIncome = bills
+          .filter(b => b.isCreditCard && b.cardType === "benefit")
+          .reduce((sum, b) => sum + Number(b.amount || 0), 0);
 
-        const totalIncome = monthIncomes.reduce((sum, i) => sum + Number(i.amount), 0);
+        const totalIncome = monthIncomes.reduce((sum, i) => sum + Number(i.amount), 0) + benefitCardsIncome;
 
         // Expenses (ignora o cartão-pai agrupador pois cada compra-filha já carrega valor e categoria real sem duplicar)
         const monthBills = bills.filter(b => {
@@ -482,8 +496,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = getAuthenticatedUserId(req);
       const validatedBill = insertBillSchema.parse(req.body);
 
-      // Se for cadastro de Cartão de Crédito, garante automaticamente a categoria "Cartão de Crédito"
+      // Se for cadastro de Cartão (Crédito ou Vale/Benefício), garante automaticamente a categoria correspondente
       if (validatedBill.isCreditCard) {
+        const isBenefit = validatedBill.cardType === "benefit";
+        const targetCatName = isBenefit ? "Vale / Benefício" : "Cartão de Crédito";
+        const targetNormalized = targetCatName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
         const userCategories = await storage.getCategories(userId);
         let ccCategory = userCategories.find(
           (c) =>
@@ -491,13 +508,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
               .toLowerCase()
               .normalize("NFD")
               .replace(/[\u0300-\u036f]/g, "")
-              .trim() === "cartao de credito"
+              .trim() === targetNormalized
         );
         if (!ccCategory) {
           ccCategory = await storage.createCategory(userId, {
-            name: "Cartão de Crédito",
-            color: "#d4af37",
-            icon: "💳",
+            name: targetCatName,
+            color: isBenefit ? "#10b981" : "#d4af37",
+            icon: isBenefit ? "🍽️" : "💳",
             type: "expense",
           });
         }

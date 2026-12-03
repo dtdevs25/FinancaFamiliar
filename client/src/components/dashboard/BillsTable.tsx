@@ -427,10 +427,16 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                                 <button
                                   type="button"
                                   onClick={() => setSelectedCardBill(bill)}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#d4af37]/20 border border-[#d4af37]/45 text-[#f3d87d] hover:bg-[#d4af37]/35 transition-colors whitespace-nowrap"
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors whitespace-nowrap ${
+                                    bill.cardType === "benefit"
+                                      ? "bg-emerald-500/20 border-emerald-400/45 text-emerald-300 hover:bg-emerald-500/30"
+                                      : "bg-[#d4af37]/20 border-[#d4af37]/45 text-[#f3d87d] hover:bg-[#d4af37]/35"
+                                  }`}
                                 >
                                   <CreditCard className="w-3 h-3" />
-                                  Fatura ({(bill as any).cardItemsCount ?? 0})
+                                  {bill.cardType === "benefit"
+                                    ? `VR • Saldo ${formatCurrency((bill as any).remainingBalance ?? 0)}`
+                                    : `Fatura (${(bill as any).cardItemsCount ?? 0})`}
                                 </button>
                               )}
                               {(() => {
