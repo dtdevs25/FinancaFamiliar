@@ -74,6 +74,41 @@
     font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
     @apply font-bold tracking-tight;
   }
+
+  /* Garantia global de contraste em todos os campos de digitação no tema roxo escuro */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+  textarea,
+  select,
+  button[role="combobox"] {
+    background-color: rgba(18, 7, 36, 0.88) !important;
+    color: #f5f3ff !important;
+    border-color: rgba(212, 175, 55, 0.32) !important;
+    caret-color: #e5c158;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"])::placeholder,
+  textarea::placeholder {
+    color: #9e8ec0 !important;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus,
+  textarea:focus,
+  select:focus,
+  button[role="combobox"]:focus {
+    background-color: rgba(27, 11, 51, 0.96) !important;
+    border-color: #d4af37 !important;
+    color: #ffffff !important;
+  }
+
+  /* Corrigir autofill do Chrome para não pintar o campo de branco */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill {
+    -webkit-text-fill-color: #f5f3ff !important;
+    -webkit-box-shadow: 0 0 0px 1000px #16092b inset !important;
+    transition: background-color 5000s ease-in-out 0s;
+  }
 }
 
 /* Glassmorphism Roxo Escuro Translúcido com Borda Dourada */

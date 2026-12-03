@@ -52,7 +52,7 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
         return (
             <div className="relative w-full">
                 {/* R$ Prefix/Icon embedded */}
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-bold text-lg pointer-events-none z-10 transition-colors">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#e5c158] font-bold text-lg pointer-events-none z-10 transition-colors">
                     R$
                 </span>
 

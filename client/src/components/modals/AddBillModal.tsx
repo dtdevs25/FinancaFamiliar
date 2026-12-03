@@ -175,30 +175,30 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[450px] p-0 overflow-hidden border-0 shadow-2xl rounded-xl bg-white">
+      <DialogContent className="sm:max-w-[450px] p-0 overflow-hidden border border-[#d4af37]/40 shadow-2xl rounded-2xl bg-[#16092b]/95 backdrop-blur-2xl text-purple-50">
 
         {/* Compact, Cleaner Header */}
-        <div className="bg-white border-b border-gray-100 p-4 pb-2">
+        <div className="bg-[#1b0b33]/80 border-b border-[#d4af37]/25 p-4 pb-3">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-              <div className="bg-emerald-100 text-emerald-600 w-8 h-8 rounded-lg flex items-center justify-center text-sm shadow-sm">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              <div className="bg-[#d4af37]/20 text-[#e5c158] border border-[#d4af37]/30 w-8 h-8 rounded-lg flex items-center justify-center text-sm shadow-sm">
                 <i className={`fas ${billToEdit ? 'fa-edit' : 'fa-plus'}`}></i>
               </div>
               {billToEdit ? "Editar Despesa" : "Nova Despesa"}
             </h2>
-            <Button variant="ghost" size="icon" onClick={handleClose} className="h-8 w-8 text-gray-400 hover:text-gray-600 rounded-full">
+            <Button variant="ghost" size="icon" onClick={handleClose} className="h-8 w-8 text-purple-200/70 hover:text-white hover:bg-purple-500/20 rounded-full">
               <i className="fas fa-times"></i>
             </Button>
           </div>
 
           {/* Segmented Control - The Crash Fix & Space Saver */}
-          <div className="flex p-1 bg-gray-100/80 rounded-lg">
+          <div className="flex p-1 bg-[#0e051d] border border-purple-300/15 rounded-lg">
             <button
               type="button"
               onClick={() => setMode('single')}
               className={cn(
-                "flex-1 py-1.5 text-xs font-semibold rounded-md transition-all duration-200",
-                mode === 'single' ? "bg-white text-emerald-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
+                "flex-1 py-1.5 text-xs font-bold rounded-md transition-all duration-200",
+                mode === 'single' ? "bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] text-[#0b0518] shadow-sm" : "text-purple-200/70 hover:text-white"
               )}
             >
               Única
@@ -207,8 +207,8 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
               type="button"
               onClick={() => setMode('recurring')}
               className={cn(
-                "flex-1 py-1.5 text-xs font-semibold rounded-md transition-all duration-200",
-                mode === 'recurring' ? "bg-white text-emerald-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
+                "flex-1 py-1.5 text-xs font-bold rounded-md transition-all duration-200",
+                mode === 'recurring' ? "bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] text-[#0b0518] shadow-sm" : "text-purple-200/70 hover:text-white"
               )}
             >
               Recorrente
@@ -217,8 +217,8 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
               type="button"
               onClick={() => setMode('installment')}
               className={cn(
-                "flex-1 py-1.5 text-xs font-semibold rounded-md transition-all duration-200",
-                mode === 'installment' ? "bg-white text-emerald-700 shadow-sm" : "text-gray-500 hover:text-gray-700"
+                "flex-1 py-1.5 text-xs font-bold rounded-md transition-all duration-200",
+                mode === 'installment' ? "bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] text-[#0b0518] shadow-sm" : "text-purple-200/70 hover:text-white"
               )}
             >
               Parcelada
