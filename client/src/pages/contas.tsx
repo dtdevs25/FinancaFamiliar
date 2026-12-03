@@ -381,24 +381,22 @@ export default function ContasPage() {
               </div>
             </div>
             <div className="flex items-center space-x-3">
-              <Button
-                variant="ghost"
+              <ExpandButton
                 size="sm"
+                variant="glass"
                 onClick={() => handleEditAmount(bill)}
-                className="text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
+                icon={<Edit size={14} />}
+                label="Editar"
                 data-testid={`edit-${bill.id}`}
-              >
-                <Edit size={14} />
-              </Button>
-              <Button
-                variant="ghost"
+              />
+              <ExpandButton
                 size="sm"
+                variant="danger"
                 onClick={() => handleDeleteClick(bill)}
-                className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200"
+                icon={<Trash2 size={14} />}
+                label="Excluir"
                 data-testid={`delete-${bill.id}`}
-              >
-                <Trash2 size={14} />
-              </Button>
+              />
               <div className="w-px h-6 bg-gray-300 dark:bg-gray-600"></div>
               <Switch
                 checked={bill.isPaid}
@@ -656,7 +654,7 @@ export default function ContasPage() {
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-2 flex-wrap pt-1">
               <ExpandButton
                 size="sm"
                 variant="glass"
@@ -685,15 +683,15 @@ export default function ContasPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 gap-6 pt-10 lg:pt-0">
         <div className="space-y-1">
-          <h1 className="text-3xl font-black text-foreground tracking-tight">Gerenciar Contas</h1>
+          <h1 className="text-3xl font-black text-foreground tracking-tight">Despesas</h1>
           <p className="text-sm text-muted-foreground font-medium">
-            Organize suas contas fixas, parceladas e avulsas em um só lugar
+            Organize suas despesas fixas, parceladas, avulsas e cartões em um só lugar
           </p>
         </div>
         <ExpandButton
           onClick={() => setIsAddModalOpen(true)}
           icon={<Plus size={18} strokeWidth={2.75} />}
-          label="Nova Conta"
+          label="Nova Despesa"
           variant="gold"
           data-testid="add-bill-button"
         />
@@ -850,14 +848,14 @@ export default function ContasPage() {
             <div>
               <h2 className="text-xl font-black text-[#0a2342] dark:text-white uppercase tracking-tight">
                 {typeFilter === "cartao"
-                  ? "Cartões de Crédito"
+                  ? "Cartões de Crédito & VR"
                   : typeFilter === "fixa"
-                    ? "Contas Fixas"
+                    ? "Despesas Fixas"
                     : typeFilter === "parcelada"
-                      ? "Contas Parceladas"
+                      ? "Despesas Parceladas"
                       : typeFilter === "avulsa"
-                        ? "Contas Avulsas"
-                        : "Todas as Contas"}
+                        ? "Despesas Avulsas"
+                        : "Todas as Despesas"}
               </h2>
               <p className="text-xs text-muted-foreground font-black uppercase tracking-widest mt-0.5">
                 {visibleBills.length} registro{visibleBills.length !== 1 ? "s" : ""} encontrado{visibleBills.length !== 1 ? "s" : ""}

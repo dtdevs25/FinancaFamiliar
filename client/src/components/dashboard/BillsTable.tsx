@@ -329,7 +329,7 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                 <CreditCard className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white uppercase tracking-wider">Contas a Vencer</h3>
+                <h3 className="text-base font-bold text-white uppercase tracking-wider">Despesas</h3>
                 <div className="flex flex-wrap items-center gap-2 mt-1">
                   <span className="text-[11px] font-semibold text-emerald-400 tabular-nums">
                     Pago: {formatCurrency(paidBillsTotal)}
@@ -344,7 +344,7 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
             <ExpandButton
               onClick={onAddBill}
               icon={<Plus size={18} strokeWidth={2.75} />}
-              label="Nova Conta"
+              label="Nova Despesa"
               variant="gold"
               data-testid="button-add-bill"
             />
@@ -355,11 +355,11 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
           <table className="w-full">
             <thead>
               <tr className="bg-muted/30 border-b border-border/50">
-                <th className="text-left py-4 px-6 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Conta</th>
-                <th className="text-left py-4 px-6 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Vencimento</th>
-                <th className="text-right py-4 px-6 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Valor</th>
-                <th className="text-center py-4 px-6 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Status</th>
-                <th className="text-center py-4 px-6 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Ações</th>
+                <th className="text-left py-4 px-5 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Despesa</th>
+                <th className="text-left py-4 px-4 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Vencimento</th>
+                <th className="text-right py-4 px-4 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Valor</th>
+                <th className="text-center py-4 px-3 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Status</th>
+                <th className="text-right py-4 px-5 text-[10px] font-black text-muted-foreground uppercase tracking-widest min-w-[200px]">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
@@ -504,8 +504,8 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                           </Tooltip>
                         </TooltipProvider>
                       </td>
-                      <td className="py-5 px-6">
-                        <div className="flex items-center justify-center gap-1.5">
+                      <td className="py-4 px-5 min-w-[200px]">
+                        <div className="flex items-center justify-end gap-1.5 flex-nowrap">
                           {bill.isCreditCard && (
                             <ExpandButton
                               size="sm"
