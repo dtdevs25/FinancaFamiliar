@@ -1,8 +1,12 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { addMonths } from "date-fns";
+import { and, desc, eq, gte } from "drizzle-orm";
+import { db } from "../db";
+import { activityLogs } from "@shared/schema";
 import { storage } from "../storage";
 import { parseWhatsAppRecipients } from "./whatsappReminderService";
+import { getAIChatResponse, type ChatMessage, type FinancialData } from "./aiAssistant";
 
 const geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_STUDIO_API_KEY;
 const groqApiKey = process.env.GROQ_API_KEY;
@@ -39,6 +43,9 @@ const commandSchema = z.discriminatedUnion("intent", [
   }),
   z.object({
     intent: z.literal("summary"),
+  }),
+  z.object({
+    intent: z.literal("question"),
   }),
   z.object({
     intent: z.literal("help"),
@@ -94,10 +101,166 @@ export function findAuthorizedSender(rawNumber: string): { nome: string; numero:
   return null;
 }
 
+async function getRecentChatHistory(userId: string, phone: string, limit = 10): Promise<ChatMessage[]> {
+  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+  const rows = await db
+    .select()
+    .from(activityLogs)
+    .where(
+      and(
+        eq(activityLogs.userId, parseInt(userId, 10)),
+        eq(activityLogs.action, "whatsapp_chat"),
+        gte(activityLogs.createdAt, twoHoursAgo)
+      )
+    )
+    .orderBy(desc(activityLogs.createdAt))
+    .limit(40);
+
+  const tail8 = phone.replace(/\D/g, "").slice(-8);
+  const matched: ChatMessage[] = [];
+
+  for (const row of rows) {
+    if (!row.metadata) continue;
+    try {
+      const meta = JSON.parse(row.metadata);
+      const rowPhone = String(meta.phone || "").replace(/\D/g, "");
+      if (rowPhone.endsWith(tail8) && (meta.role === "user" || meta.role === "model")) {
+        matched.push({ role: meta.role, content: row.message });
+        if (matched.length >= limit) break;
+      }
+    } catch {
+      // ignora metadata malformado
+    }
+  }
+
+  return matched.reverse();
+}
+
+async function saveChatTurn(userId: string, phone: string, nome: string, userMsg: string, botReply: string) {
+  await storage.createActivityLog(userId, {
+    action: "whatsapp_chat",
+    entityType: "whatsapp",
+    entityId: null,
+    message: userMsg.slice(0, 500),
+    metadata: JSON.stringify({ phone, role: "user", nome }),
+  });
+
+  await storage.createActivityLog(userId, {
+    action: "whatsapp_chat",
+    entityType: "whatsapp",
+    entityId: null,
+    message: botReply.slice(0, 1500),
+    metadata: JSON.stringify({ phone, role: "model", nome }),
+  });
+}
+
+async function buildFinancialDataForAI(userId: string): Promise<FinancialData> {
+  const today = getTodayBrazilISO();
+  const refDate = new Date(today.year, today.month - 1, today.day);
+  const [bills, incomes, categories, logs, incomeSources] = await Promise.all([
+    storage.getBills(userId),
+    storage.getIncomes(userId),
+    storage.getCategories(userId),
+    storage.getActivityLogs(userId, 15),
+    storage.getIncomeSources(userId),
+  ]);
+
+  const isSameMonth = (dateVal: string | Date | null, monthIdx: number, yearVal: number) => {
+    if (!dateVal) return false;
+    const d = new Date(dateVal);
+    if (isNaN(d.getTime())) return false;
+    return d.getUTCMonth() === monthIdx && d.getUTCFullYear() === yearVal;
+  };
+
+  const calcMonth = (monthIdx: number, yearVal: number) => {
+    const d = new Date(yearVal, monthIdx, 1);
+    const mIncomes = incomes.filter((i) => i.isRecurring !== false || isSameMonth(i.date, monthIdx, yearVal));
+    const mBills = bills.filter((b) => b.isRecurring !== false || isSameMonth(b.dueDate, monthIdx, yearVal));
+    return {
+      month: d.toLocaleString("pt-BR", { month: "short" }),
+      income: mIncomes.reduce((s, i) => s + Number(i.amount || 0), 0),
+      expenses: mBills.reduce((s, b) => s + Number(b.amount || 0), 0),
+    };
+  };
+
+  const history = [];
+  for (let i = 5; i >= 0; i--) {
+    let m = refDate.getMonth() - i;
+    let y = refDate.getFullYear();
+    if (m < 0) {
+      m += 12;
+      y -= 1;
+    }
+    history.push(calcMonth(m, y));
+  }
+
+  const curMonth = refDate.getMonth();
+  const curYear = refDate.getFullYear();
+  const currentBills = bills.filter((b) => b.isRecurring !== false || isSameMonth(b.dueDate, curMonth, curYear));
+  const currentIncomes = incomes.filter((i) => i.isRecurring !== false || isSameMonth(i.date, curMonth, curYear));
+
+  const totalIncome = currentIncomes.reduce((s, i) => s + Number(i.amount || 0), 0);
+  const totalExpenses = currentBills.reduce((s, b) => s + Number(b.amount || 0), 0);
+
+  const nextMonthDate = new Date(curYear, curMonth + 1, 1);
+  const nextM = nextMonthDate.getMonth();
+  const nextY = nextMonthDate.getFullYear();
+  const nextBills = bills.filter((b) => b.isRecurring !== false || isSameMonth(b.dueDate, nextM, nextY));
+  const nextIncomes = incomes.filter((i) => i.isRecurring !== false || isSameMonth(i.date, nextM, nextY));
+
+  const categoryStats = categories
+    .map((c) => {
+      const totalAmount = currentBills.filter((b) => b.categoryId === c.id).reduce((s, b) => s + Number(b.amount || 0), 0);
+      return {
+        name: c.name,
+        totalAmount,
+        percentage: totalExpenses > 0 ? (totalAmount / totalExpenses) * 100 : 0,
+      };
+    })
+    .filter((c) => c.totalAmount > 0);
+
+  return {
+    monthlyIncome: totalIncome,
+    monthlyExpenses: totalExpenses,
+    bills: currentBills.map((b) => ({
+      name: b.name,
+      amount: Number(b.amount || 0),
+      category: categories.find((c) => c.id === b.categoryId)?.name || "Geral",
+      dueDay: b.dueDay || (b.dueDate ? new Date(b.dueDate).getUTCDate() : 1),
+    })),
+    incomes: currentIncomes.map((i) => ({
+      source: incomeSources.find((s) => s.id === i.incomeSourceId)?.name || i.source || "Renda",
+      amount: Number(i.amount || 0),
+      date: i.date || "",
+    })),
+    nextMonth: {
+      expenses: nextBills.reduce((s, b) => s + Number(b.amount || 0), 0),
+      totalIncome: nextIncomes.reduce((s, i) => s + Number(i.amount || 0), 0),
+      incomes: nextIncomes.map((i) => ({
+        source: incomeSources.find((s) => s.id === i.incomeSourceId)?.name || i.source || "Renda Prevista",
+        amount: Number(i.amount || 0),
+      })),
+      bills: nextBills.map((b) => ({
+        name: b.name,
+        amount: Number(b.amount || 0),
+        dueDate: b.dueDate,
+      })),
+    },
+    categories: categoryStats,
+    history,
+    logs: logs.map((l) => ({
+      action: l.action,
+      message: l.message,
+      createdAt: l.createdAt,
+    })),
+  };
+}
+
 async function parseIntentWithAI(
   message: string,
   categories: string[],
-  unpaidBillNames: string[]
+  unpaidBillNames: string[],
+  history: ChatMessage[]
 ): Promise<ParsedCommand> {
   const today = getTodayBrazilISO();
 
@@ -140,14 +303,20 @@ Regras para create_bill:
   "date": "${today.iso}"
 }
 
-4) Consultar resumo / quanto falta pagar / contas do mês:
+4) Consultar resumo rápido / quanto falta pagar no mês:
 { "intent": "summary" }
 
-5) Ajuda / comandos disponíveis:
+5) Pergunta aberta ou continuação de conversa SOBRE AS FINANÇAS do usuário (ex: "onde gastei mais?", "quanto gastei em alimentação?", "posso comprar algo de 500?", "e mês que vem?", "qual a maior conta?", "dicas para economizar"):
+{ "intent": "question" }
+
+6) Ajuda / comandos disponíveis:
 { "intent": "help" }
 
-6) Mensagem aleatória que NÃO é um comando financeiro (ex: "ok", "obrigado", "bom dia", conversa comum):
+7) Mensagem aleatória que NÃO tem relação com finanças (ex: "ok", "obrigado", "bom dia", "já estou chegando", conversa comum):
 { "intent": "ignore" }
+
+Histórico recente da conversa (use para resolver referências como "ela", "essa conta", "mês que vem"):
+${history.length > 0 ? history.map((h) => `${h.role === "user" ? "Usuário" : "Bot"}: ${h.content}`).join("\n") : "Nenhum"}
 
 Data de hoje (Brasil): ${today.iso}.
 Categorias existentes: ${categories.join(", ") || "Geral"}.
@@ -264,9 +433,10 @@ export async function processWhatsAppCommand(input: {
   }
 
   const userId = "1"; // Contexto familiar compartilhado (FAMILY_IDS [1, 2])
-  const [categories, summaryBefore] = await Promise.all([
+  const [categories, summaryBefore, chatHistory] = await Promise.all([
     storage.getCategories(userId),
     getMonthRemainingSummary(userId),
+    getRecentChatHistory(userId, sender.numero, 10),
   ]);
 
   let command: ParsedCommand;
@@ -274,7 +444,8 @@ export async function processWhatsAppCommand(input: {
     command = await parseIntentWithAI(
       text,
       categories.map((c) => c.name),
-      summaryBefore.unpaidBills.map((b) => b.name)
+      summaryBefore.unpaidBills.map((b) => b.name),
+      chatHistory
     );
   } catch (err) {
     console.error("[WhatsApp Command] Erro ao interpretar comando:", err);
@@ -289,6 +460,21 @@ export async function processWhatsAppCommand(input: {
 
   if (command.intent === "ignore") {
     return { shouldReply: false, NumeroDestino: sender.numero, nome: sender.nome, action: "ignore" };
+  }
+
+  if (command.intent === "question") {
+    const financialData = await buildFinancialDataForAI(userId);
+    const aiAnswer = await getAIChatResponse(text, financialData, chatHistory);
+    const reply = `💬 ${aiAnswer}`;
+    await saveChatTurn(userId, sender.numero, sender.nome, text, aiAnswer);
+
+    return {
+      shouldReply: true,
+      NumeroDestino: sender.numero,
+      nome: sender.nome,
+      reply,
+      action: "question",
+    };
   }
 
   if (command.intent === "help") {
@@ -321,6 +507,7 @@ export async function processWhatsAppCommand(input: {
       nextUnpaid ? `\n*Próximas pendentes:*\n${nextUnpaid}` : `\n🎉 *Tudo quitado neste mês!*`,
     ].join("\n");
 
+    await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
     return { shouldReply: true, NumeroDestino: sender.numero, nome: sender.nome, reply, action: "summary" };
   }
 
