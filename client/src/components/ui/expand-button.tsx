@@ -36,7 +36,7 @@ export const ExpandButton = React.forwardRef<HTMLButtonElement, ExpandButtonProp
         aria-label={label}
         title={label}
         className={cn(
-          "group inline-flex items-center justify-center rounded-full font-bold transition-all duration-300 ease-out cursor-pointer select-none disabled:opacity-50 disabled:pointer-events-none shrink-0",
+          "group/eb inline-flex items-center justify-center rounded-full font-bold transition-all duration-300 ease-out cursor-pointer select-none disabled:opacity-50 disabled:pointer-events-none shrink-0",
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
           className
@@ -46,7 +46,7 @@ export const ExpandButton = React.forwardRef<HTMLButtonElement, ExpandButtonProp
         <span className="inline-flex items-center justify-center shrink-0">
           {icon}
         </span>
-        <span className="max-w-0 opacity-0 overflow-hidden whitespace-nowrap transition-all duration-300 ease-out group-hover:max-w-[180px] group-hover:opacity-100 group-hover:ml-1.5 group-focus-visible:max-w-[180px] group-focus-visible:opacity-100 group-focus-visible:ml-1.5">
+        <span className="max-w-0 opacity-0 overflow-hidden whitespace-nowrap transition-all duration-300 ease-out group-hover/eb:max-w-[180px] group-hover/eb:opacity-100 group-hover/eb:ml-1.5 group-focus-visible/eb:max-w-[180px] group-focus-visible/eb:opacity-100 group-focus-visible/eb:ml-1.5">
           {label}
         </span>
       </button>

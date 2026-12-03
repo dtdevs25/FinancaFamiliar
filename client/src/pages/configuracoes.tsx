@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { ExpandButton } from "@/components/ui/expand-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -644,25 +645,15 @@ export default function ConfiguracoesPage() {
                       </div>
                     </div>
 
-                    <Button
+                    <ExpandButton
                       size="sm"
+                      variant="gold"
                       disabled={!whatsappStatus?.configured || testWhatsAppMutation.isPending}
                       onClick={() => testWhatsAppMutation.mutate()}
-                      className="rounded-xl bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] hover:from-[#c99612] hover:via-[#e5c158] hover:to-[#d4af37] text-[#0b0518] font-bold shadow-md shadow-[#d4af37]/20"
+                      icon={testWhatsAppMutation.isPending ? <RefreshCw size={14} className="animate-spin" /> : <Send size={14} />}
+                      label={testWhatsAppMutation.isPending ? "Enviando..." : "Testar WhatsApp"}
                       data-testid="button-test-whatsapp"
-                    >
-                      {testWhatsAppMutation.isPending ? (
-                        <>
-                          <RefreshCw size={14} className="mr-2 animate-spin" />
-                          Enviando...
-                        </>
-                      ) : (
-                        <>
-                          <Send size={14} className="mr-2" />
-                          Testar WhatsApp
-                        </>
-                      )}
-                    </Button>
+                    />
                   </div>
                 </div>
 
@@ -725,14 +716,13 @@ export default function ConfiguracoesPage() {
                 </div>
 
                 <div className="flex justify-end pt-2">
-                  <Button
+                  <ExpandButton
+                    variant="gold"
                     onClick={handleSave}
                     disabled={saveSettingsMutation.isPending || isLoading}
-                    className="w-full sm:w-auto"
-                  >
-                    <Save size={16} className="mr-2" />
-                    {saveSettingsMutation.isPending ? "Salvando..." : "Salvar Configurações"}
-                  </Button>
+                    icon={<Save size={16} />}
+                    label={saveSettingsMutation.isPending ? "Salvando..." : "Salvar Configurações"}
+                  />
                 </div>
               </div>
             </div>
@@ -763,15 +753,14 @@ export default function ConfiguracoesPage() {
                   Baixe todos os seus dados em formato JSON
                 </p>
               </div>
-              <Button
+              <ExpandButton
+                variant="glass"
                 onClick={handleExportData}
-                variant="outline"
                 disabled={exportDataMutation.isPending}
+                icon={<Download className="w-4 h-4" />}
+                label={exportDataMutation.isPending ? "Exportando..." : "Exportar"}
                 data-testid="button-export-data"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                {exportDataMutation.isPending ? "Exportando..." : "Exportar"}
-              </Button>
+              />
             </div>
 
             <div className="flex items-center justify-between p-4 border border-gray-200 dark:border-gray-700 rounded-lg">

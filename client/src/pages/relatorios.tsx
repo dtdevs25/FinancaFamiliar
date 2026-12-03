@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExpandButton } from "@/components/ui/expand-button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -585,10 +586,13 @@ export default function RelatoriosPage() {
                       <p className="text-sm text-gray-600 dark:text-gray-400">Crie e acompanhe suas metas de economia, gastos e receitas</p>
                     </div>
                   </div>
-                  <Button onClick={handleCreateGoal} className="flex items-center gap-2" data-testid="button-create-goal">
-                    <Plus size={16} />
-                    Nova Meta
-                  </Button>
+                  <ExpandButton
+                    variant="gold"
+                    onClick={handleCreateGoal}
+                    icon={<Plus size={16} strokeWidth={2.75} />}
+                    label="Nova Meta"
+                    data-testid="button-create-goal"
+                  />
                 </div>
               </div>
               <div className="p-6">

@@ -14,7 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Trash2, Pencil, Loader2 } from "lucide-react";
+import { Trash2, Pencil, Loader2, Check } from "lucide-react";
+import { ExpandButton } from "@/components/ui/expand-button";
 import { z } from "zod";
 
 const editIncomeSchema = insertIncomeSchema.extend({
@@ -133,10 +134,10 @@ export default function EditIncomeModal({ isOpen, onClose, income }: EditIncomeM
 
     return (
         <Dialog open={isOpen} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-[450px] p-0 overflow-hidden border border-[#d4af37]/40 shadow-2xl rounded-2xl bg-[#16092b]/95 backdrop-blur-2xl text-purple-50">
+            <DialogContent className="sm:max-w-[440px] max-h-[88vh] flex flex-col p-0 overflow-hidden border border-[#d4af37]/40 shadow-2xl rounded-2xl bg-[#16092b]/95 backdrop-blur-2xl text-purple-50">
 
                 {/* Cabeçalho em destaque Roxo + Dourado */}
-                <div className="bg-gradient-to-r from-[#2c1254] via-[#1f0c3d] to-[#16082c] border-b border-[#d4af37]/35 px-5 pt-5 pb-4">
+                <div className="bg-gradient-to-r from-[#2c1254] via-[#1f0c3d] to-[#16082c] border-b border-[#d4af37]/35 px-5 pt-4 pb-3 shrink-0">
                     <div className="flex items-center justify-between mb-4 pr-7">
                         <h2 className="text-lg font-bold text-white flex items-center gap-3">
                             <div className="bg-gradient-to-br from-[#d4af37]/25 to-[#b8860b]/15 text-[#f3dc88] border border-[#d4af37]/45 w-9 h-9 rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(212,175,55,0.2)]">
@@ -312,26 +313,14 @@ export default function EditIncomeModal({ isOpen, onClose, income }: EditIncomeM
                             </div>
 
                             {/* Botões de Ação */}
-                            <div className="pt-2 flex gap-3">
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={handleClose}
-                                    className="flex-1 rounded-xl border border-white/10 bg-white/5 text-purple-200/80 hover:bg-white/10 hover:text-white font-semibold h-11 transition-all"
-                                >
-                                    Cancelar
-                                </Button>
-                                <Button
+                            <div className="pt-1 flex justify-end gap-2">
+                                <ExpandButton
                                     type="submit"
-                                    className="flex-[2] rounded-xl bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] hover:brightness-110 text-[#110622] shadow-[0_6px_20px_rgba(212,175,55,0.28)] font-bold h-11 transition-all"
+                                    variant="gold"
                                     disabled={updateIncomeMutation.isPending}
-                                >
-                                    {updateIncomeMutation.isPending ? (
-                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                    ) : (
-                                        "Salvar Alterações"
-                                    )}
-                                </Button>
+                                    icon={updateIncomeMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" strokeWidth={2.75} />}
+                                    label="Salvar Alterações"
+                                />
                             </div>
                         </form>
                     </Form>

@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { ExpandButton } from "@/components/ui/expand-button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -377,24 +378,20 @@ export default function PerfilPage() {
                 />
 
                 <div className="flex justify-end pt-4">
-                  <Button
+                  <ExpandButton
                     type="submit"
+                    variant="gold"
                     disabled={updateProfileMutation.isPending}
-                    className="min-w-[140px]"
+                    icon={
+                      updateProfileMutation.isPending ? (
+                        <div className="w-4 h-4 border-2 border-[#110622]/30 border-t-[#110622] rounded-full animate-spin" />
+                      ) : (
+                        <Save size={16} />
+                      )
+                    }
+                    label={updateProfileMutation.isPending ? "Salvando..." : "Salvar Alterações"}
                     data-testid="button-save-profile"
-                  >
-                    {updateProfileMutation.isPending ? (
-                      <>
-                        <div className="w-4 h-4 mr-2 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                        Salvando...
-                      </>
-                    ) : (
-                      <>
-                        <Save size={16} className="mr-2" />
-                        Salvar Alterações
-                      </>
-                    )}
-                  </Button>
+                  />
                   </div>
                 </form>
               </Form>

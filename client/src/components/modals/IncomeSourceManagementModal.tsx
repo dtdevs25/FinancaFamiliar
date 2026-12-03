@@ -14,7 +14,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { z } from "zod";
-import { Wallet, Plus, Pencil, Trash2, Coins, DollarSign, Loader2 } from "lucide-react";
+import { Wallet, Plus, Pencil, Trash2, Coins, DollarSign, Loader2, Check, X } from "lucide-react";
+import { ExpandButton } from "@/components/ui/expand-button";
 
 const incomeSourceFormSchema = insertIncomeSourceSchema.extend({
     name: z.string().min(1, "Nome é obrigatório"),
@@ -185,15 +186,14 @@ export default function IncomeSourceManagementModal({ isOpen, onClose, userId, o
                     <div>
                         <div className="flex items-center justify-between mb-3">
                             <h3 className="text-xs font-bold uppercase tracking-wider text-purple-200/75">Suas Fontes</h3>
-                            <Button
+                            <ExpandButton
                                 size="sm"
+                                variant="gold"
                                 onClick={() => setIsCreating(true)}
                                 disabled={isCreating}
-                                className="rounded-xl bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] font-bold hover:brightness-110 h-8 text-xs"
-                            >
-                                <Plus className="w-3.5 h-3.5 mr-1.5" />
-                                Nova Fonte
-                            </Button>
+                                icon={<Plus className="w-3.5 h-3.5" strokeWidth={2.75} />}
+                                label="Nova Fonte"
+                            />
                         </div>
 
                         {isLoading ? (
@@ -227,27 +227,23 @@ export default function IncomeSourceManagementModal({ isOpen, onClose, userId, o
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className="flex space-x-1">
-                                                <Button
-                                                    size="icon"
-                                                    variant="ghost"
-                                                    className="h-8 w-8 text-[#f3dc88] hover:text-white hover:bg-[#d4af37]/20 rounded-lg"
+                                            <div className="flex space-x-1.5">
+                                                <ExpandButton
+                                                    size="sm"
+                                                    variant="glass"
                                                     onClick={() => handleEdit(source)}
                                                     disabled={isCreating}
-                                                    title="Editar"
-                                                >
-                                                    <Pencil className="w-4 h-4" />
-                                                </Button>
-                                                <Button
-                                                    size="icon"
-                                                    variant="ghost"
+                                                    icon={<Pencil className="w-3.5 h-3.5" />}
+                                                    label="Editar"
+                                                />
+                                                <ExpandButton
+                                                    size="sm"
+                                                    variant="danger"
                                                     onClick={() => setDeletingSource(source)}
                                                     disabled={deleteSourceMutation.isPending}
-                                                    className="h-8 w-8 text-rose-400 hover:text-rose-300 hover:bg-rose-500/15 rounded-lg"
-                                                    title="Excluir"
-                                                >
-                                                    <Trash2 className="w-4 h-4" />
-                                                </Button>
+                                                    icon={<Trash2 className="w-3.5 h-3.5" />}
+                                                    label="Excluir"
+                                                />
                                             </div>
                                         </div>
                                     </Card>
@@ -308,31 +304,22 @@ export default function IncomeSourceManagementModal({ isOpen, onClose, userId, o
                                             )}
                                         />
 
-                                        <div className="flex justify-end space-x-3 pt-2">
-                                            <Button
-                                                type="button"
-                                                variant="outline"
+                                        <div className="flex justify-end gap-2 pt-2">
+                                            <ExpandButton
+                                                size="sm"
+                                                variant="glass"
                                                 onClick={handleCancel}
-                                            >
-                                                Cancelar
-                                            </Button>
-                                            <Button
+                                                icon={<X className="w-3.5 h-3.5" />}
+                                                label="Voltar"
+                                            />
+                                            <ExpandButton
                                                 type="submit"
-                                                className="bg-green-600 hover:bg-green-700"
+                                                size="sm"
+                                                variant="gold"
                                                 disabled={createSourceMutation.isPending || updateSourceMutation.isPending}
-                                            >
-                                                {(createSourceMutation.isPending || updateSourceMutation.isPending) ? (
-                                                    <>
-                                                        <i className="fas fa-spinner fa-spin mr-2"></i>
-                                                        Salvando...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <i className="fas fa-save mr-2"></i>
-                                                        {editingSource ? "Atualizar" : "Criar"}
-                                                    </>
-                                                )}
-                                            </Button>
+                                                icon={(createSourceMutation.isPending || updateSourceMutation.isPending) ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" strokeWidth={2.75} />}
+                                                label={editingSource ? "Atualizar Fonte" : "Criar Fonte"}
+                                            />
                                         </div>
                                     </form>
                                 </Form>

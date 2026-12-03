@@ -12,7 +12,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/utils";
 import type { Bill, Category } from "@shared/schema";
-import { CreditCard, Plus, Trash2, Calendar, Loader2, Receipt } from "lucide-react";
+import { CreditCard, Plus, Trash2, Calendar, Loader2, Receipt, Check } from "lucide-react";
 
 interface CreditCardStatementModalProps {
   isOpen: boolean;
@@ -266,18 +266,15 @@ export default function CreditCardStatementModal({
                 </div>
               )}
 
-              <Button
-                type="button"
-                onClick={() => addPurchaseMutation.mutate()}
-                disabled={addPurchaseMutation.isPending}
-                className="w-full rounded-xl bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] font-bold hover:brightness-110 h-10"
-              >
-                {addPurchaseMutation.isPending ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  "Salvar na Fatura"
-                )}
-              </Button>
+              <div className="flex justify-end pt-1">
+                <ExpandButton
+                  variant="gold"
+                  onClick={() => addPurchaseMutation.mutate()}
+                  disabled={addPurchaseMutation.isPending}
+                  icon={addPurchaseMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" strokeWidth={2.75} />}
+                  label="Salvar na Fatura"
+                />
+              </div>
             </div>
           )}
 
@@ -342,17 +339,14 @@ export default function CreditCardStatementModal({
                       <span className="font-bold text-sm text-white tabular-nums">
                         {formatCurrency(item.amount)}
                       </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
+                      <ExpandButton
+                        size="sm"
+                        variant="danger"
                         onClick={() => deleteItemMutation.mutate(item.id)}
                         disabled={deleteItemMutation.isPending}
-                        className="h-7 w-7 text-rose-400 hover:text-rose-300 hover:bg-rose-500/15 rounded-lg"
-                        title="Remover da fatura"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
+                        icon={<Trash2 className="w-3.5 h-3.5" />}
+                        label="Remover"
+                      />
                     </div>
                   </div>
                 );
