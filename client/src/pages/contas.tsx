@@ -35,6 +35,7 @@ export default function ContasPage() {
   const [paymentMethod, setPaymentMethod] = useState("");
   const [paymentSource, setPaymentSource] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"all" | "cartao" | "fixa" | "parcelada" | "avulsa">("all");
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth().toString());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
@@ -153,14 +154,29 @@ export default function ContasPage() {
     },
   });
 
+  const normalizeSearch = (val: string) =>
+    val.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
   const filteredBills = Array.isArray(bills) ? bills.filter((bill: any) => {
     // Compras filhas de cartão aparecem dentro do modal da fatura do cartão-pai
     if (bill.parentBillId) return false;
 
-    const matchesSearch = bill.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      bill.description?.toLowerCase().includes(searchTerm.toLowerCase()) || false;
+    const q = normalizeSearch(searchTerm.trim());
+    if (q) {
+      const catName = Array.isArray(categories)
+        ? (categories.find((c: any) => String(c.id) === String(bill.categoryId))?.name || "")
+        : "";
+      const billTypeLabel = bill.isCreditCard
+        ? "cartao de credito"
+        : (bill.isInstallment || (bill.totalInstallments && bill.totalInstallments > 1))
+          ? "parcelada"
+          : bill.isRecurring
+            ? "fixa recorrente"
+            : "avulsa unica";
 
-    if (!matchesSearch) return false;
+      const haystack = normalizeSearch(`${bill.name} ${bill.description || ""} ${catName} ${billTypeLabel}`);
+      if (!haystack.includes(q)) return false;
+    }
 
     if (bill.isRecurring || bill.isCreditCard) return true;
 
@@ -198,6 +214,10 @@ export default function ContasPage() {
           : 'avulsa'
     };
   });
+
+  const visibleBills = typeFilter === "all"
+    ? allBillsWithType
+    : allBillsWithType.filter((b: any) => b.billType === typeFilter);
 
   const monthTotalAmount = allBillsWithType.reduce((sum: number, b: any) => sum + Number(b.amount || 0), 0);
   const monthPaidBills = allBillsWithType.filter((b: any) => b.isPaid);
@@ -786,32 +806,88 @@ export default function ContasPage() {
         <div className="bg-gradient-to-r from-[#0a2342]/10 to-[#1a3a5f]/10 dark:from-white/5 dark:to-white/10 px-6 py-5 border-b border-white/40">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-black text-[#0a2342] dark:text-white uppercase tracking-tight">Todas as Contas</h2>
+              <h2 className="text-xl font-black text-[#0a2342] dark:text-white uppercase tracking-tight">
+                {typeFilter === "cartao"
+                  ? "Cartões de Crédito"
+                  : typeFilter === "fixa"
+                    ? "Contas Fixas"
+                    : typeFilter === "parcelada"
+                      ? "Contas Parceladas"
+                      : typeFilter === "avulsa"
+                        ? "Contas Avulsas"
+                        : "Todas as Contas"}
+              </h2>
               <p className="text-xs text-muted-foreground font-black uppercase tracking-widest mt-0.5">
-                {allBillsWithType.length} registros encontrados
+                {visibleBills.length} registro{visibleBills.length !== 1 ? "s" : ""} encontrado{visibleBills.length !== 1 ? "s" : ""}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="bg-[#0a2342] text-white font-black text-[10px] uppercase tracking-tighter px-3 py-1 rounded-full shadow-sm">
-                {allBillsWithType.filter(b => b.billType === 'fixa').length} Fixas
-              </Badge>
-              <Badge className="bg-purple-600 text-white font-black text-[10px] uppercase tracking-tighter px-3 py-1 rounded-full shadow-sm">
-                {allBillsWithType.filter(b => b.billType === 'parcelada').length} Parceladas
-              </Badge>
-              <Badge className="bg-emerald-600 text-white font-black text-[10px] uppercase tracking-tighter px-3 py-1 rounded-full shadow-sm">
-                {allBillsWithType.filter(b => b.billType === 'avulsa').length} Avulsas
-              </Badge>
+              <button
+                type="button"
+                onClick={() => setTypeFilter("all")}
+                className={`font-black text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-full transition-all border ${
+                  typeFilter === "all"
+                    ? "bg-white/20 text-white border-white/40 shadow-sm"
+                    : "bg-white/5 text-purple-200/70 border-white/10 hover:bg-white/10"
+                }`}
+              >
+                Todas ({allBillsWithType.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTypeFilter(typeFilter === "cartao" ? "all" : "cartao")}
+                className={`font-black text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-full transition-all border ${
+                  typeFilter === "cartao"
+                    ? "bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] border-[#f3dc88] shadow-sm"
+                    : "bg-[#d4af37]/15 text-[#f3dc88] border-[#d4af37]/35 hover:bg-[#d4af37]/25"
+                }`}
+              >
+                💳 Cartões ({allBillsWithType.filter(b => b.billType === 'cartao').length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTypeFilter(typeFilter === "fixa" ? "all" : "fixa")}
+                className={`font-black text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-full transition-all border ${
+                  typeFilter === "fixa"
+                    ? "bg-blue-600 text-white border-blue-400 shadow-sm"
+                    : "bg-blue-500/15 text-blue-300 border-blue-400/30 hover:bg-blue-500/25"
+                }`}
+              >
+                Fixas ({allBillsWithType.filter(b => b.billType === 'fixa').length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTypeFilter(typeFilter === "parcelada" ? "all" : "parcelada")}
+                className={`font-black text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-full transition-all border ${
+                  typeFilter === "parcelada"
+                    ? "bg-purple-600 text-white border-purple-400 shadow-sm"
+                    : "bg-purple-500/15 text-purple-300 border-purple-400/30 hover:bg-purple-500/25"
+                }`}
+              >
+                Parceladas ({allBillsWithType.filter(b => b.billType === 'parcelada').length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTypeFilter(typeFilter === "avulsa" ? "all" : "avulsa")}
+                className={`font-black text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-full transition-all border ${
+                  typeFilter === "avulsa"
+                    ? "bg-emerald-600 text-white border-emerald-400 shadow-sm"
+                    : "bg-emerald-500/15 text-emerald-300 border-emerald-400/30 hover:bg-emerald-500/25"
+                }`}
+              >
+                Avulsas ({allBillsWithType.filter(b => b.billType === 'avulsa').length})
+              </button>
             </div>
           </div>
         </div>
 
         <div className="p-4 sm:p-6 text-foreground">
           <div className={viewMode === "cards" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "space-y-3"}>
-            {allBillsWithType.map((bill: any) => (
+            {visibleBills.map((bill: any) => (
               <BillCard key={bill.id} bill={bill} />
             ))}
 
-            {allBillsWithType.length === 0 && (
+            {visibleBills.length === 0 && (
               <div className="col-span-full flex flex-col items-center justify-center py-20 text-muted-foreground">
                 <div className="w-24 h-24 mb-6 rounded-3xl glass flex items-center justify-center border-white/40 shadow-xl">
                   <Search className="w-10 h-10 text-[#0a2342]/40" />
