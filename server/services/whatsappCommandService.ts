@@ -309,10 +309,10 @@ Regras para create_bill:
 5) Pergunta aberta ou continuação de conversa SOBRE AS FINANÇAS do usuário (ex: "onde gastei mais?", "quanto gastei em alimentação?", "posso comprar algo de 500?", "e mês que vem?", "qual a maior conta?", "dicas para economizar"):
 { "intent": "question" }
 
-6) Ajuda / comandos disponíveis:
+6) Ajuda / comandos disponíveis / saudação chamando o agente pelo nome "Pedrinho" (ex: "oi pedrinho", "pedrinho", "ajuda"):
 { "intent": "help" }
 
-7) Mensagem aleatória que NÃO tem relação com finanças (ex: "ok", "obrigado", "bom dia", "já estou chegando", conversa comum):
+7) Mensagem aleatória que NÃO tem relação com finanças e NÃO chama o Pedrinho (ex: "ok", "obrigado", "bom dia", "já estou chegando", conversa comum):
 { "intent": "ignore" }
 
 Histórico recente da conversa (use para resolver referências como "ela", "essa conta", "mês que vem"):
@@ -465,7 +465,7 @@ export async function processWhatsAppCommand(input: {
   if (command.intent === "question") {
     const financialData = await buildFinancialDataForAI(userId);
     const aiAnswer = await getAIChatResponse(text, financialData, chatHistory);
-    const reply = `💬 ${aiAnswer}`;
+    const reply = `👶 *Pedrinho:* ${aiAnswer}`;
     await saveChatTurn(userId, sender.numero, sender.nome, text, aiAnswer);
 
     return {
@@ -483,7 +483,7 @@ export async function processWhatsAppCommand(input: {
       NumeroDestino: sender.numero,
       nome: sender.nome,
       action: "help",
-      reply: `Olá, *${sender.nome}*! 💰 Comandos disponíveis no *Santos Finance*:\n\n• *Lançar conta:* _"Lança conta Mercado 350 dia 15"_\n• *Parcelada:* _"Parcela TV 10x de 250"_\n• *Pagar conta:* _"Paguei a energia no pix"_\n• *Receita:* _"Recebi 1500 de freela"_\n• *Resumo:* _"Quanto falta pagar esse mês?"_`,
+      reply: `👶 Oi, *${sender.nome}*! Aqui é o *Pedrinho*, o consultor financeiro de 3 meses da família! 🍼💰\n\nPode mandar assim que eu resolvo rapidinho:\n• *Lançar conta:* _"Lança conta Mercado 350 dia 15"_\n• *Parcelada:* _"Parcela TV 10x de 250"_\n• *Pagar conta:* _"Paguei a energia no pix"_\n• *Receita:* _"Recebi 1500 de freela"_\n• *Resumo:* _"Quanto falta pagar esse mês?"_\n• *Perguntar:* _"Pedrinho, onde estamos gastando mais?"_`,
     };
   }
 

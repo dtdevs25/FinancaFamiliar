@@ -83,8 +83,8 @@ function buildBillMessage(recipientName: string, bills: ReminderBill[]): string 
   };
 
   const sections: string[] = [];
-  sections.push(`Olá, *${recipientName}*! 💰`);
-  sections.push(`Passando para lembrar das contas próximas do vencimento no *Santos Finance*:`);
+  sections.push(`👶 Oi, *${recipientName}*! Aqui é o *Pedrinho*! 🍼💰`);
+  sections.push(`Dei uma pausa na mamadeira pra avisar das contas próximas do vencimento no *Santos Finance*:`);
 
   if (dueToday.length > 0) {
     sections.push(`\n🔴 *Vence HOJE:*\n${dueToday.map(formatLine).join("\n")}`);
@@ -258,7 +258,7 @@ export const whatsappReminderService = {
 
     for (const target of targets) {
       const mensagemSugerida = isTestFallback
-        ? `Olá, *${target.nome}*! ✅\n\nTeste de conexão do *Santos Finance* realizado com sucesso!\nNo momento você não tem contas pendentes vencendo nos próximos 2 dias.\n\nOs lembretes automáticos serão enviados diariamente às *09:00* quando houver vencimentos próximos. 💰`
+        ? `👶 Oi, *${target.nome}*! Aqui é o *Pedrinho*! 🍼✅\n\nTeste de conexão do *Santos Finance* realizado com sucesso!\nNo momento não tem nenhuma conta vencendo nos próximos 2 dias (já sobra mais pras minhas fraldas! 😄).\n\nTodo dia às *09:00* eu aviso vocês por aqui quando tiver vencimento chegando. 💰`
         : buildBillMessage(target.nome, upcomingBills);
 
       const payload = {

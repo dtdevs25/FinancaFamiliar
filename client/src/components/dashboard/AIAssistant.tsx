@@ -70,8 +70,8 @@ export default function AIAssistant({ userId }: AIAssistantProps) {
               <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 border-2 border-violet-700 rounded-full animate-pulse shadow-sm"></span>
             </div>
             <div className="flex flex-col">
-              <span className="font-bold text-base leading-none mb-1 tracking-wide">Consultor IA</span>
-              <span className="text-[11px] text-violet-100 font-medium opacity-90">Online agora</span>
+              <span className="font-bold text-base leading-none mb-1 tracking-wide">Pedrinho 👶</span>
+              <span className="text-[11px] text-violet-100 font-medium opacity-90">Consultor Financeiro • Online</span>
             </div>
           </div>
           <Button
@@ -99,7 +99,7 @@ export default function AIAssistant({ userId }: AIAssistantProps) {
               {/* Welcome Message */}
               <div className="flex justify-start">
                 <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl rounded-tl-none shadow-sm border border-violet-100 dark:border-violet-900/50 text-sm text-gray-700 dark:text-gray-200 max-w-[85%] relative group leading-relaxed">
-                  Olá! 👋 Sou seu especialista financeiro. Posso analisar seus gastos, sugerir economias e tirar dúvidas. Como posso ajudar hoje?
+                  Oi! 👶🍼 Aqui é o Pedrinho, o consultor financeiro de 3 meses da família! Dei uma pausa na mamadeira para analisar os gastos de vocês. Como posso ajudar hoje?
                   <span className="text-[10px] text-gray-400 block mt-2 text-right font-medium">Agora</span>
                 </div>
               </div>
