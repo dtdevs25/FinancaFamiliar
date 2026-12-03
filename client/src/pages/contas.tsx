@@ -34,6 +34,7 @@ export default function ContasPage() {
   const [paymentDate, setPaymentDate] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [paymentSource, setPaymentSource] = useState("");
+  const [selectedBenefitCardId, setSelectedBenefitCardId] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | "cartao" | "fixa" | "parcelada" | "avulsa">("all");
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth().toString());
@@ -306,22 +307,40 @@ export default function ContasPage() {
     }
   };
 
+  const benefitCards = Array.isArray(bills)
+    ? bills.filter((b: any) => b.isCreditCard && b.cardType === "benefit")
+    : [];
+  const creditCards = Array.isArray(bills)
+    ? bills.filter((b: any) => b.isCreditCard && b.cardType !== "benefit")
+    : [];
+
   const handleSavePayment = () => {
     if (selectedBill && paymentDate && paymentMethod) {
+      const payload: Record<string, any> = {
+        isPaid: true,
+        paymentDate,
+        paymentMethod,
+        paymentSource: paymentSource || undefined,
+      };
+      if ((paymentMethod === "benefit_card" || paymentMethod === "credit") && selectedBenefitCardId) {
+        const chosenCard = [...benefitCards, ...creditCards].find((c: any) => String(c.id) === selectedBenefitCardId);
+        if (chosenCard) {
+          payload.paymentSource = chosenCard.name;
+          if (!selectedBill.isRecurring) {
+            payload.parentBillId = chosenCard.id;
+          }
+        }
+      }
       updateBillMutation.mutate({
         id: selectedBill.id,
-        data: {
-          isPaid: true,
-          paymentDate,
-          paymentMethod,
-          paymentSource: paymentSource || undefined
-        }
+        data: payload,
       });
       setIsPaymentModalOpen(false);
       setSelectedBill(null);
       setPaymentDate("");
       setPaymentMethod("");
       setPaymentSource("");
+      setSelectedBenefitCardId("");
     }
   };
 
@@ -978,6 +997,7 @@ export default function ContasPage() {
                   <SelectValue placeholder="Selecione a forma de pagamento" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="benefit_card">🍽️ Vale / Benefício (VR)</SelectItem>
                   <SelectItem value="pix">PIX</SelectItem>
                   <SelectItem value="debit">Cartão de Débito</SelectItem>
                   <SelectItem value="credit">Cartão de Crédito</SelectItem>
@@ -988,16 +1008,39 @@ export default function ContasPage() {
               </Select>
             </div>
 
-            <div>
-              <Label htmlFor="payment-source">Origem do Pagamento (opcional)</Label>
-              <Input
-                id="payment-source"
-                placeholder="Ex: Cartão de Crédito Dani, Conta Corrente João, etc."
-                value={paymentSource}
-                onChange={(e) => setPaymentSource(e.target.value)}
-                data-testid="input-payment-source"
-              />
-            </div>
+            {(paymentMethod === "benefit_card" && benefitCards.length > 0) ||
+            (paymentMethod === "credit" && creditCards.length > 0) ? (
+              <div>
+                <Label>
+                  {paymentMethod === "benefit_card" ? "Qual Vale / Benefício (VR)?" : "Qual Cartão de Crédito?"}
+                </Label>
+                <Select value={selectedBenefitCardId} onValueChange={setSelectedBenefitCardId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={paymentMethod === "benefit_card" ? "Selecione o cartão VR" : "Selecione o cartão de crédito"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(paymentMethod === "benefit_card" ? benefitCards : creditCards).map((card: any) => (
+                      <SelectItem key={card.id} value={String(card.id)}>
+                        {paymentMethod === "benefit_card"
+                          ? `🍽️ ${card.name}`
+                          : `💳 ${card.name} (vence dia ${card.dueDay || 10})`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div>
+                <Label htmlFor="payment-source">Origem do Pagamento (opcional)</Label>
+                <Input
+                  id="payment-source"
+                  placeholder="Ex: Cartão de Crédito Dani, Conta Corrente João, etc."
+                  value={paymentSource}
+                  onChange={(e) => setPaymentSource(e.target.value)}
+                  data-testid="input-payment-source"
+                />
+              </div>
+            )}
           </div>
 
           <DialogFooter>

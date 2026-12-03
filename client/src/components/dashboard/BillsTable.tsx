@@ -35,6 +35,10 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
   const [paymentDate, setPaymentDate] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [paymentMethodName, setPaymentMethodName] = useState("");
+  const [selectedBenefitCardId, setSelectedBenefitCardId] = useState("");
+
+  const benefitCards = bills.filter((b) => b.isCreditCard && b.cardType === "benefit");
+  const creditCards = bills.filter((b) => b.isCreditCard && b.cardType !== "benefit");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -64,25 +68,32 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
 
   const markAsPaidMutation = useMutation({
     mutationFn: async ({ billId, paymentData }: { billId: string; paymentData: any }) => {
-      return apiRequest("PATCH", `/api/bills/${billId}`, {
+      const payload: Record<string, any> = {
         isPaid: true,
         paymentDate: paymentData.paymentDate,
         paymentMethod: paymentData.paymentMethod,
-        paymentMethodName: paymentData.paymentMethodName
-      });
+        paymentSource: paymentData.paymentSource || paymentData.paymentMethodName || undefined,
+      };
+      if (paymentData.parentBillId) {
+        payload.parentBillId = paymentData.parentBillId;
+      }
+      return apiRequest("PATCH", `/api/bills/${billId}`, payload);
     },
     onSuccess: () => {
       toast({
-        title: "Conta marcada como paga",
-        description: "O pagamento foi registrado com sucesso.",
+        title: "Despesa marcada como paga",
+        description: selectedBenefitCardId
+          ? "Pagamento registrado e descontado do saldo do VR."
+          : "O pagamento foi registrado com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/dashboard", "default-user-id"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["/api/bills"] });
       setIsPaymentModalOpen(false);
       setSelectedBill(null);
       setPaymentDate("");
       setPaymentMethod("");
       setPaymentMethodName("");
+      setSelectedBenefitCardId("");
     },
     onError: () => {
       toast({
@@ -259,7 +270,15 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
         paymentMethod
       };
 
-      if (paymentMethodName.trim()) {
+      if ((paymentMethod === "benefit_card" || paymentMethod === "credit_card") && selectedBenefitCardId) {
+        const chosenCard = [...benefitCards, ...creditCards].find((c) => String(c.id) === selectedBenefitCardId);
+        if (chosenCard) {
+          paymentData.paymentSource = chosenCard.name;
+          if (selectedBill.isRecurring === false) {
+            paymentData.parentBillId = chosenCard.id;
+          }
+        }
+      } else if (paymentMethodName.trim()) {
         paymentData.paymentMethodName = paymentMethodName.trim();
       }
 
@@ -288,11 +307,12 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
   };
 
   const getPaymentMethods = () => [
-    { value: "checking", label: "Conta Corrente" },
-    { value: "savings", label: "Poupança" },
+    { value: "benefit_card", label: "🍽️ Vale / Benefício (VR)" },
+    { value: "pix", label: "PIX" },
     { value: "credit_card", label: "Cartão de Crédito" },
     { value: "debit_card", label: "Cartão de Débito" },
-    { value: "pix", label: "PIX" },
+    { value: "checking", label: "Conta Corrente" },
+    { value: "savings", label: "Poupança" },
     { value: "cash", label: "Dinheiro" },
     { value: "bank_slip", label: "Boleto" },
   ];
@@ -590,17 +610,40 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
               </Select>
             </div>
 
-            <div>
-              <Label htmlFor="payment-method-name">Nome/Identificação (opcional)</Label>
-              <Input
-                id="payment-method-name"
-                type="text"
-                value={paymentMethodName}
-                onChange={(e) => setPaymentMethodName(e.target.value)}
-                placeholder="Ex: Cartão de Crédito Daniel, Conta Banco X"
-                data-testid="payment-method-name-input"
-              />
-            </div>
+            {(paymentMethod === "benefit_card" && benefitCards.length > 0) ||
+            (paymentMethod === "credit_card" && creditCards.length > 0) ? (
+              <div>
+                <Label>
+                  {paymentMethod === "benefit_card" ? "Qual Vale / Benefício (VR)?" : "Qual Cartão de Crédito?"}
+                </Label>
+                <Select value={selectedBenefitCardId} onValueChange={setSelectedBenefitCardId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={paymentMethod === "benefit_card" ? "Selecione o cartão VR" : "Selecione o cartão de crédito"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(paymentMethod === "benefit_card" ? benefitCards : creditCards).map((card) => (
+                      <SelectItem key={card.id} value={String(card.id)}>
+                        {paymentMethod === "benefit_card"
+                          ? `🍽️ ${card.name} (Saldo: ${formatCurrency((card as any).remainingBalance ?? card.amount)})`
+                          : `💳 ${card.name} (vence dia ${card.dueDay || 10})`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div>
+                <Label htmlFor="payment-method-name">Nome/Identificação (opcional)</Label>
+                <Input
+                  id="payment-method-name"
+                  type="text"
+                  value={paymentMethodName}
+                  onChange={(e) => setPaymentMethodName(e.target.value)}
+                  placeholder="Ex: Cartão de Crédito Daniel, Conta Banco X"
+                  data-testid="payment-method-name-input"
+                />
+              </div>
+            )}
 
             {selectedBill && (
               <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
