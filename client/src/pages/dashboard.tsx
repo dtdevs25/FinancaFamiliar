@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useUserId, useAuth } from "@/contexts/AuthContext";
@@ -154,7 +154,7 @@ export default function Dashboard() {
     }
   };
 
-  const { data: dashboardData, isLoading, error } = useQuery<DashboardData>({
+  const { data: dashboardData, isLoading, isFetching, error } = useQuery<DashboardData>({
     queryKey: ["/api/dashboard", selectedDate.getMonth(), selectedDate.getFullYear(), period],
     queryFn: async () => {
       const response = await fetch(`/api/dashboard?month=${selectedDate.getMonth()}&year=${selectedDate.getFullYear()}&period=${period}`, {
@@ -164,6 +164,7 @@ export default function Dashboard() {
       return response.json();
     },
     enabled: !!userId,
+    placeholderData: keepPreviousData,
     staleTime: 60 * 1000,
     refetchOnWindowFocus: true,
     retry: (failureCount, error: any) => {
@@ -436,6 +437,7 @@ export default function Dashboard() {
           data={dashboardData}
           period={period}
           onPeriodChange={setPeriod}
+          isUpdating={isFetching}
         />
 
         {/* Bills and Income Section */}

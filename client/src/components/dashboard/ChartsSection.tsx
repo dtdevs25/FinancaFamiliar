@@ -44,6 +44,7 @@ interface ChartsSectionProps {
   };
   period: ChartPeriod;
   onPeriodChange: (period: ChartPeriod) => void;
+  isUpdating?: boolean;
 }
 
 const PERIOD_LABELS: Record<ChartPeriod, string> = {
@@ -102,27 +103,54 @@ function CustomAreaTooltip({ active, payload, label }: any) {
   );
 }
 
-export default function ChartsSection({ data, period, onPeriodChange }: ChartsSectionProps) {
+export default function ChartsSection({ data, period, onPeriodChange, isUpdating = false }: ChartsSectionProps) {
   const [activePieIndex, setActivePieIndex] = useState<number | null>(null);
   const [, setLocation] = useLocation();
 
   const monthlyTrendData = data.monthlyHistory || [];
 
-  const CHART_COLORS = ["#d4af37", "#10B981", "#8B5CF6", "#F43F5E", "#38BDF8", "#F59E0B", "#EC4899"];
+  // Paleta harmônica refinada (dourado -> roxo -> violeta -> azul -> esmeralda -> âmbar)
+  const HARMONIC_PALETTE = [
+    "#d4af37", // Dourado (principal)
+    "#9333ea", // Roxo real
+    "#c084fc", // Lavanda suave
+    "#38bdf8", // Azul celeste
+    "#34d399", // Esmeralda
+    "#64748b", // Ardósia (Outros)
+  ];
 
-  const pieData = [...(data.categoryBreakdown || [])]
-    .map((category, index) => ({
-      ...category,
-      color:
-        category.color && category.color !== "#000000" && category.color !== "#000"
-          ? category.color
-          : CHART_COLORS[parseInt(category.id || index.toString(), 10) % CHART_COLORS.length],
-      value: category.totalAmount,
-    }))
-    .filter((item) => item.value > 0)
-    .sort((a, b) => b.value - a.value);
+  const sortedCategories = [...(data.categoryBreakdown || [])]
+    .filter((c) => c.totalAmount > 0)
+    .sort((a, b) => b.totalAmount - a.totalAmount);
 
-  const totalPieValue = pieData.reduce((acc, item) => acc + item.value, 0);
+  // Mantém Top 5 limpo e agrupa categorias menores em "Outros" para o donut não ficar fragmentado
+  const topCategories = sortedCategories.slice(0, 5);
+  const otherCategories = sortedCategories.slice(5);
+  const totalPieValue = sortedCategories.reduce((acc, item) => acc + item.totalAmount, 0);
+
+  const groupedCategories =
+    otherCategories.length > 0
+      ? [
+          ...topCategories,
+          {
+            id: "others",
+            name: `Outros (${otherCategories.length})`,
+            color: HARMONIC_PALETTE[5],
+            totalAmount: otherCategories.reduce((sum, c) => sum + c.totalAmount, 0),
+            percentage:
+              totalPieValue > 0
+                ? (otherCategories.reduce((sum, c) => sum + c.totalAmount, 0) / totalPieValue) * 100
+                : 0,
+          },
+        ]
+      : topCategories;
+
+  const pieData = groupedCategories.map((category, index) => ({
+    ...category,
+    color: HARMONIC_PALETTE[index % HARMONIC_PALETTE.length],
+    value: category.totalAmount,
+  }));
+
   const activePieEntry = activePieIndex !== null ? pieData[activePieIndex] : null;
 
   return (
@@ -181,7 +209,7 @@ export default function ChartsSection({ data, period, onPeriodChange }: ChartsSe
           </div>
         </div>
 
-        <div className="p-5 sm:p-6 flex-1">
+        <div className={`p-5 sm:p-6 flex-1 transition-opacity duration-200 ${isUpdating ? "opacity-70" : "opacity-100"}`}>
           {monthlyTrendData.length > 0 ? (
             <div className="h-80">
               <ResponsiveContainer width="100%" height="100%">
@@ -276,10 +304,10 @@ export default function ChartsSection({ data, period, onPeriodChange }: ChartsSe
           </div>
         </div>
 
-        <div className="p-5 flex-1 flex flex-col justify-between">
+        <div className={`p-5 flex-1 flex flex-col justify-between transition-opacity duration-200 ${isUpdating ? "opacity-70" : "opacity-100"}`}>
           {pieData.length > 0 ? (
             <>
-              <div className="h-56 relative">
+              <div className="h-52 relative">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -287,28 +315,29 @@ export default function ChartsSection({ data, period, onPeriodChange }: ChartsSe
                       cx="50%"
                       cy="50%"
                       innerRadius={62}
-                      outerRadius={88}
-                      paddingAngle={4}
+                      outerRadius={86}
+                      paddingAngle={2.5}
+                      cornerRadius={6}
                       dataKey="value"
                       onClick={() => setLocation("/relatorios")}
                       onMouseEnter={(_, index) => setActivePieIndex(index)}
                       onMouseLeave={() => setActivePieIndex(null)}
                       style={{ cursor: "pointer" }}
-                      animationDuration={800}
+                      animationDuration={450}
                     >
                       {pieData.map((entry, index) => (
                         <Cell
                           key={`cell-${entry.id || index}`}
                           fill={entry.color}
-                          stroke="rgba(11, 5, 24, 0.7)"
+                          stroke="rgba(11, 5, 24, 0.85)"
                           strokeWidth={2}
                           className="transition-all duration-200"
                           style={{
                             filter:
                               activePieIndex === index
-                                ? "brightness(1.18) drop-shadow(0 0 10px rgba(212,175,55,0.35))"
+                                ? "brightness(1.18) drop-shadow(0 0 10px rgba(212,175,55,0.4))"
                                 : "none",
-                            opacity: activePieIndex === null || activePieIndex === index ? 1 : 0.45,
+                            opacity: activePieIndex === null || activePieIndex === index ? 1 : 0.4,
                           }}
                         />
                       ))}
@@ -343,9 +372,9 @@ export default function ChartsSection({ data, period, onPeriodChange }: ChartsSe
                 </div>
               </div>
 
-              {/* Lista precisa com valores e percentuais */}
+              {/* Lista precisa com barra proporcional, valor e percentual */}
               <div className="mt-3 space-y-2">
-                {pieData.slice(0, 5).map((item, i) => {
+                {pieData.map((item, i) => {
                   const isActive = activePieIndex === i;
                   return (
                     <div
@@ -353,26 +382,39 @@ export default function ChartsSection({ data, period, onPeriodChange }: ChartsSe
                       onMouseEnter={() => setActivePieIndex(i)}
                       onMouseLeave={() => setActivePieIndex(null)}
                       onClick={() => setLocation("/relatorios")}
-                      className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl cursor-pointer transition-colors ${
-                        isActive ? "bg-purple-500/20 border border-[#d4af37]/30" : "hover:bg-purple-500/10 border border-transparent"
+                      className={`px-2.5 py-1.5 rounded-xl cursor-pointer transition-all ${
+                        isActive
+                          ? "bg-purple-500/20 border border-[#d4af37]/35"
+                          : "hover:bg-purple-500/10 border border-transparent"
                       }`}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: item.color }}
-                        />
-                        <span className="text-xs font-semibold text-purple-100 truncate">
-                          {item.name}
-                        </span>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: item.color }}
+                          />
+                          <span className="text-xs font-semibold text-purple-100 truncate">
+                            {item.name}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                          <span className="text-xs font-bold text-white">
+                            {formatCurrency(item.value)}
+                          </span>
+                          <span className="text-[10px] font-bold text-[#f3d87d] w-10 text-right">
+                            {item.percentage.toFixed(1)}%
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                        <span className="text-xs font-bold text-white">
-                          {formatCurrency(item.value)}
-                        </span>
-                        <span className="text-[10px] font-bold text-[#f3d87d] w-10 text-right">
-                          {item.percentage.toFixed(1)}%
-                        </span>
+                      <div className="h-1 w-full rounded-full bg-[#0e051d] overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${Math.min(100, Math.max(2, item.percentage))}%`,
+                            backgroundColor: item.color,
+                          }}
+                        />
                       </div>
                     </div>
                   );
