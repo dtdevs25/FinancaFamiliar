@@ -26,7 +26,7 @@ const billFormSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
   description: z.string().optional(),
   amount: z.string().optional(),
-  categoryId: z.string().min(1, "Categoria é obrigatória"),
+  categoryId: z.string().optional(),
   // Recurrency
   isRecurring: z.boolean().default(false),
   dueDay: z.string().optional(), // Dia do vencimento (1-31)
@@ -114,6 +114,9 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           name: "",
           description: "",
           amount: "",
+          categoryId: "",
+          dueDay: "",
+          installmentsCount: "",
           dueDate: format(new Date(), "yyyy-MM-dd"),
           recurringStartDate: format(new Date(), "yyyy-MM-dd"),
           isRecurring: false,
@@ -132,11 +135,14 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
         if (isNaN(parsedAmount) || parsedAmount <= 0) {
           throw new Error("Informe um valor válido");
         }
+        if (!data.categoryId) {
+          throw new Error("Selecione uma categoria");
+        }
       }
 
       if (mode === 'recurring' || mode === 'credit_card') {
         if (!data.dueDay || parseInt(data.dueDay) < 1 || parseInt(data.dueDay) > 31) {
-          throw new Error("Dia de vencimento inválido (1 a 31)");
+          throw new Error("Informe o dia de vencimento (1 a 31)");
         }
       } else {
         if (!data.dueDate) throw new Error("Data de vencimento obrigatória");
@@ -150,6 +156,10 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           ? parseInt(data.parentBillId, 10)
           : null;
 
+      const resolvedCategoryId = data.categoryId
+        ? parseInt(data.categoryId, 10)
+        : (mode === 'credit_card' ? (categories[0]?.id ?? null) : null);
+
       const payload = {
         ...data,
         amount: mode === 'credit_card' ? "0.00" : parseFloat(data.amount || "0").toFixed(2),
@@ -158,7 +168,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           : (data.dueDate ? new Date(data.dueDate + 'T12:00:00').getDate() : null),
         dueDate: (mode === 'single' || mode === 'installment') && data.dueDate ? data.dueDate : null,
         description: data.description || null,
-        categoryId: data.categoryId ? parseInt(data.categoryId) : null,
+        categoryId: resolvedCategoryId,
         isRecurring: mode === 'recurring' || mode === 'credit_card',
         isCreditCard: mode === 'credit_card',
         parentBillId: selectedParentCardId,
@@ -371,21 +381,31 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
               <div className="p-3.5 bg-[#100520]/80 rounded-xl border border-[#d4af37]/25 grid grid-cols-2 gap-3 items-center animate-in fade-in zoom-in-95 duration-200">
                 {mode === 'recurring' || mode === 'credit_card' ? (
                   <FormField
+                    key="field-due-day"
                     control={form.control}
                     name="dueDay"
                     render={({ field }) => (
                       <FormItem className="space-y-1">
                         <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88]">
-                          {mode === 'credit_card' ? 'Dia Venc. Fatura' : 'Dia Vencimento'}
+                          {mode === 'credit_card' ? 'Dia Venc. Fatura (1-31)' : 'Dia Vencimento (1-31)'}
                         </FormLabel>
                         <FormControl>
                           <Input
+                            key="input-due-day"
                             type="number"
-                            min="1"
-                            max="31"
-                            placeholder="Dia (1-31)"
+                            inputMode="numeric"
+                            min={1}
+                            max={31}
+                            placeholder="Ex: 10"
                             className="bg-[#1b0b33]/90 border-[#d4af37]/30 focus:border-[#d4af37] h-9 text-sm text-center font-bold text-[#f3dc88] rounded-lg"
-                            {...field}
+                            name={field.name}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                            value={field.value ?? ""}
+                            onChange={(e) => {
+                              const digits = e.target.value.replace(/\D/g, "").slice(0, 2);
+                              field.onChange(digits);
+                            }}
                           />
                         </FormControl>
                       </FormItem>
@@ -393,6 +413,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                   />
                 ) : (
                   <FormField
+                    key="field-due-date"
                     control={form.control}
                     name="dueDate"
                     render={({ field }) => (
@@ -402,10 +423,11 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                         </FormLabel>
                         <FormControl>
                           <Input
+                            key="input-due-date"
                             type="date"
                             className="bg-[#1b0b33]/90 border-[#d4af37]/25 focus:border-[#d4af37] text-white h-9 text-xs rounded-lg"
                             {...field}
-                            value={field.value || ""}
+                            value={field.value ?? ""}
                           />
                         </FormControl>
                       </FormItem>
