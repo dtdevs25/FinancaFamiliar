@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
-import { Sparkles, MessageCircle, Send, Loader2, X } from "lucide-react";
+import { Sparkles, Send, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -14,7 +13,7 @@ interface AIAssistantProps {
 export default function AIAssistant({ userId }: AIAssistantProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [userInput, setUserInput] = useState("");
-  const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "model", content: string }>>([]);
+  const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "model"; content: string }>>([]);
   const [isSending, setIsSending] = useState(false);
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -32,23 +31,26 @@ export default function AIAssistant({ userId }: AIAssistantProps) {
 
     const message = userInput.trim();
     setUserInput("");
-    setChatMessages(prev => [...prev, { role: "user", content: message }]);
+    setChatMessages((prev) => [...prev, { role: "user", content: message }]);
     setIsSending(true);
 
     try {
       const res = await apiRequest("POST", "/api/ai-chat", {
         message,
-        history: chatMessages
+        history: chatMessages,
       });
       const data = await res.json();
-      setChatMessages(prev => [...prev, { role: "model", content: data.response }]);
+      setChatMessages((prev) => [...prev, { role: "model", content: data.response }]);
     } catch (error) {
       toast({
         title: "Erro no chat",
         description: "Não foi possível enviar sua mensagem. Tente novamente.",
-        variant: "destructive"
+        variant: "destructive",
       });
-      setChatMessages(prev => [...prev, { role: "model", content: "Desculpe, tive um problema técnico ao processar sua pergunta." }]);
+      setChatMessages((prev) => [
+        ...prev,
+        { role: "model", content: "Ops, deu um cochilo aqui! Tenta mandar de novo 🍼" },
+      ]);
     } finally {
       setIsSending(false);
     }
@@ -56,68 +58,59 @@ export default function AIAssistant({ userId }: AIAssistantProps) {
 
   return (
     <>
-      <div className={cn(
-        "fixed bottom-24 right-6 w-[350px] sm:w-[380px] h-[620px] sm:h-[750px] max-h-[85vh] bg-white dark:bg-gray-950 rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 z-50 transform origin-bottom-right border border-violet-100 dark:border-violet-900 border-2",
-        isModalOpen ? "scale-100 opacity-100 translate-y-0" : "scale-90 opacity-0 translate-y-10 pointer-events-none"
-      )}>
-        {/* Header Style - Stylish Modern Purple */}
-        <div className="bg-violet-700 dark:bg-violet-900 p-4 flex items-center justify-between shrink-0 text-white shadow-lg bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-violet-600 to-indigo-700">
-          <div className="flex items-center gap-3">
+      <div
+        className={cn(
+          "fixed bottom-20 right-5 w-[min(350px,calc(100vw-2.5rem))] h-[min(480px,calc(100vh-7rem))] bg-[#16092b]/95 backdrop-blur-2xl rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 z-50 transform origin-bottom-right border border-[#d4af37]/40",
+          isModalOpen ? "scale-100 opacity-100 translate-y-0" : "scale-95 opacity-0 translate-y-6 pointer-events-none"
+        )}
+      >
+        {/* Header Roxo + Dourado */}
+        <div className="bg-gradient-to-r from-[#2c1254] via-[#1f0c3d] to-[#16082c] border-b border-[#d4af37]/35 px-4 py-3 flex items-center justify-between shrink-0 text-white">
+          <div className="flex items-center gap-2.5">
             <div className="relative">
-              <div className="w-10 h-10 rounded-full bg-yellow-400 flex items-center justify-center border-2 border-white/20 shadow-inner">
-                <Sparkles className="w-5 h-5 text-violet-800" />
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#d4af37]/25 to-[#b8860b]/15 border border-[#d4af37]/45 flex items-center justify-center text-[#f3dc88]">
+                <Sparkles className="w-4 h-4" />
               </div>
-              <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 border-2 border-violet-700 rounded-full animate-pulse shadow-sm"></span>
+              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 border-2 border-[#1f0c3d] rounded-full" />
             </div>
             <div className="flex flex-col">
-              <span className="font-bold text-base leading-none mb-1 tracking-wide">Pedrinho 👶</span>
-              <span className="text-[11px] text-violet-100 font-medium opacity-90">Consultor Financeiro • Online</span>
+              <span className="font-bold text-sm leading-tight tracking-wide">Pedrinho 👶</span>
+              <span className="text-[10px] text-purple-200/70 font-medium">Consultor Financeiro • Online</span>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-white hover:bg-white/20 rounded-full h-8 w-8 transition-colors"
+          <button
+            type="button"
             onClick={() => setIsModalOpen(false)}
+            aria-label="Fechar chat"
+            className="text-purple-200/75 hover:text-white hover:bg-white/10 rounded-full p-1.5 transition-colors"
           >
-            <X className="w-5 h-5" />
-          </Button>
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         {/* Chat Area */}
-        <div className="flex-1 flex flex-col overflow-hidden relative bg-zinc-50 dark:bg-zinc-950/50">
-          {/* Modern Dot Pattern Background */}
-          <div className="absolute inset-0 opacity-[0.4] pointer-events-none"
-            style={{
-              backgroundImage: "radial-gradient(#8b5cf6 0.5px, transparent 0.5px)",
-              backgroundSize: "16px 16px"
-            }}
-          />
-
-          <ScrollArea className="flex-1 p-4 z-10">
-            <div className="space-y-4 pb-2">
-              {/* Welcome Message */}
+        <div className="flex-1 flex flex-col overflow-hidden relative bg-[#0e051d]/90">
+          <ScrollArea className="flex-1 px-3.5 py-3">
+            <div className="space-y-3 pb-2">
               <div className="flex justify-start">
-                <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl rounded-tl-none shadow-sm border border-violet-100 dark:border-violet-900/50 text-sm text-gray-700 dark:text-gray-200 max-w-[85%] relative group leading-relaxed">
-                  Oi! 👶🍼 Aqui é o Pedrinho, o consultor financeiro de 3 meses da família! Dei uma pausa na mamadeira para analisar os gastos de vocês. Como posso ajudar hoje?
-                  <span className="text-[10px] text-gray-400 block mt-2 text-right font-medium">Agora</span>
+                <div className="bg-[#1b0b33]/90 px-3.5 py-2.5 rounded-2xl rounded-tl-sm border border-[#d4af37]/25 text-xs text-purple-100 max-w-[85%] leading-relaxed">
+                  Oi! 👶🍼 Pedrinho na área! Pergunta o que quiser sobre as nossas finanças — prometo responder curtinho!
                 </div>
               </div>
 
               {chatMessages.map((msg, i) => (
                 <div
                   key={i}
-                  className={cn(
-                    "flex w-full",
-                    msg.role === "user" ? "justify-end" : "justify-start"
-                  )}
+                  className={cn("flex w-full", msg.role === "user" ? "justify-end" : "justify-start")}
                 >
-                  <div className={cn(
-                    "p-4 rounded-2xl text-sm max-w-[85%] relative shadow-sm leading-relaxed",
-                    msg.role === "user"
-                      ? "bg-yellow-400 text-violet-950 font-medium rounded-tr-none shadow-yellow-100 dark:shadow-none"
-                      : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-violet-100 dark:border-violet-900/50 rounded-tl-none"
-                  )}>
+                  <div
+                    className={cn(
+                      "px-3.5 py-2.5 rounded-2xl text-xs max-w-[85%] leading-relaxed whitespace-pre-line",
+                      msg.role === "user"
+                        ? "bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] font-semibold rounded-tr-sm"
+                        : "bg-[#1b0b33]/90 text-purple-100 border border-[#d4af37]/25 rounded-tl-sm"
+                    )}
+                  >
                     {msg.content}
                   </div>
                 </div>
@@ -125,12 +118,10 @@ export default function AIAssistant({ userId }: AIAssistantProps) {
 
               {isSending && (
                 <div className="flex justify-start">
-                  <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl rounded-tl-none shadow-sm border border-violet-100 dark:border-violet-900/50 text-sm text-gray-400 max-w-[85%] flex items-center gap-2">
-                    <div className="flex space-x-1">
-                      <div className="w-2 h-2 bg-violet-400 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
-                      <div className="w-2 h-2 bg-violet-400 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
-                      <div className="w-2 h-2 bg-violet-400 rounded-full animate-bounce"></div>
-                    </div>
+                  <div className="bg-[#1b0b33]/90 px-3.5 py-2.5 rounded-2xl rounded-tl-sm border border-[#d4af37]/25 flex items-center gap-1">
+                    <div className="w-1.5 h-1.5 bg-[#f3dc88] rounded-full animate-bounce [animation-delay:-0.3s]" />
+                    <div className="w-1.5 h-1.5 bg-[#f3dc88] rounded-full animate-bounce [animation-delay:-0.15s]" />
+                    <div className="w-1.5 h-1.5 bg-[#f3dc88] rounded-full animate-bounce" />
                   </div>
                 </div>
               )}
@@ -140,44 +131,40 @@ export default function AIAssistant({ userId }: AIAssistantProps) {
         </div>
 
         {/* Footer Input */}
-        <div className="p-4 bg-white dark:bg-gray-950 shrink-0 flex items-center gap-2 z-20 border-t border-violet-50 dark:border-gray-800">
+        <div className="px-3 py-2.5 bg-[#16092b] shrink-0 flex items-center gap-2 border-t border-[#d4af37]/25">
           <Input
-            placeholder="Digite aqui..."
+            placeholder="Pergunte ao Pedrinho..."
             value={userInput}
             onChange={(e) => setUserInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-            className="flex-1 bg-zinc-50 dark:bg-gray-900 border-zinc-200 dark:border-gray-800 rounded-xl px-4 h-11 focus-visible:ring-2 focus-visible:ring-violet-500/20 focus-visible:border-violet-500 transition-all font-medium placeholder:text-gray-400"
+            onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
+            className="flex-1 bg-[#0e051d] border-[#d4af37]/25 focus-visible:border-[#d4af37] text-white rounded-xl px-3 h-9 text-xs placeholder:text-purple-300/45"
           />
-          <Button
+          <button
+            type="button"
             onClick={handleSendMessage}
             disabled={isSending || !userInput.trim()}
-            className="bg-violet-600 hover:bg-violet-700 text-white rounded-xl w-11 h-11 p-0 shadow-lg shadow-violet-200 dark:shadow-none transition-all active:scale-95"
+            aria-label="Enviar mensagem"
+            className="bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] hover:brightness-110 disabled:opacity-40 rounded-xl w-9 h-9 flex items-center justify-center shrink-0 transition-all"
           >
-            {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5 ml-0.5" />}
-          </Button>
+            {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+          </button>
         </div>
       </div>
 
-      <Button
-        onClick={() => setIsModalOpen(!isModalOpen)}
-        className={cn(
-          "fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-2xl z-50 bg-violet-600 hover:bg-violet-700 text-white p-0 flex items-center justify-center transition-all hover:scale-105 border-4 border-white dark:border-gray-900",
-          isModalOpen ? "opacity-0 pointer-events-none rotate-90 scale-50" : "opacity-100 rotate-0"
-        )}
+      {/* Botão flutuante discreto e elegante */}
+      <button
+        type="button"
+        onClick={() => setIsModalOpen((prev) => !prev)}
+        aria-label={isModalOpen ? "Fechar Pedrinho" : "Abrir Pedrinho"}
+        title={isModalOpen ? "Fechar Pedrinho" : "Falar com o Pedrinho"}
+        className="group/ai fixed bottom-5 right-5 h-12 px-3 rounded-full shadow-[0_6px_22px_rgba(212,175,55,0.3)] z-50 bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] border border-[#f3dc88]/50 font-bold text-xs flex items-center justify-center transition-all duration-300 hover:brightness-110"
         data-testid="button-ai-floating"
       >
-        <Sparkles className="w-7 h-7" />
-        <span className="sr-only">Abrir Chat</span>
-      </Button>
-
-      {isModalOpen && (
-        <Button
-          onClick={() => setIsModalOpen(false)}
-          className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-2xl z-40 bg-gray-500/50 hover:bg-gray-600/50 backdrop-blur-sm text-white p-0 flex items-center justify-center transition-all animate-in fade-in zoom-in"
-        >
-          <X className="w-6 h-6" />
-        </Button>
-      )}
+        {isModalOpen ? <X className="w-5 h-5 shrink-0" /> : <Sparkles className="w-5 h-5 shrink-0" />}
+        <span className="max-w-0 opacity-0 overflow-hidden whitespace-nowrap transition-all duration-300 group-hover/ai:max-w-[120px] group-hover/ai:opacity-100 group-hover/ai:ml-1.5">
+          {isModalOpen ? "Fechar" : "Pedrinho"}
+        </span>
+      </button>
     </>
   );
 }

@@ -106,7 +106,7 @@ export default function AddIncomeModal({ isOpen, onClose, userId }: AddIncomeMod
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[440px] max-h-[88vh] flex flex-col p-0 overflow-hidden border border-[#d4af37]/40 shadow-2xl rounded-2xl bg-[#16092b]/95 backdrop-blur-2xl text-purple-50">
+      <DialogContent className="sm:max-w-[430px] max-h-[82vh] flex flex-col p-0 overflow-hidden border border-[#d4af37]/40 shadow-2xl rounded-2xl bg-[#16092b]/95 backdrop-blur-2xl text-purple-50">
 
         {/* Cabeçalho em destaque Roxo + Dourado */}
         <div className="bg-gradient-to-r from-[#2c1254] via-[#1f0c3d] to-[#16082c] border-b border-[#d4af37]/35 px-5 pt-4 pb-3 shrink-0">

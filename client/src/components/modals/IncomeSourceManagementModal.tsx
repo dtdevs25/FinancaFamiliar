@@ -166,7 +166,7 @@ export default function IncomeSourceManagementModal({ isOpen, onClose, userId, o
 
     return (
         <Dialog open={isOpen} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-lg p-0 overflow-hidden max-h-[90vh] flex flex-col border border-[#d4af37]/40 shadow-2xl rounded-2xl bg-[#16092b]/95 backdrop-blur-2xl text-purple-50">
+            <DialogContent className="sm:max-w-[460px] p-0 overflow-hidden max-h-[82vh] flex flex-col border border-[#d4af37]/40 shadow-2xl rounded-2xl bg-[#16092b]/95 backdrop-blur-2xl text-purple-50">
                 <div className="bg-gradient-to-r from-[#2c1254] via-[#1f0c3d] to-[#16082c] border-b border-[#d4af37]/35 px-5 pt-5 pb-4 shrink-0">
                     <DialogHeader className="pr-7 text-left">
                         <DialogTitle className="flex items-center gap-3 text-lg font-bold text-white">
