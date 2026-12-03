@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import type { Category, Bill } from "@shared/schema";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { CalendarIcon, Plus, Info } from "lucide-react";
 import { z } from "zod";
@@ -366,13 +366,14 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                     name="installmentsCount"
                     render={({ field }) => (
                       <FormItem className="space-y-1">
-                        <FormLabel className="text-[10px] uppercase font-bold text-emerald-600">Qtd. Parcelas</FormLabel>
+                        <FormLabel className="text-[10px] uppercase font-bold text-[#e5c158]">Qtd. Parcelas</FormLabel>
                         <FormControl>
                           <Input
                             type="number"
                             min="2"
+                            max="120"
                             placeholder="Ex: 10"
-                            className="bg-white border-emerald-100 focus:border-emerald-500 h-9 text-sm text-center font-semibold text-emerald-700"
+                            className="h-9 text-sm text-center font-bold"
                             {...field}
                           />
                         </FormControl>
@@ -401,6 +402,25 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                   />
                 )}
               </div>
+
+              {/* Prévia clara do parcelamento */}
+              {mode === 'installment' && (() => {
+                const count = Math.min(Math.max(parseInt(form.watch("installmentsCount") || "0", 10) || 0, 0), 120);
+                const installmentVal = parseFloat(form.watch("amount") || "0") || 0;
+                if (count < 2) return null;
+                return (
+                  <div className="rounded-xl border border-[#d4af37]/35 bg-[#1b0b33]/75 px-3.5 py-2.5 text-xs space-y-1">
+                    <div className="flex items-center justify-between font-bold text-[#f3d87d]">
+                      <span>Serão criadas {count} parcelas</span>
+                      <span>Parcela 1 de {count} → {count} de {count}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-purple-200/80">
+                      <span>Cada parcela: <strong className="text-white">{formatCurrency(installmentVal)}</strong></span>
+                      <span>Total: <strong className="text-white">{formatCurrency(installmentVal * count)}</strong></span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               <FormField
                 control={form.control}

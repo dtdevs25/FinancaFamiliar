@@ -7,10 +7,16 @@ interface FinancialSummaryCardsProps {
     monthlyExpenses: number;
     monthlyBalance: number;
     upcomingBills: number;
+    paidExpenses?: number;
+    remainingExpenses?: number;
   };
 }
 
 export default function FinancialSummaryCards({ data }: FinancialSummaryCardsProps) {
+  const paidExpenses = data.paidExpenses ?? 0;
+  const remainingExpenses = data.remainingExpenses ?? Math.max(0, data.monthlyExpenses - paidExpenses);
+  const totalForProgress = paidExpenses + remainingExpenses;
+  const paidPercent = totalForProgress > 0 ? Math.round((paidExpenses / totalForProgress) * 100) : 0;
   const expenseRatio =
     data.monthlyIncome > 0
       ? Math.round((data.monthlyExpenses / data.monthlyIncome) * 100)
@@ -42,15 +48,16 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
       title: "Despesas",
       value: formatCurrency(data.monthlyExpenses),
       icon: CreditCard,
-      badge: data.monthlyIncome > 0 ? `${expenseRatio}% da renda` : "Saídas no período",
+      badge: remainingExpenses === 0 && totalForProgress > 0
+        ? "Tudo pago ✓"
+        : `Falta: ${formatCurrency(remainingExpenses)}`,
       badgeClass:
-        expenseRatio > 90
-          ? "bg-rose-500/20 text-rose-700 dark:text-rose-300"
-          : expenseRatio > 70
-          ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
-          : "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+        remainingExpenses === 0 && totalForProgress > 0
+          ? "bg-emerald-500/20 text-emerald-300"
+          : "bg-[#d4af37]/20 text-[#f3d87d]",
       badgeIcon: ArrowDownRight,
-      sublabel: expenseRatio > 90 ? "Atenção ao limite" : "Comprometimento",
+      sublabel: `Pago: ${formatCurrency(paidExpenses)} (${paidPercent}%)`,
+      progressPercent: totalForProgress > 0 ? paidPercent : undefined,
       gradient: "from-rose-500/12 via-rose-500/5 to-transparent",
       borderAccent: "border-[#d4af37]/35 hover:border-[#d4af37]/65",
       iconBg: "bg-gradient-to-br from-rose-500 to-pink-600",
@@ -141,15 +148,23 @@ export default function FinancialSummaryCards({ data }: FinancialSummaryCardsPro
 
               <div className="mt-4 flex items-center justify-between gap-2 flex-wrap">
                 <span
-                  className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full ${card.badgeClass}`}
+                  className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full tabular-nums ${card.badgeClass}`}
                 >
                   {BadgeIcon && <BadgeIcon size={12} />}
                   {card.badge}
                 </span>
-                <span className="text-[11px] text-muted-foreground font-medium">
+                <span className="text-[11px] text-muted-foreground font-medium tabular-nums">
                   {card.sublabel}
                 </span>
               </div>
+              {"progressPercent" in card && typeof card.progressPercent === "number" && (
+                <div className="mt-3 h-1.5 w-full rounded-full bg-[#0e051d]/90 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-emerald-400 transition-all duration-500"
+                    style={{ width: `${card.progressPercent}%` }}
+                  />
+                </div>
+              )}
             </div>
           </div>
         );

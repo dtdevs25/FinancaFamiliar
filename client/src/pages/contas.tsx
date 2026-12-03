@@ -10,7 +10,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, getInstallmentProgress } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -168,12 +168,19 @@ export default function ContasPage() {
 
   const allBillsWithType = filteredBills.map((bill: any) => ({
     ...bill,
-    billType: bill.isRecurring && !bill.installments
-      ? 'fixa'
-      : bill.installments
-        ? 'parcelada'
+    billType: (bill.isInstallment || (bill.totalInstallments && bill.totalInstallments > 1))
+      ? 'parcelada'
+      : bill.isRecurring
+        ? 'fixa'
         : 'avulsa'
   }));
+
+  const monthTotalAmount = allBillsWithType.reduce((sum: number, b: any) => sum + Number(b.amount || 0), 0);
+  const monthPaidBills = allBillsWithType.filter((b: any) => b.isPaid);
+  const monthPaidAmount = monthPaidBills.reduce((sum: number, b: any) => sum + Number(b.amount || 0), 0);
+  const monthRemainingAmount = Math.max(0, monthTotalAmount - monthPaidAmount);
+  const monthRemainingCount = allBillsWithType.length - monthPaidBills.length;
+  const monthPaidPercent = monthTotalAmount > 0 ? Math.round((monthPaidAmount / monthTotalAmount) * 100) : 0;
 
   const getBillTypeInfo = (type: string) => {
     switch (type) {
@@ -406,29 +413,58 @@ export default function ContasPage() {
             </div>
 
             <div className="text-right">
-              <div className={`text-xl font-extrabold mb-1 ${bill.isPaid
-                ? 'text-green-700 dark:text-green-300'
-                : 'bg-gradient-to-r from-gray-800 to-gray-600 dark:from-white dark:to-gray-300 bg-clip-text text-transparent'
+              <div className={`text-xl font-extrabold mb-1 tabular-nums ${bill.isPaid
+                ? 'text-emerald-400'
+                : 'text-white'
                 }`}>
                 {formatCurrency(bill.amount)}
               </div>
-              {bill.installments && (
-                <div className="text-xs text-gray-600 dark:text-gray-400 font-medium flex items-center gap-1 justify-end">
-                  <div className="w-1.5 h-1.5 bg-purple-400 rounded-full animate-pulse"></div>
-                  {bill.currentInstallment}/{bill.totalInstallments} parcelas
-                </div>
-              )}
+              {(() => {
+                const inst = getInstallmentProgress(bill, Array.isArray(bills) ? bills : []);
+                if (!inst) return null;
+                return (
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/40 text-[#f3d87d] text-[11px] font-bold">
+                    <span>Parcela {inst.current} de {inst.total}</span>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </CardHeader>
 
         <CardContent className="relative z-10">
+          {(() => {
+            const inst = getInstallmentProgress(bill, Array.isArray(bills) ? bills : []);
+            if (!inst) return null;
+            return (
+              <div className="mb-4 rounded-xl bg-[#120724]/80 border border-[#d4af37]/25 px-3.5 py-2.5 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-semibold">
+                  <span className="text-purple-200/90">
+                    {inst.paidCount} de {inst.total} pagas
+                  </span>
+                  {inst.remainingCount === 0 ? (
+                    <span className="text-emerald-400 font-bold">Parcelamento quitado ✓</span>
+                  ) : (
+                    <span className="text-[#f3d87d] font-bold tabular-nums">
+                      Falta pagar: {inst.remainingCount}x ({formatCurrency(inst.remainingAmount)})
+                    </span>
+                  )}
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-purple-950/90 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-emerald-400 transition-all duration-500"
+                    style={{ width: `${inst.percentPaid}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })()}
           <div className="flex items-center justify-between mb-4">
             <div className="flex flex-wrap items-center gap-2">
               <Badge className={`${typeInfo.color} font-semibold px-3 py-1 shadow-sm`}>
                 {typeInfo.label}
-                {bill.billType === 'parcelada' && bill.installments && (
-                  <span className="ml-1 opacity-80">({bill.currentInstallment}/{bill.totalInstallments})</span>
+                {bill.billType === 'parcelada' && bill.totalInstallments && (
+                  <span className="ml-1 opacity-90">({bill.currentInstallment || 1} de {bill.totalInstallments})</span>
                 )}
               </Badge>
 
@@ -571,6 +607,35 @@ export default function ContasPage() {
       </div>
 
       <div className="flex flex-col gap-6 mb-8">
+        {/* Resumo em Tempo Real: Total, Já Pago e Falta Pagar */}
+        <div className="glass rounded-3xl p-5 border border-[#d4af37]/35">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-3">
+            <div className="rounded-2xl bg-[#120724]/60 border border-purple-300/15 px-4 py-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-purple-200/70">Total do Mês</p>
+              <p className="text-xl font-extrabold text-white tabular-nums mt-0.5">{formatCurrency(monthTotalAmount)}</p>
+              <p className="text-[11px] text-purple-200/60 mt-0.5">{allBillsWithType.length} {allBillsWithType.length === 1 ? 'conta' : 'contas'}</p>
+            </div>
+            <div className="rounded-2xl bg-emerald-500/10 border border-emerald-400/25 px-4 py-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Já Pago</p>
+              <p className="text-xl font-extrabold text-emerald-400 tabular-nums mt-0.5">{formatCurrency(monthPaidAmount)}</p>
+              <p className="text-[11px] text-emerald-300/75 mt-0.5">{monthPaidBills.length} {monthPaidBills.length === 1 ? 'paga' : 'pagas'} ({monthPaidPercent}%)</p>
+            </div>
+            <div className="rounded-2xl bg-[#d4af37]/10 border border-[#d4af37]/40 px-4 py-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#f3d87d]">Falta Pagar</p>
+              <p className="text-xl font-extrabold text-[#f3d87d] tabular-nums mt-0.5">{formatCurrency(monthRemainingAmount)}</p>
+              <p className="text-[11px] text-[#f3d87d]/80 mt-0.5">
+                {monthRemainingCount === 0 ? 'Tudo quitado neste mês ✓' : `${monthRemainingCount} ${monthRemainingCount === 1 ? 'conta pendente' : 'contas pendentes'}`}
+              </p>
+            </div>
+          </div>
+          <div className="h-2 w-full rounded-full bg-[#0e051d] overflow-hidden border border-purple-300/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-emerald-400 transition-all duration-500"
+              style={{ width: `${monthPaidPercent}%` }}
+            />
+          </div>
+        </div>
+
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
             <div className="glass p-1 rounded-full flex items-center shadow-lg border-white/40 min-w-[240px] justify-between w-full sm:w-auto">

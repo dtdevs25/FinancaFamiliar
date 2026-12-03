@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Calendar, Check, CheckCircle2, CreditCard, Edit, Plus, Trash2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getInstallmentProgress } from "@/lib/utils";
 
 interface BillsTableProps {
   bills: Bill[];
@@ -293,17 +293,48 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
     { value: "bank_slip", label: "Boleto" },
   ];
 
+  const monthBills = bills.filter((bill) => {
+    const isRecurring = bill.isRecurring !== false;
+    if (isRecurring && bill.dueDay !== null) {
+      const billDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), bill.dueDay);
+      if (bill.recurringStartDate && new Date(bill.recurringStartDate) > billDate) return false;
+      if (bill.recurringEndDate && new Date(bill.recurringEndDate) < billDate) return false;
+      return true;
+    }
+    if (bill.dueDate) {
+      const d = new Date(bill.dueDate);
+      return d.getUTCMonth() === selectedDate.getMonth() && d.getUTCFullYear() === selectedDate.getFullYear();
+    }
+    return false;
+  });
+
+  const pendingBillsTotal = monthBills
+    .filter((b) => !b.isPaid)
+    .reduce((sum, b) => sum + Number(b.amount || 0), 0);
+  const paidBillsTotal = monthBills
+    .filter((b) => b.isPaid)
+    .reduce((sum, b) => sum + Number(b.amount || 0), 0);
+
   return (
     <>
-      <div className="glass animate-in overflow-hidden border-none shadow-md rounded-3xl" style={{ animationDelay: '600ms' }}>
-        <div className="px-6 py-5 border-b border-border/50 bg-sky-500/10 transition-colors">
+      <div className="glass animate-in overflow-hidden shadow-md rounded-3xl" style={{ animationDelay: '600ms' }}>
+        <div className="px-6 py-5 border-b border-[#d4af37]/25 bg-purple-500/10 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-sky-500 rounded-2xl text-white shadow-lg shadow-sky-500/20">
+              <div className="p-2.5 bg-gradient-to-br from-[#b8860b] via-[#d4af37] to-[#9a6f07] rounded-2xl text-[#0b0518] shadow-lg shadow-[#d4af37]/20">
                 <CreditCard className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-black text-sky-700 dark:text-sky-400 uppercase tracking-wider">Contas a Vencer</h3>
+                <h3 className="text-base font-bold text-white uppercase tracking-wider">Contas a Vencer</h3>
+                <div className="flex flex-wrap items-center gap-2 mt-1">
+                  <span className="text-[11px] font-semibold text-emerald-400 tabular-nums">
+                    Pago: {formatCurrency(paidBillsTotal)}
+                  </span>
+                  <span className="text-purple-300/40">•</span>
+                  <span className="text-[11px] font-bold text-[#f3d87d] tabular-nums">
+                    {pendingBillsTotal === 0 ? "Tudo pago ✓" : `Falta pagar: ${formatCurrency(pendingBillsTotal)}`}
+                  </span>
+                </div>
               </div>
             </div>
             <Button 
@@ -365,10 +396,36 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                     >
                       <td className="py-5 px-6">
                         <div className="flex items-center gap-4">
-
-                          <div className="max-w-[150px] sm:max-w-xs">
-                            <p className="font-bold text-sm text-foreground mb-0.5 truncate">{bill.name}</p>
-                            <p className="text-[11px] text-muted-foreground line-clamp-1">{bill.description || 'Sem descrição'}</p>
+                          <div className="max-w-[180px] sm:max-w-xs">
+                            <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                              <p className="font-bold text-sm text-foreground truncate">{bill.name}</p>
+                              {(() => {
+                                const inst = getInstallmentProgress(bill, bills);
+                                if (!inst) return null;
+                                return (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#d4af37]/20 border border-[#d4af37]/40 text-[#f3d87d] whitespace-nowrap">
+                                    Parcela {inst.current} de {inst.total}
+                                  </span>
+                                );
+                              })()}
+                            </div>
+                            {(() => {
+                              const inst = getInstallmentProgress(bill, bills);
+                              if (inst) {
+                                return (
+                                  <p className="text-[11px] text-purple-200/75 tabular-nums">
+                                    {inst.remainingCount === 0
+                                      ? `${inst.total}/${inst.total} pagas • Quitado ✓`
+                                      : `${inst.paidCount}/${inst.total} pagas • Falta ${inst.remainingCount}x (${formatCurrency(inst.remainingAmount)})`}
+                                  </p>
+                                );
+                              }
+                              return (
+                                <p className="text-[11px] text-muted-foreground line-clamp-1">
+                                  {bill.description || 'Sem descrição'}
+                                </p>
+                              );
+                            })()}
                           </div>
                         </div>
                       </td>

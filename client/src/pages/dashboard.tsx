@@ -422,7 +422,38 @@ export default function Dashboard() {
 
 
         {/* Financial Summary Cards */}
-        <FinancialSummaryCards data={dashboardData} />
+        {(() => {
+          const monthBills = (dashboardData.bills || []).filter((bill) => {
+            const isRecurring = bill.isRecurring !== false;
+            if (isRecurring && bill.dueDay !== null) {
+              const billDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), bill.dueDay);
+              if (bill.recurringStartDate && new Date(bill.recurringStartDate) > billDate) return false;
+              if (bill.recurringEndDate && new Date(bill.recurringEndDate) < billDate) return false;
+              return true;
+            }
+            if (bill.dueDate) {
+              const d = new Date(bill.dueDate);
+              return d.getUTCMonth() === selectedDate.getMonth() && d.getUTCFullYear() === selectedDate.getFullYear();
+            }
+            return false;
+          });
+          const paidExpenses = monthBills
+            .filter((b) => b.isPaid)
+            .reduce((sum, b) => sum + Number(b.amount || 0), 0);
+          const remainingExpenses = monthBills
+            .filter((b) => !b.isPaid)
+            .reduce((sum, b) => sum + Number(b.amount || 0), 0);
+
+          return (
+            <FinancialSummaryCards
+              data={{
+                ...dashboardData,
+                paidExpenses,
+                remainingExpenses,
+              }}
+            />
+          );
+        })()}
 
         {/* Charts Section */}
         <ChartsSection data={dashboardData} />
