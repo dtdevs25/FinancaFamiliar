@@ -1403,7 +1403,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Disparo manual / teste de lembretes WhatsApp via n8n
+  // Status e disparo manual / teste de lembretes WhatsApp via n8n
+  app.get("/api/whatsapp/status", isAuthenticated, async (_req, res) => {
+    try {
+      const { whatsappReminderService } = await import("./services/whatsappReminderService");
+      res.json(whatsappReminderService.getStatus());
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao verificar status do WhatsApp" });
+    }
+  });
+
   app.post("/api/whatsapp/test", isAuthenticated, validateCSRFToken, async (req, res) => {
     try {
       const userId = getAuthenticatedUserId(req);
@@ -1417,6 +1426,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId,
         force: true,
         ignoreBusinessHours: true,
+        sendTestFallback: true,
       });
 
       res.json(result);

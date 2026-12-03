@@ -23,7 +23,9 @@ import {
   Calendar,
   CheckCircle2,
   XCircle,
-  RefreshCw
+  RefreshCw,
+  MessageCircle,
+  Send
 } from "lucide-react";
 import {
   AlertDialog,
@@ -52,6 +54,44 @@ export default function ConfiguracoesPage() {
 
   const { data: googleStatus } = useQuery<{ connected: boolean; email?: string }>({
     queryKey: ["/api/auth/google/status"],
+  });
+
+  const { data: whatsappStatus } = useQuery<{
+    configured: boolean;
+    recipientsCount: number;
+    recipientsNames: string[];
+  }>({
+    queryKey: ["/api/whatsapp/status"],
+  });
+
+  const testWhatsAppMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/whatsapp/test");
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      if (data?.sent) {
+        toast({
+          title: "Mensagem enviada no WhatsApp!",
+          description: data.isTestMessage
+            ? `Teste de conexão enviado para ${data.recipients} destinatário(s).`
+            : `Lembrete de ${data.count} conta(s) enviado para ${data.recipients} destinatário(s).`,
+        });
+      } else {
+        toast({
+          title: "Envio não realizado",
+          description: data?.reason || "Verifique o workflow ativo no n8n e a variável WHATSAPP_RECIPIENTS.",
+          variant: "destructive",
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao testar WhatsApp",
+        description: error?.message || "Não foi possível contatar o webhook do n8n.",
+        variant: "destructive",
+      });
+    },
   });
 
   // Settings state - initialize with loaded data or defaults
@@ -566,6 +606,64 @@ export default function ConfiguracoesPage() {
                       </Button>
                     </div>
                   )}
+                </div>
+
+                {/* WhatsApp (n8n) Integration Card */}
+                <div className="p-4 rounded-2xl border border-[#d4af37]/30 bg-[#120724]/60 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-emerald-500/20 border border-emerald-400/30 rounded-xl text-emerald-400">
+                        <MessageCircle size={20} />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-white">WhatsApp (Lembretes n8n)</h4>
+                        <div className="flex flex-col mt-0.5">
+                          {whatsappStatus?.configured ? (
+                            <>
+                              <div className="flex items-center gap-1.5">
+                                <CheckCircle2 size={12} className="text-emerald-400" />
+                                <span className="text-xs font-medium text-emerald-400">
+                                  Webhook ativo • Envio diário às 09:00 (BRT)
+                                </span>
+                              </div>
+                              <span className="text-[11px] text-purple-200/70 font-medium mt-0.5">
+                                {whatsappStatus.recipientsCount > 0
+                                  ? `Destinatários: ${whatsappStatus.recipientsNames.join(", ")}`
+                                  : "Destinatários definidos no fluxo do n8n"}
+                              </span>
+                            </>
+                          ) : (
+                            <div className="flex items-center gap-1.5">
+                              <XCircle size={12} className="text-slate-400" />
+                              <span className="text-xs font-medium text-slate-400">
+                                WEBHOOK_N8N não configurada no servidor
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <Button
+                      size="sm"
+                      disabled={!whatsappStatus?.configured || testWhatsAppMutation.isPending}
+                      onClick={() => testWhatsAppMutation.mutate()}
+                      className="rounded-xl bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] hover:from-[#c99612] hover:via-[#e5c158] hover:to-[#d4af37] text-[#0b0518] font-bold shadow-md shadow-[#d4af37]/20"
+                      data-testid="button-test-whatsapp"
+                    >
+                      {testWhatsAppMutation.isPending ? (
+                        <>
+                          <RefreshCw size={14} className="mr-2 animate-spin" />
+                          Enviando...
+                        </>
+                      ) : (
+                        <>
+                          <Send size={14} className="mr-2" />
+                          Testar WhatsApp
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="space-y-4">

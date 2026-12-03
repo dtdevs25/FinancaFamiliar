@@ -207,11 +207,21 @@ export const whatsappReminderService = {
     return Boolean(process.env.WEBHOOK_N8N);
   },
 
+  getStatus() {
+    const recipients = parseWhatsAppRecipients();
+    return {
+      configured: Boolean(process.env.WEBHOOK_N8N),
+      recipientsCount: recipients.length,
+      recipientsNames: recipients.map((r) => r.nome),
+    };
+  },
+
   async sendUpcomingBillReminders(options: {
     userId?: string;
     force?: boolean;
     ignoreBusinessHours?: boolean;
-  } = {}): Promise<{ sent: boolean; count: number; recipients: number; reason?: string }> {
+    sendTestFallback?: boolean;
+  } = {}): Promise<{ sent: boolean; count: number; recipients: number; isTestMessage?: boolean; reason?: string }> {
     const webhookUrl = process.env.WEBHOOK_N8N;
     if (!webhookUrl) {
       return { sent: false, count: 0, recipients: 0, reason: "WEBHOOK_N8N não configurada" };
@@ -228,7 +238,9 @@ export const whatsappReminderService = {
     }
 
     const upcomingBills = await collectUpcomingBills(userId);
-    if (upcomingBills.length === 0) {
+    const isTestFallback = upcomingBills.length === 0 && Boolean(options.sendTestFallback);
+
+    if (upcomingBills.length === 0 && !isTestFallback) {
       return { sent: false, count: 0, recipients: 0, reason: "Nenhuma conta vencendo nos próximos 2 dias" };
     }
 
@@ -245,7 +257,9 @@ export const whatsappReminderService = {
     let sentCount = 0;
 
     for (const target of targets) {
-      const mensagemSugerida = buildBillMessage(target.nome, upcomingBills);
+      const mensagemSugerida = isTestFallback
+        ? `Olá, *${target.nome}*! ✅\n\nTeste de conexão do *Santos Finance* realizado com sucesso!\nNo momento você não tem contas pendentes vencendo nos próximos 2 dias.\n\nOs lembretes automáticos serão enviados diariamente às *09:00* quando houver vencimentos próximos. 💰`
+        : buildBillMessage(target.nome, upcomingBills);
 
       const payload = {
         NumeroDestino: target.numero,
@@ -254,6 +268,7 @@ export const whatsappReminderService = {
         totalPendente: totalPending,
         quantidadeContas: upcomingBills.length,
         contas: upcomingBills,
+        isTest: isTestFallback,
         enviadoEm: new Date().toISOString(),
       };
 
@@ -275,7 +290,7 @@ export const whatsappReminderService = {
       }
     }
 
-    if (sentCount > 0) {
+    if (sentCount > 0 && !isTestFallback) {
       await storage.createActivityLog(userId, {
         action: "whatsapp_reminder",
         entityType: "notification",
@@ -289,6 +304,7 @@ export const whatsappReminderService = {
       sent: sentCount > 0,
       count: upcomingBills.length,
       recipients: sentCount,
+      isTestMessage: isTestFallback,
     };
   },
 };
