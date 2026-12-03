@@ -324,6 +324,16 @@ export class DatabaseStorage implements IStorage {
         ADD COLUMN IF NOT EXISTS sync_metadata JSONB DEFAULT '{}';
       `);
 
+      // Ensure credit card columns exist in bills (Manual Migration for Credit Card Statements)
+      await db.execute(sql`
+        ALTER TABLE bills
+        ADD COLUMN IF NOT EXISTS is_credit_card BOOLEAN DEFAULT false;
+      `);
+      await db.execute(sql`
+        ALTER TABLE bills
+        ADD COLUMN IF NOT EXISTS parent_bill_id INTEGER REFERENCES bills(id) ON DELETE CASCADE;
+      `);
+
       // Ensure sync_metadata column exists in incomes (Manual Migration for Multi-user Sync)
       await db.execute(sql`
         ALTER TABLE incomes 
@@ -426,6 +436,10 @@ export class DatabaseStorage implements IStorage {
         totalInstallments: bill.totalInstallments ?? null,
         currentInstallment: bill.currentInstallment ?? null,
         originalAmount: bill.originalAmount ?? null,
+        recurringStartDate: bill.recurringStartDate ?? null,
+        recurringEndDate: bill.recurringEndDate ?? null,
+        isCreditCard: bill.isCreditCard ?? false,
+        parentBillId: bill.parentBillId ?? null,
       })
       .returning();
     return newBill;

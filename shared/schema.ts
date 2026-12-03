@@ -95,6 +95,9 @@ export const bills = pgTable("bills", {
   // Campos de controle de recorrência
   recurringStartDate: date("recurring_start_date"),
   recurringEndDate: date("recurring_end_date"),
+  // Campos de Cartão de Crédito (fatura agrupadora + lançamentos filhos)
+  isCreditCard: boolean("is_credit_card").default(false),
+  parentBillId: integer("parent_bill_id"),
   googleEventId: text("google_event_id"), // Deprecated in favor of sync_metadata, kept for migration
   syncMetadata: jsonb("sync_metadata").$type<Record<string, string>>().default({}), // Stores { userId: googleEventId }
   createdAt: timestamp("created_at").defaultNow(),
@@ -267,6 +270,8 @@ export const insertBillSchema = createInsertSchema(bills).pick({
   originalAmount: true,
   recurringStartDate: true,
   recurringEndDate: true,
+  isCreditCard: true,
+  parentBillId: true,
 });
 
 export const updateBillSchema = createInsertSchema(bills).pick({
@@ -286,6 +291,8 @@ export const updateBillSchema = createInsertSchema(bills).pick({
   paymentSource: true,
   recurringStartDate: true,
   recurringEndDate: true,
+  isCreditCard: true,
+  parentBillId: true,
 }).partial().extend({
   paymentDate: z.string().nullable().optional(),
   paymentMethod: z.string().nullable().optional(),

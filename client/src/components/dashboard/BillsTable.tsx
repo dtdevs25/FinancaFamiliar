@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Calendar, Check, CheckCircle2, CreditCard, Edit, Plus, Trash2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CategoryIcon } from "@/components/ui/category-icon";
+import CreditCardStatementModal from "@/components/modals/CreditCardStatementModal";
 import { formatCurrency, getInstallmentProgress } from "@/lib/utils";
 
 interface BillsTableProps {
@@ -24,6 +25,7 @@ interface BillsTableProps {
 
 export default function BillsTable({ bills, categories, onAddBill, selectedDate }: BillsTableProps) {
   const [selectedBill, setSelectedBill] = useState<Bill | null>(null);
+  const [selectedCardBill, setSelectedCardBill] = useState<Bill | null>(null);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isUnpayConfirmModalOpen, setIsUnpayConfirmModalOpen] = useState(false);
@@ -421,6 +423,16 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                           <div className="max-w-[180px] sm:max-w-xs">
                             <div className="flex items-center gap-2 flex-wrap mb-0.5">
                               <p className="font-bold text-sm text-foreground truncate">{bill.name}</p>
+                              {bill.isCreditCard && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedCardBill(bill)}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#d4af37]/20 border border-[#d4af37]/45 text-[#f3d87d] hover:bg-[#d4af37]/35 transition-colors whitespace-nowrap"
+                                >
+                                  <CreditCard className="w-3 h-3" />
+                                  Fatura ({(bill as any).cardItemsCount ?? 0})
+                                </button>
+                              )}
                               {(() => {
                                 const inst = getInstallmentProgress(bill, bills);
                                 if (!inst) return null;
@@ -488,6 +500,17 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                       </td>
                       <td className="py-5 px-6">
                         <div className="flex items-center justify-center gap-1">
+                          {bill.isCreditCard && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => setSelectedCardBill(bill)}
+                              className="h-8 w-8 rounded-lg text-[#f3dc88] hover:bg-[#d4af37]/20 transition-colors"
+                              title="Abrir Fatura / Lançar Compra"
+                            >
+                              <CreditCard size={15} />
+                            </Button>
+                          )}
                           <Button
                             size="icon"
                             variant="ghost"
@@ -827,6 +850,14 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <CreditCardStatementModal
+        isOpen={Boolean(selectedCardBill)}
+        onClose={() => setSelectedCardBill(null)}
+        cardBill={selectedCardBill}
+        categories={categories}
+        month={selectedDate.getMonth()}
+        year={selectedDate.getFullYear()}
+      />
     </>
   );
 }

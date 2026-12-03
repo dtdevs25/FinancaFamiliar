@@ -19,11 +19,13 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { Search, Plus, Grid3X3, List, Edit, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Building, Zap, Wifi, Car, Phone, Utensils, GraduationCap, Heart, Gamepad2, Home, Wrench, Trash2, X, ChevronLeft, ChevronRight } from "lucide-react";
 import AddBillModal from "@/components/modals/AddBillModal";
+import CreditCardStatementModal from "@/components/modals/CreditCardStatementModal";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { apiRequest } from "@/lib/queryClient";
 
 export default function ContasPage() {
   const [selectedBill, setSelectedBill] = useState<any>(null);
+  const [selectedCardBill, setSelectedCardBill] = useState<any>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -151,12 +153,15 @@ export default function ContasPage() {
   });
 
   const filteredBills = Array.isArray(bills) ? bills.filter((bill: any) => {
+    // Compras filhas de cartão aparecem dentro do modal da fatura do cartão-pai
+    if (bill.parentBillId) return false;
+
     const matchesSearch = bill.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       bill.description?.toLowerCase().includes(searchTerm.toLowerCase()) || false;
 
     if (!matchesSearch) return false;
 
-    if (bill.isRecurring) return true;
+    if (bill.isRecurring || bill.isCreditCard) return true;
 
     if (bill.dueDate) {
       const [yearStr, monthStr] = String(bill.dueDate).split('T')[0].split('-');
@@ -167,14 +172,31 @@ export default function ContasPage() {
     return false;
   }) : [];
 
-  const allBillsWithType = filteredBills.map((bill: any) => ({
-    ...bill,
-    billType: (bill.isInstallment || (bill.totalInstallments && bill.totalInstallments > 1))
-      ? 'parcelada'
-      : bill.isRecurring
-        ? 'fixa'
-        : 'avulsa'
-  }));
+  const allBillsWithType = filteredBills.map((bill: any) => {
+    if (bill.isCreditCard) {
+      const monthItems = (Array.isArray(bills) ? bills : []).filter((item: any) => {
+        if (item.parentBillId !== bill.id || !item.dueDate) return false;
+        const [yearStr, monthStr] = String(item.dueDate).split('T')[0].split('-');
+        return parseInt(monthStr) - 1 === parseInt(selectedMonth) && parseInt(yearStr) === parseInt(selectedYear);
+      });
+      const statementTotal = monthItems.reduce((sum: number, item: any) => sum + Number(item.amount || 0), 0);
+      return {
+        ...bill,
+        amount: statementTotal.toFixed(2),
+        cardItemsCount: monthItems.length,
+        billType: 'cartao',
+      };
+    }
+
+    return {
+      ...bill,
+      billType: (bill.isInstallment || (bill.totalInstallments && bill.totalInstallments > 1))
+        ? 'parcelada'
+        : bill.isRecurring
+          ? 'fixa'
+          : 'avulsa'
+    };
+  });
 
   const monthTotalAmount = allBillsWithType.reduce((sum: number, b: any) => sum + Number(b.amount || 0), 0);
   const monthPaidBills = allBillsWithType.filter((b: any) => b.isPaid);
@@ -185,6 +207,8 @@ export default function ContasPage() {
 
   const getBillTypeInfo = (type: string) => {
     switch (type) {
+      case 'cartao':
+        return { label: '💳 Cartão', color: 'bg-[#d4af37]/20 text-[#f3dc88] border border-[#d4af37]/40', icon: CreditCard };
       case 'fixa':
         return { label: 'Fixa', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400', icon: CreditCard };
       case 'parcelada':
@@ -495,7 +519,19 @@ export default function ContasPage() {
                 <span>{dueDateDisplay.startsWith('Dia') ? `Vence ${dueDateDisplay}` : dueDateDisplay}</span>
               </div>
 
-              {bill.isRecurring && (
+              {bill.isCreditCard && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setSelectedCardBill(bill)}
+                  className="h-7 px-3 rounded-full bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] font-bold text-[11px] hover:brightness-110 shadow-sm"
+                >
+                  <CreditCard className="w-3.5 h-3.5 mr-1.5" />
+                  Ver Fatura / + Compra ({bill.cardItemsCount ?? 0})
+                </Button>
+              )}
+
+              {bill.isRecurring && !bill.isCreditCard && (
                 <Badge variant="outline" className="border-orange-300 dark:border-orange-600 text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/30">
                   🔄 Recorrente
                 </Badge>
@@ -1037,6 +1073,15 @@ export default function ContasPage() {
         categories={Array.isArray(categories) ? categories : []}
         userId={userId}
         billToEdit={selectedBill}
+      />
+
+      <CreditCardStatementModal
+        isOpen={Boolean(selectedCardBill)}
+        onClose={() => setSelectedCardBill(null)}
+        cardBill={selectedCardBill}
+        categories={Array.isArray(categories) ? categories : []}
+        month={parseInt(selectedMonth, 10)}
+        year={parseInt(selectedYear, 10)}
       />
     </div>
   );

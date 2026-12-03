@@ -95,6 +95,7 @@ const commandSchema = z.discriminatedUnion("intent", [
     totalInstallments: z.number().int().min(2).max(120).optional().nullable(),
     categoryName: z.string().optional().nullable(),
     description: z.string().max(255).optional().nullable(),
+    creditCardName: z.string().max(120).optional().nullable(),
   }),
   z.object({
     intent: z.literal("update_bill"),
@@ -402,12 +403,14 @@ Analise o HISTÓRICO RECENTE + a MENSAGEM ATUAL e retorne UM JSON estrito seguin
   "isInstallment": false,
   "totalInstallments": null,
   "categoryName": "Categoria mais próxima ou null",
-  "description": "Observação opcional ou null"
+  "description": "Observação opcional ou null",
+  "creditCardName": "Nome do cartão de crédito se a compra for lançada na fatura de um cartão cadastrado, ou null"
 }
 Regras para create_bill:
 - "10x de 200" -> isInstallment=true, totalInstallments=10, amount=200 (valor de cada parcela), isRecurring=false.
 - "fixa" / "todo mês" -> isRecurring=true, dueDay=dia (1..31).
 - "dia 15" (única/parcelada) -> dueDate="${today.year}-${String(today.month).padStart(2, "0")}-15".
+- Se ${parentTitle} mencionar um cartão de crédito cadastrado (ex: "no cartão Santander"), preencha creditCardName com o nome do cartão (e NÃO precisa perguntar dia de vencimento, pois usa o vencimento do cartão!).
 
 3) Editar conta existente (SOMENTE quando souber qual conta e pelo menos 1 campo novo):
 {
@@ -630,11 +633,19 @@ export async function processWhatsAppCommand(input: {
 
   const allBillsSummary = Array.from(
     new Map(
-      allBills.map((b) => {
-        const key = normalizeText(b.name);
-        const tag = b.isInstallment && b.totalInstallments ? " (parcelada)" : b.isRecurring !== false ? " (fixa)" : "";
-        return [key, `${b.name}${tag}`];
-      })
+      allBills
+        .filter((b) => !b.parentBillId)
+        .map((b) => {
+          const key = normalizeText(b.name);
+          const tag = b.isCreditCard
+            ? " (CARTÃO DE CRÉDITO)"
+            : b.isInstallment && b.totalInstallments
+              ? " (parcelada)"
+              : b.isRecurring !== false
+                ? " (fixa)"
+                : "";
+          return [key, `${b.name}${tag}`];
+        })
     ).values()
   );
 
@@ -739,13 +750,27 @@ export async function processWhatsAppCommand(input: {
       : undefined;
     const categoryId = matchedCategory?.id ?? categories[0]?.id ?? null;
 
+    const matchedCard = command.creditCardName
+      ? allBills.find(
+          (b) =>
+            b.isCreditCard &&
+            (normalizeText(b.name).includes(normalizeText(command.creditCardName!)) ||
+              normalizeText(command.creditCardName!).includes(normalizeText(b.name)))
+        )
+      : undefined;
+    const parentBillId = matchedCard?.id ?? null;
+    const cardTag = matchedCard ? ` • 💳 *${matchedCard.name}*` : "";
+
     const amountStr = command.amount.toFixed(2);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const defaultCardDueDate = matchedCard
+      ? `${today.year}-${pad(today.month)}-${pad(Math.min(matchedCard.dueDay || today.day, 28))}`
+      : today.iso;
 
     if (command.isInstallment && command.totalInstallments && command.totalInstallments >= 2) {
-      const startIso = command.dueDate || today.iso;
+      const startIso = command.dueDate || defaultCardDueDate;
       const [y, m, d] = startIso.split("-").map(Number);
       const startDate = new Date(y, m - 1, d);
-      const pad = (n: number) => String(n).padStart(2, "0");
 
       for (let i = 0; i < command.totalInstallments; i++) {
         const nextDate = addMonths(startDate, i);
@@ -754,7 +779,7 @@ export async function processWhatsAppCommand(input: {
         await storage.createBill(userId, {
           categoryId,
           name: command.name,
-          description: command.description || `Lançado via WhatsApp por ${sender.nome}`,
+          description: command.description || (matchedCard ? `Compra no ${matchedCard.name} via WhatsApp` : `Lançado via WhatsApp por ${sender.nome}`),
           amount: amountStr,
           dueDay: nextDate.getDate(),
           dueDate: nextDateStr,
@@ -765,6 +790,8 @@ export async function processWhatsAppCommand(input: {
           originalAmount: (command.amount * command.totalInstallments).toFixed(2),
           recurringStartDate: null,
           recurringEndDate: null,
+          isCreditCard: false,
+          parentBillId,
         });
       }
 
@@ -772,10 +799,10 @@ export async function processWhatsAppCommand(input: {
         action: "create",
         entityType: "bill",
         entityId: null,
-        message: `[WhatsApp - ${sender.nome}] Conta parcelada "${command.name}" (${command.totalInstallments}x de ${formatBRL(command.amount)})`,
+        message: `[WhatsApp - ${sender.nome}] Conta parcelada "${command.name}" (${command.totalInstallments}x de ${formatBRL(command.amount)})${matchedCard ? ` no ${matchedCard.name}` : ""}`,
       });
 
-      const reply = `✅ *${command.name}* — *${formatBRL(command.amount)}* • Venc. ${startIso.split("-").reverse().join("/")} • *Parcela 1 de ${command.totalInstallments}* (Total ${formatBRL(command.amount * command.totalInstallments)}).\n👶 Anotado, *${parentTitle}*! Maneira nas parcelas pro meu leitinho não faltar 🍼`;
+      const reply = `✅ *${command.name}* — *${formatBRL(command.amount)}*${cardTag} • Venc. ${startIso.split("-").reverse().join("/")} • *Parcela 1 de ${command.totalInstallments}* (Total ${formatBRL(command.amount * command.totalInstallments)}).\n👶 Anotado, *${parentTitle}*! Maneira nas parcelas pro meu leitinho não faltar 🍼`;
       await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
 
       return {
@@ -787,34 +814,37 @@ export async function processWhatsAppCommand(input: {
       };
     }
 
-    const dueDateStr = command.isRecurring ? null : command.dueDate || today.iso;
+    const isRec = matchedCard ? false : Boolean(command.isRecurring);
+    const dueDateStr = isRec ? null : command.dueDate || defaultCardDueDate;
     const dueDayVal = command.dueDay || (dueDateStr ? Number(dueDateStr.split("-")[2]) : today.day);
 
     const created = await storage.createBill(userId, {
       categoryId,
       name: command.name,
-      description: command.description || `Lançado via WhatsApp por ${sender.nome}`,
+      description: command.description || (matchedCard ? `Compra no ${matchedCard.name} via WhatsApp` : `Lançado via WhatsApp por ${sender.nome}`),
       amount: amountStr,
       dueDay: dueDayVal,
       dueDate: dueDateStr,
-      isRecurring: Boolean(command.isRecurring),
+      isRecurring: isRec,
       isInstallment: false,
       totalInstallments: null,
       currentInstallment: null,
       originalAmount: null,
       recurringStartDate: null,
       recurringEndDate: null,
+      isCreditCard: false,
+      parentBillId,
     });
 
     await storage.createActivityLog(userId, {
       action: "create",
       entityType: "bill",
       entityId: created.id,
-      message: `[WhatsApp - ${sender.nome}] Conta "${created.name}" (${formatBRL(command.amount)}) criada`,
+      message: `[WhatsApp - ${sender.nome}] Conta "${created.name}" (${formatBRL(command.amount)}) criada${matchedCard ? ` no ${matchedCard.name}` : ""}`,
     });
 
-    const tipoLabel = command.isRecurring ? `Fixa (dia ${dueDayVal})` : `Venc. ${dueDateStr!.split("-").reverse().join("/")}`;
-    const reply = `✅ *${created.name}* — *${formatBRL(command.amount)}* • ${tipoLabel}.\n👶 Cadastrado, *${parentTitle}*! Economiza aí pras minhas fraldas 😎`;
+    const tipoLabel = isRec ? `Fixa (dia ${dueDayVal})` : `Venc. ${dueDateStr!.split("-").reverse().join("/")}`;
+    const reply = `✅ *${created.name}* — *${formatBRL(command.amount)}*${cardTag} • ${tipoLabel}.\n👶 Cadastrado, *${parentTitle}*! Economiza aí pras minhas fraldas 😎`;
     await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
 
     return {

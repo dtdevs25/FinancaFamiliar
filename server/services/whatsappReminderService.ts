@@ -105,6 +105,9 @@ async function collectUpcomingBills(userId: string): Promise<ReminderBill[]> {
   const upcoming: ReminderBill[] = [];
 
   for (const bill of allBills) {
+    // Ignora compras individuais filhas de cartão (o lembrete vai pela fatura do cartão-pai)
+    if (bill.parentBillId) continue;
+
     const isRecurring = bill.isRecurring !== false;
 
     // Verificar se já está paga no período atual
@@ -152,11 +155,25 @@ async function collectUpcomingBills(userId: string): Promise<ReminderBill[]> {
 
     // Somente contas que vencem hoje (0), amanhã (1) ou em 2 dias (2)
     if (daysUntilDue >= 0 && daysUntilDue <= 2) {
+      let billAmount = Number(bill.amount || 0);
+      if (bill.isCreditCard) {
+        const targetMonth = dueDate.getMonth();
+        const targetYear = dueDate.getFullYear();
+        billAmount = allBills
+          .filter((item) => {
+            if (item.parentBillId !== bill.id || !item.dueDate) return false;
+            const d = new Date(item.dueDate);
+            return !isNaN(d.getTime()) && d.getUTCMonth() === targetMonth && d.getUTCFullYear() === targetYear;
+          })
+          .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        if (billAmount <= 0) continue;
+      }
+
       const isInst = Boolean(bill.isInstallment || (bill.totalInstallments && bill.totalInstallments > 1));
       upcoming.push({
         id: bill.id,
         name: bill.name,
-        amount: Number(bill.amount || 0),
+        amount: billAmount,
         daysUntilDue,
         dueLabel:
           daysUntilDue === 0

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,7 +16,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
-import { CalendarIcon, Plus, Info, Receipt, Pencil, Loader2 } from "lucide-react";
+import { CalendarIcon, Plus, Info, Receipt, Pencil, Loader2, CreditCard } from "lucide-react";
 import { z } from "zod";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import CategoryManagementModal from "./CategoryManagementModal";
@@ -25,17 +25,19 @@ import CategoryManagementModal from "./CategoryManagementModal";
 const billFormSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
   description: z.string().optional(),
-  amount: z.string().min(1, "Valor é obrigatório").regex(/^\d+(\.\d{2})?$/, "Formato inválido (ex: 150.00)"),
+  amount: z.string().optional(),
   categoryId: z.string().min(1, "Categoria é obrigatória"),
   // Recurrency
   isRecurring: z.boolean().default(false),
   dueDay: z.string().optional(), // Dia do vencimento (1-31)
-  recurringStartDate: z.string().optional().nullable(), // Alterado para string para evitar problemas de data no formulário
-  recurringEndDate: z.string().optional().nullable(), // Alterado para string
+  recurringStartDate: z.string().optional().nullable(),
+  recurringEndDate: z.string().optional().nullable(),
   // Installments
   isInstallment: z.boolean().default(false),
   installmentsCount: z.string().optional(),
-  dueDate: z.string().optional(),   // Alterado para string yyyy-MM-dd
+  dueDate: z.string().optional(),
+  // Credit Card
+  parentBillId: z.string().optional(),
 });
 
 interface BillFormModalProps {
@@ -51,8 +53,15 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
   const queryClient = useQueryClient();
   const [isCategoryManagementOpen, setIsCategoryManagementOpen] = useState(false);
 
+  // Busca cartões de crédito existentes para permitir lançar compra direto num cartão
+  const { data: allBills = [] } = useQuery<Bill[]>({
+    queryKey: ["/api/bills"],
+    enabled: isOpen,
+  });
+  const creditCards = allBills.filter((b) => b.isCreditCard);
+
   // Local state for UI mode to prevent form-render conflicts
-  const [mode, setMode] = useState<'single' | 'recurring' | 'installment'>('single');
+  const [mode, setMode] = useState<'single' | 'recurring' | 'installment' | 'credit_card'>('single');
 
   const form = useForm<z.infer<typeof billFormSchema>>({
     resolver: zodResolver(billFormSchema),
@@ -60,19 +69,20 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
       name: "",
       description: "",
       amount: "",
-      dueDate: format(new Date(), "yyyy-MM-dd"), // Padrão hoje
+      dueDate: format(new Date(), "yyyy-MM-dd"),
       categoryId: "",
       isRecurring: false,
       isInstallment: false,
       installmentsCount: "",
       recurringStartDate: format(new Date(), "yyyy-MM-dd"),
       recurringEndDate: undefined,
+      parentBillId: "none",
     },
   });
 
   // Sync mode with form values safely
   useEffect(() => {
-    form.setValue("isRecurring", mode === 'recurring');
+    form.setValue("isRecurring", mode === 'recurring' || mode === 'credit_card');
     form.setValue("isInstallment", mode === 'installment');
   }, [mode, form]);
 
@@ -83,7 +93,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           name: billToEdit.name,
           description: billToEdit.description || "",
           amount: String(billToEdit.amount),
-          categoryId: String(billToEdit.categoryId),
+          categoryId: String(billToEdit.categoryId || ""),
           isRecurring: billToEdit.isRecurring || false,
           dueDay: billToEdit.dueDay ? String(billToEdit.dueDay) : "",
           isInstallment: billToEdit.isInstallment || false,
@@ -91,9 +101,11 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           recurringStartDate: billToEdit.recurringStartDate ? format(new Date(billToEdit.recurringStartDate), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
           recurringEndDate: billToEdit.recurringEndDate ? format(new Date(billToEdit.recurringEndDate), "yyyy-MM-dd") : undefined,
           dueDate: billToEdit.dueDate ? format(new Date(billToEdit.dueDate), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
+          parentBillId: billToEdit.parentBillId ? String(billToEdit.parentBillId) : "none",
         });
 
-        if (billToEdit.isRecurring) setMode('recurring');
+        if (billToEdit.isCreditCard) setMode('credit_card');
+        else if (billToEdit.isRecurring) setMode('recurring');
         else if (billToEdit.isInstallment) setMode('installment');
         else setMode('single');
 
@@ -102,11 +114,11 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           name: "",
           description: "",
           amount: "",
-          // Defaults
           dueDate: format(new Date(), "yyyy-MM-dd"),
           recurringStartDate: format(new Date(), "yyyy-MM-dd"),
           isRecurring: false,
-          isInstallment: false
+          isInstallment: false,
+          parentBillId: "none",
         });
         setMode('single');
       }
@@ -115,10 +127,16 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
 
   const mutation = useMutation({
     mutationFn: async (data: z.infer<typeof billFormSchema>) => {
-      // Manual refinements check before submit to avoid crash during render
-      if (mode === 'recurring') {
+      if (mode !== 'credit_card') {
+        const parsedAmount = parseFloat(data.amount || "");
+        if (isNaN(parsedAmount) || parsedAmount <= 0) {
+          throw new Error("Informe um valor válido");
+        }
+      }
+
+      if (mode === 'recurring' || mode === 'credit_card') {
         if (!data.dueDay || parseInt(data.dueDay) < 1 || parseInt(data.dueDay) > 31) {
-          throw new Error("Dia de vencimento inválido");
+          throw new Error("Dia de vencimento inválido (1 a 31)");
         }
       } else {
         if (!data.dueDate) throw new Error("Data de vencimento obrigatória");
@@ -127,18 +145,29 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
         throw new Error("Número de parcelas inválido");
       }
 
+      const selectedParentCardId =
+        (mode === 'single' || mode === 'installment') && data.parentBillId && data.parentBillId !== 'none'
+          ? parseInt(data.parentBillId, 10)
+          : null;
 
       const payload = {
         ...data,
-        amount: parseFloat(data.amount).toFixed(2),
-        dueDay: mode === 'recurring' && data.dueDay ? Number(data.dueDay) : (data.dueDate ? new Date(data.dueDate + 'T12:00:00').getDate() : null),
+        amount: mode === 'credit_card' ? "0.00" : parseFloat(data.amount || "0").toFixed(2),
+        dueDay: (mode === 'recurring' || mode === 'credit_card') && data.dueDay
+          ? Number(data.dueDay)
+          : (data.dueDate ? new Date(data.dueDate + 'T12:00:00').getDate() : null),
         dueDate: (mode === 'single' || mode === 'installment') && data.dueDate ? data.dueDate : null,
         description: data.description || null,
         categoryId: data.categoryId ? parseInt(data.categoryId) : null,
-        isRecurring: mode === 'recurring',
+        isRecurring: mode === 'recurring' || mode === 'credit_card',
+        isCreditCard: mode === 'credit_card',
+        parentBillId: selectedParentCardId,
         isInstallment: mode === 'installment',
         totalInstallments: mode === 'installment' && data.installmentsCount ? parseInt(data.installmentsCount) : null,
         currentInstallment: mode === 'installment' ? 1 : null,
+        originalAmount: mode === 'installment' && data.installmentsCount
+          ? (parseFloat(data.amount || "0") * parseInt(data.installmentsCount)).toFixed(2)
+          : null,
         recurringStartDate: mode === 'recurring' && data.recurringStartDate ? data.recurringStartDate : null,
         recurringEndDate: mode === 'recurring' && data.recurringEndDate ? data.recurringEndDate : null,
       };
@@ -226,6 +255,17 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
             >
               Parcelada
             </button>
+            <button
+              type="button"
+              onClick={() => setMode('credit_card')}
+              className={cn(
+                "flex-1 py-1.5 text-xs font-bold rounded-lg transition-all duration-200 flex items-center justify-center gap-1",
+                mode === 'credit_card' ? "bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] shadow-sm" : "text-purple-200/70 hover:text-white"
+              )}
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              Cartão
+            </button>
           </div>
         </div>
 
@@ -233,28 +273,40 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           <Form {...form}>
             <form onSubmit={form.handleSubmit((d) => mutation.mutate(d))} className="space-y-4">
 
-              {/* Amount - Hero Field */}
-              <FormField
-                control={form.control}
-                name="amount"
-                render={({ field }) => (
-                  <FormItem className="space-y-1">
-                    <FormLabel className="sr-only">Valor</FormLabel>
-                    <FormControl>
-                      <div className="relative group">
-                        <MoneyInput
-                          placeholder="0,00"
-                          className="pl-10 h-14 bg-[#100520]/85 border border-[#d4af37]/30 focus:border-[#d4af37] text-3xl font-bold text-white transition-all text-left placeholder:text-purple-300/35 rounded-xl"
-                          value={field.value}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          disabled={field.disabled}
-                        />
-                      </div>
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
+              {/* Amount - Hero Field (oculto para Cartão, pois a fatura soma as compras automaticamente) */}
+              {mode === 'credit_card' ? (
+                <div className="rounded-xl border border-[#d4af37]/35 bg-[#100520]/85 px-4 py-3 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#d4af37]/15 border border-[#d4af37]/35 flex items-center justify-center text-[#f3dc88] shrink-0">
+                    <CreditCard className="w-4 h-4" />
+                  </div>
+                  <div className="text-xs text-purple-200/80 leading-snug">
+                    <strong className="text-[#f3dc88] block">Fatura automática</strong>
+                    O valor deste cartão será somado automaticamente conforme você lançar as compras dentro dele.
+                  </div>
+                </div>
+              ) : (
+                <FormField
+                  control={form.control}
+                  name="amount"
+                  render={({ field }) => (
+                    <FormItem className="space-y-1">
+                      <FormLabel className="sr-only">Valor</FormLabel>
+                      <FormControl>
+                        <div className="relative group">
+                          <MoneyInput
+                            placeholder="0,00"
+                            className="pl-10 h-14 bg-[#100520]/85 border border-[#d4af37]/30 focus:border-[#d4af37] text-3xl font-bold text-white transition-all text-left placeholder:text-purple-300/35 rounded-xl"
+                            value={field.value || ""}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            disabled={field.disabled}
+                          />
+                        </div>
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              )}
 
               {/* Name & Category Row */}
               <div className="grid grid-cols-2 gap-3">
@@ -317,13 +369,15 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
 
               {/* Conditional Row based on Mode */}
               <div className="p-3.5 bg-[#100520]/80 rounded-xl border border-[#d4af37]/25 grid grid-cols-2 gap-3 items-center animate-in fade-in zoom-in-95 duration-200">
-                {mode === 'recurring' ? (
+                {mode === 'recurring' || mode === 'credit_card' ? (
                   <FormField
                     control={form.control}
                     name="dueDay"
                     render={({ field }) => (
                       <FormItem className="space-y-1">
-                        <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88]">Dia Vencimento</FormLabel>
+                        <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88]">
+                          {mode === 'credit_card' ? 'Dia Venc. Fatura' : 'Dia Vencimento'}
+                        </FormLabel>
                         <FormControl>
                           <Input
                             type="number"
@@ -388,6 +442,12 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                   />
                 )}
 
+                {mode === 'credit_card' && (
+                  <div className="flex items-center justify-center text-xs text-[#f3dc88]/80 italic text-center">
+                    Fatura mensal agrupadora
+                  </div>
+                )}
+
                 {mode === 'recurring' && (
                   <FormField
                     control={form.control}
@@ -408,6 +468,37 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                   />
                 )}
               </div>
+
+              {/* Opcional: vincular compra única ou parcelada a um Cartão de Crédito */}
+              {(mode === 'single' || mode === 'installment') && creditCards.length > 0 && (
+                <FormField
+                  control={form.control}
+                  name="parentBillId"
+                  render={({ field }) => (
+                    <FormItem className="space-y-1">
+                      <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88] flex items-center gap-1.5">
+                        <CreditCard className="w-3 h-3" />
+                        Lançar em um Cartão de Crédito (opcional)
+                      </FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value || "none"}>
+                        <FormControl>
+                          <SelectTrigger className="bg-[#100520]/85 border-[#d4af37]/25 focus:ring-[#d4af37]/50 text-white h-10 text-sm rounded-xl">
+                            <SelectValue placeholder="Nenhum (conta avulsa)" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="bg-[#16092b] border-[#d4af37]/30 text-purple-50">
+                          <SelectItem value="none">Nenhum (conta avulsa)</SelectItem>
+                          {creditCards.map((card) => (
+                            <SelectItem key={card.id} value={String(card.id)}>
+                              💳 {card.name} (vence dia {card.dueDay || 10})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+              )}
 
               {/* Prévia clara do parcelamento */}
               {mode === 'installment' && (() => {

@@ -275,19 +275,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       // Enrich bills with payment status from transactions for the current viewing period
-      const enrichedBills = bills.map(bill => {
-        const isRecurring = bill.isRecurring !== false;
-        if (!isRecurring) return bill;
-        const isPaidInPeriod = transactions.some(t =>
-          t.billId === bill.id &&
-          t.month === (refDate.getMonth() + 1) &&
-          t.year === refDate.getFullYear() &&
-          t.isPaid
-        );
-        // Return a new object with overridden isPaid status
-        // We prefer the transaction status for recurring bills
-        return { ...bill, isPaid: isPaidInPeriod };
-      });
+      // Compras filhas de cartão (parentBillId != null) não aparecem soltas na lista principal;
+      // o cartão-pai (isCreditCard === true) agrega automaticamente o valor das compras daquele mês.
+      const enrichedBills = bills
+        .filter(bill => !bill.parentBillId)
+        .map(bill => {
+          const isRecurring = bill.isRecurring !== false;
+          const isPaidInPeriod = isRecurring
+            ? transactions.some(t =>
+                t.billId === bill.id &&
+                t.month === (refDate.getMonth() + 1) &&
+                t.year === refDate.getFullYear() &&
+                t.isPaid
+              )
+            : Boolean(bill.isPaid);
+
+          if (bill.isCreditCard) {
+            const monthCardItems = bills.filter(
+              item => item.parentBillId === bill.id && isSamemonth(item.dueDate, refDate.getMonth(), refDate.getFullYear())
+            );
+            const statementTotal = monthCardItems.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+            return {
+              ...bill,
+              amount: statementTotal.toFixed(2),
+              isPaid: isPaidInPeriod,
+              cardItemsCount: monthCardItems.length,
+            };
+          }
+
+          return isRecurring ? { ...bill, isPaid: isPaidInPeriod } : bill;
+        });
 
 
       const calculateStatsForMonth = (month: number, year: number) => {
@@ -303,8 +320,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         const totalIncome = monthIncomes.reduce((sum, i) => sum + Number(i.amount), 0);
 
-        // Expenses
+        // Expenses (ignora o cartão-pai agrupador pois cada compra-filha já carrega valor e categoria real sem duplicar)
         const monthBills = bills.filter(b => {
+          if (b.isCreditCard) return false;
           if (b.isRecurring !== false) return true;
           return isSamemonth(b.dueDate, m, y);
         });
@@ -422,6 +440,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Listar compras/lançamentos de um Cartão de Crédito (fatura)
+  app.get("/api/bills/:id/card-items", isAuthenticated, async (req, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const cardId = parseInt(req.params.id, 10);
+      if (isNaN(cardId)) {
+        return res.status(400).json({ message: "ID de cartão inválido" });
+      }
+
+      const cardBill = await storage.getBill(String(cardId));
+      if (!cardBill || !isAllowed(cardBill.userId, userId)) {
+        return res.status(404).json({ message: "Cartão não encontrado" });
+      }
+
+      const allBills = await storage.getBills(userId);
+      let items = allBills.filter((b) => b.parentBillId === cardId);
+
+      const monthParam = req.query.month !== undefined ? parseInt(String(req.query.month), 10) : NaN;
+      const yearParam = req.query.year !== undefined ? parseInt(String(req.query.year), 10) : NaN;
+      if (!isNaN(monthParam) && !isNaN(yearParam)) {
+        items = items.filter((b) => {
+          if (!b.dueDate) return false;
+          const d = new Date(b.dueDate);
+          return !isNaN(d.getTime()) && d.getUTCMonth() === monthParam && d.getUTCFullYear() === yearParam;
+        });
+      }
+
+      items.sort((a, b) => String(a.dueDate || "").localeCompare(String(b.dueDate || "")));
+      const total = items.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+      res.json({ card: cardBill, items, total });
+    } catch (error) {
+      console.error("Erro ao listar lançamentos do cartão:", error);
+      res.status(500).json({ message: "Erro ao carregar lançamentos do cartão" });
+    }
+  });
+
   app.post("/api/bills", isAuthenticated, validateCSRFToken, async (req, res) => {
     try {
       const userId = getAuthenticatedUserId(req);
@@ -432,6 +487,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const category = await storage.getCategory(String(validatedBill.categoryId));
         if (!category || !isAllowed(category.userId, userId)) {
           return res.status(400).json({ message: "Categoria não encontrada ou não pertence ao usuário" });
+        }
+      }
+
+      // Verify parent credit card ownership if parentBillId is provided
+      if (validatedBill.parentBillId) {
+        const parentBill = await storage.getBill(String(validatedBill.parentBillId));
+        if (!parentBill || !isAllowed(parentBill.userId, userId)) {
+          return res.status(400).json({ message: "Cartão de crédito não encontrado ou não pertence ao usuário" });
         }
       }
 
