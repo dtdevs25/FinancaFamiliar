@@ -253,30 +253,7 @@ export default function Dashboard() {
             <p className="text-sm text-muted-foreground font-medium">Aqui está o resumo da sua saúde financeira.</p>
           </div>
 
-          <div className="flex flex-col gap-4 w-full lg:w-auto">
-            {/* Seletor de Período Estilo Tabs Moderno */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 px-1">
-              {[
-                { id: 'monthly', label: 'Mensal' },
-                { id: 'quarterly', label: 'Trimestral' },
-                { id: 'semester', label: 'Semestral' },
-                { id: 'yearly', label: 'Anual' }
-              ].map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => setPeriod(p.id as any)}
-                  className={`px-5 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap border shadow-sm ${
-                    period === p.id 
-                    ? 'bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#c49622] text-[#0b0518] border-transparent shadow-[#d4af37]/25' 
-                    : 'bg-[#1b0b33]/55 text-purple-200/80 border-purple-300/20 hover:border-[#d4af37]/40 hover:text-white'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
               {/* Navegador de Data Moderno */}
               <div className="glass p-1 rounded-full flex items-center shadow-lg border-white/40 min-w-[240px] justify-between">
                 <Button
@@ -416,7 +393,6 @@ export default function Dashboard() {
                 </Button>
                 {userId && <div className="ml-0.5"><AIAssistant userId={userId} /></div>}
               </div>
-            </div>
           </div>
         </div>
 
@@ -456,7 +432,11 @@ export default function Dashboard() {
         })()}
 
         {/* Charts Section */}
-        <ChartsSection data={dashboardData} />
+        <ChartsSection
+          data={dashboardData}
+          period={period}
+          onPeriodChange={setPeriod}
+        />
 
         {/* Bills and Income Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
