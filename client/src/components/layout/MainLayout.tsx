@@ -40,8 +40,6 @@ import {
   CalendarDays,
   BellRing,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   UserPen,
   Settings,
   LogOut,
@@ -55,65 +53,23 @@ interface MainLayoutProps {
   children: React.ReactNode;
 }
 
-// Botão flutuante de recolher/expandir a sidebar (bolinha)
-function SidebarCollapseButton() {
-  const { state, toggleSidebar, isMobile } = useSidebar();
-  if (isMobile) return null;
-  const isCollapsed = state === "collapsed";
-
-  return (
-    <button
-      onClick={toggleSidebar}
-      className="fixed z-[45] flex items-center justify-center w-7 h-7 rounded-full bg-white border border-border shadow-md hover:bg-accent transition-all duration-200"
-      style={{
-        // Posicionado um pouco abaixo do header (64px + 24px)
-        top: "88px",
-        // Metade pra dentro da navbar e metade pro conteúdo (w-7 = 28px -> metade = 14px)
-        left: isCollapsed ? "calc(var(--sidebar-width-icon) - 14px)" : "calc(var(--sidebar-width) - 14px)",
-      }}
-      title={isCollapsed ? "Expandir menu" : "Recolher menu"}
-    >
-      {isCollapsed ? (
-        <ChevronRight size={16} className="text-muted-foreground mr-0.5" />
-      ) : (
-        <ChevronLeft size={16} className="text-muted-foreground ml-0.5" />
-      )}
-    </button>
-  );
-}
-
 // Componente interno que usa o hook useSidebar
 function MainLayoutContent({ children }: MainLayoutProps) {
   const [location, setLocation] = useLocation();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const { logoutMutation, user } = useAuth();
   const userId = user?.id ? String(user.id) : "0";
-  const { isMobile, setOpenMobile, state, setOpen, toggleSidebar } = useSidebar();
+  const { isMobile, setOpenMobile, setOpen, toggleSidebar } = useSidebar();
 
-  // Função de navegação que preserva o estado da sidebar COMPLETAMENTE
   const navigateToPage = React.useCallback((url: string) => {
-    // Captura o estado atual da sidebar ANTES da navegação
-    const currentSidebarState = state;
-
-    // Navega para a nova página
     setLocation(url);
 
-    // No mobile, fecha a sidebar após navegação (comportamento padrão esperado)
+    // No mobile, fecha a sidebar após navegação
     if (isMobile) {
       setOpenMobile(false);
     }
-    // No desktop, força a preservação do estado atual da sidebar
-    // usando um setTimeout para garantir que aconteça após qualquer outro efeito
-    else {
-      setTimeout(() => {
-        if (currentSidebarState === "collapsed") {
-          setOpen(false);
-        } else if (currentSidebarState === "expanded") {
-          setOpen(true);
-        }
-      }, 0);
-    }
-  }, [setLocation, isMobile, setOpenMobile, setOpen, state]);
+  }, [setLocation, isMobile, setOpenMobile]);
 
   const markNotificationMutation = useMutation({
     mutationFn: async (notificationId: string) => {
@@ -364,7 +320,17 @@ const APP_FLOATING_DOLLARS = [
 
       {/* ÁREA INFERIOR: Sidebar e Conteúdo (com pt-16 para não encavalar com o header) */}
       <div className="flex flex-1 pt-16 overflow-hidden relative">
-      <Sidebar collapsible="icon" variant="sidebar" className="!top-16 !h-[calc(100svh-4rem)] border-r border-purple-300/15 bg-[#120724]/85 backdrop-blur-xl shadow-xl">
+      <Sidebar
+        collapsible="icon"
+        variant="sidebar"
+        onMouseEnter={() => {
+          if (!isMobile) setOpen(true);
+        }}
+        onMouseLeave={() => {
+          if (!isMobile && !userMenuOpen) setOpen(false);
+        }}
+        className="!top-16 !h-[calc(100svh-4rem)] border-r border-purple-300/15 bg-[#120724]/85 backdrop-blur-xl shadow-xl"
+      >
         {/* Usamos className="hidden" no SidebarHeader para esconder a antiga logo */}
         <SidebarHeader className="hidden" />
 
@@ -424,7 +390,15 @@ const APP_FLOATING_DOLLARS = [
         </SidebarContent>
 
         <SidebarFooter>
-          <DropdownMenu>
+          <DropdownMenu
+            open={userMenuOpen}
+            onOpenChange={(open) => {
+              setUserMenuOpen(open);
+              if (!open && !isMobile) {
+                setOpen(false);
+              }
+            }}
+          >
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton
                 size="lg"
@@ -488,9 +462,6 @@ const APP_FLOATING_DOLLARS = [
         </SidebarFooter>
       </Sidebar>
 
-      {/* Botão circular de recolher a sidebar - fixo sobre a divisão da sidebar em si */}
-      <SidebarCollapseButton />
-
       <SidebarInset className="flex-1 overflow-hidden mt-0 pt-0 relative bg-gradient-to-br from-[#0b0518] via-[#170a2e] to-[#0c1226] transition-colors duration-300">
         {/* Halos sutis roxo e dourado + cifrões translúcidos subindo no fundo */}
         <div className="pointer-events-none fixed inset-0 overflow-hidden select-none z-0" aria-hidden="true">
@@ -526,24 +497,11 @@ const APP_FLOATING_DOLLARS = [
 
 // Componente principal que envolve tudo no SidebarProvider
 export default function MainLayout({ children }: MainLayoutProps) {
-  // Controla explicitamente o estado da sidebar para evitar abertura automática durante navegação
-  const [sidebarOpen, setSidebarOpen] = React.useState(() => {
-    // Verifica se há preferência salva nos cookies
-    if (typeof document !== 'undefined') {
-      const cookieValue = document.cookie
-        .split('; ')
-        .find(row => row.startsWith('sidebar_state='))
-        ?.split('=')[1];
-      return cookieValue === 'true';
-    }
-    return true; // Padrão aberto se não há cookie
-  });
+  // Inicia recolhida no desktop e abre automaticamente ao passar o mouse
+  const [sidebarOpen, setSidebarOpen] = React.useState(false);
 
-  // Função para controlar a sidebar que preserva o estado durante navegação
   const handleSidebarChange = React.useCallback((open: boolean) => {
     setSidebarOpen(open);
-    // Salva no cookie
-    document.cookie = `sidebar_state=${open}; path=/; max-age=${60 * 60 * 24 * 7}`;
   }, []);
 
   return (
