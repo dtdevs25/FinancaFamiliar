@@ -42,6 +42,10 @@ const commandSchema = z.discriminatedUnion("intent", [
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
   }),
   z.object({
+    intent: z.literal("ask_bill_info"),
+    reply: z.string().min(1).max(400),
+  }),
+  z.object({
     intent: z.literal("summary"),
   }),
   z.object({
@@ -70,6 +74,13 @@ function normalizeText(str: string): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
+}
+
+function getParentTitle(nome: string): string {
+  const n = normalizeText(nome || "");
+  if (n.includes("daniel")) return "Papai";
+  if (n.includes("kelly")) return "Mamãe";
+  return nome || "Papai";
 }
 
 function getTodayBrazilISO(): { iso: string; day: number; month: number; year: number } {
@@ -260,14 +271,27 @@ async function parseIntentWithAI(
   message: string,
   categories: string[],
   unpaidBillNames: string[],
-  history: ChatMessage[]
+  history: ChatMessage[],
+  parentTitle: string
 ): Promise<ParsedCommand> {
   const today = getTodayBrazilISO();
 
-  const systemPrompt = `Você é o interpretador de comandos do app financeiro brasileiro "Santos Finance".
-Converta a mensagem do usuário no WhatsApp em UM objeto JSON estrito seguindo exatamente um destes schemas:
+  const systemPrompt = `Você é o Pedrinho, filho bebê de 3 meses sarrista do Papai (Daniel) e da Mamãe (Kelly), interpretando comandos do WhatsApp para o Santos Finance.
+Quem está falando agora: ${parentTitle}.
 
-1) Criar conta/despesa (única, fixa ou parcelada):
+Analise o HISTÓRICO RECENTE + a MENSAGEM ATUAL e retorne UM JSON estrito seguindo exatamente um destes schemas:
+
+1) Perguntar dados faltantes para cadastrar conta (USE SEMPRE que ${parentTitle} quiser cadastrar uma conta e FALTAR qualquer um destes 4 itens, considerando também o histórico):
+   - Nome da conta
+   - Valor
+   - Dia/data de vencimento
+   - Tipo (única, fixa/todo mês, ou parcelada + quantas parcelas)
+{
+  "intent": "ask_bill_info",
+  "reply": "Pergunta CURTA e sarrista do Pedrinho chamando de ${parentTitle}, pedindo APENAS o que falta"
+}
+
+2) Criar conta/despesa (SOMENTE quando já tiver os 4 itens: nome, valor, vencimento e tipo, juntando histórico + mensagem atual):
 {
   "intent": "create_bill",
   "name": "Nome curto da conta",
@@ -281,19 +305,18 @@ Converta a mensagem do usuário no WhatsApp em UM objeto JSON estrito seguindo e
   "description": "Observação opcional ou null"
 }
 Regras para create_bill:
-- Se falar "10x de 200" ou "parcela em 10x de 200", use isInstallment=true, totalInstallments=10, amount=200 (valor de CADA parcela), isRecurring=false.
+- Se falar "10x de 200", use isInstallment=true, totalInstallments=10, amount=200 (valor de cada parcela), isRecurring=false.
 - Se falar "fixa" ou "todo mês", use isRecurring=true, dueDay=dia (1..31).
-- Se não falar data, use dueDate="${today.iso}".
-- Se falar apenas "dia 15", monte dueDate="${today.year}-${String(today.month).padStart(2, "0")}-15" (ou próximo mês se já passou).
+- Se falar "dia 15" (única/parcelada), monte dueDate="${today.year}-${String(today.month).padStart(2, "0")}-15".
 
-2) Marcar conta como paga / lançar pagamento:
+3) Marcar conta como paga / lançar pagamento:
 {
   "intent": "pay_bill",
   "billQuery": "Nome aproximado da conta",
   "paymentMethod": "pix | credit_card | debit_card | cash | bank_slip | checking | null"
 }
 
-3) Cadastrar receita / entrada:
+4) Cadastrar receita / entrada:
 {
   "intent": "create_income",
   "description": "Descrição da receita",
@@ -303,20 +326,20 @@ Regras para create_bill:
   "date": "${today.iso}"
 }
 
-4) Consultar resumo rápido / quanto falta pagar no mês:
+5) Consultar resumo / quanto falta pagar no mês:
 { "intent": "summary" }
 
-5) Pergunta aberta ou continuação de conversa SOBRE AS FINANÇAS do usuário (ex: "onde gastei mais?", "quanto gastei em alimentação?", "posso comprar algo de 500?", "e mês que vem?", "qual a maior conta?", "dicas para economizar"):
+6) Pergunta aberta ou continuação de conversa SOBRE AS FINANÇAS (ex: "onde gastei mais?", "quanto gastei no mercado?", "e mês que vem?", "qual a maior conta?"):
 { "intent": "question" }
 
-6) Ajuda / comandos disponíveis / saudação chamando o agente pelo nome "Pedrinho" (ex: "oi pedrinho", "pedrinho", "ajuda"):
+7) Ajuda ou saudação chamando o Pedrinho (ex: "oi pedrinho", "pedrinho", "ajuda"):
 { "intent": "help" }
 
-7) Mensagem aleatória que NÃO tem relação com finanças e NÃO chama o Pedrinho (ex: "ok", "obrigado", "bom dia", "já estou chegando", conversa comum):
+8) Mensagem aleatória sem relação com finanças e sem chamar o Pedrinho:
 { "intent": "ignore" }
 
-Histórico recente da conversa (use para resolver referências como "ela", "essa conta", "mês que vem"):
-${history.length > 0 ? history.map((h) => `${h.role === "user" ? "Usuário" : "Bot"}: ${h.content}`).join("\n") : "Nenhum"}
+Histórico recente da conversa (JUNTE informações de cadastro de conta das mensagens anteriores!):
+${history.length > 0 ? history.map((h) => `${h.role === "user" ? parentTitle : "Pedrinho"}: ${h.content}`).join("\n") : "Nenhum"}
 
 Data de hoje (Brasil): ${today.iso}.
 Categorias existentes: ${categories.join(", ") || "Geral"}.
@@ -432,6 +455,7 @@ export async function processWhatsAppCommand(input: {
     return { shouldReply: false, NumeroDestino: sender.numero };
   }
 
+  const parentTitle = getParentTitle(sender.nome);
   const userId = "1"; // Contexto familiar compartilhado (FAMILY_IDS [1, 2])
   const [categories, summaryBefore, chatHistory] = await Promise.all([
     storage.getCategories(userId),
@@ -445,7 +469,8 @@ export async function processWhatsAppCommand(input: {
       text,
       categories.map((c) => c.name),
       summaryBefore.unpaidBills.map((b) => b.name),
-      chatHistory
+      chatHistory,
+      parentTitle
     );
   } catch (err) {
     console.error("[WhatsApp Command] Erro ao interpretar comando:", err);
@@ -453,7 +478,7 @@ export async function processWhatsAppCommand(input: {
       shouldReply: true,
       NumeroDestino: sender.numero,
       nome: sender.nome,
-      reply: `Ops, *${sender.nome}*, não consegui entender agora. Tente algo como:\n• _Lança conta Mercado 250 dia 15_\n• _Paguei a energia no pix_\n• _Quanto falta pagar esse mês?_`,
+      reply: `👶 Ops, *${parentTitle}*, deu um cochilo aqui! Manda de novo bem curtinho. 🍼`,
       action: "error",
     };
   }
@@ -462,10 +487,22 @@ export async function processWhatsAppCommand(input: {
     return { shouldReply: false, NumeroDestino: sender.numero, nome: sender.nome, action: "ignore" };
   }
 
+  if (command.intent === "ask_bill_info") {
+    const reply = `👶 ${command.reply}`;
+    await saveChatTurn(userId, sender.numero, sender.nome, text, command.reply);
+    return {
+      shouldReply: true,
+      NumeroDestino: sender.numero,
+      nome: sender.nome,
+      reply,
+      action: "ask_bill_info",
+    };
+  }
+
   if (command.intent === "question") {
     const financialData = await buildFinancialDataForAI(userId);
-    const aiAnswer = await getAIChatResponse(text, financialData, chatHistory);
-    const reply = `👶 *Pedrinho:* ${aiAnswer}`;
+    const aiAnswer = await getAIChatResponse(text, financialData, chatHistory, parentTitle);
+    const reply = `👶 ${aiAnswer}`;
     await saveChatTurn(userId, sender.numero, sender.nome, text, aiAnswer);
 
     return {
@@ -478,12 +515,14 @@ export async function processWhatsAppCommand(input: {
   }
 
   if (command.intent === "help") {
+    const reply = `👶 Oi, *${parentTitle}*! Pedrinho na área 🍼 Pode pedir: cadastrar conta, pagar conta, lançar receita ou perguntar qualquer coisa das nossas finanças!`;
+    await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
     return {
       shouldReply: true,
       NumeroDestino: sender.numero,
       nome: sender.nome,
       action: "help",
-      reply: `👶 Oi, *${sender.nome}*! Aqui é o *Pedrinho*, o consultor financeiro de 3 meses da família! 🍼💰\n\nPode mandar assim que eu resolvo rapidinho:\n• *Lançar conta:* _"Lança conta Mercado 350 dia 15"_\n• *Parcelada:* _"Parcela TV 10x de 250"_\n• *Pagar conta:* _"Paguei a energia no pix"_\n• *Receita:* _"Recebi 1500 de freela"_\n• *Resumo:* _"Quanto falta pagar esse mês?"_\n• *Perguntar:* _"Pedrinho, onde estamos gastando mais?"_`,
+      reply,
     };
   }
 
@@ -491,20 +530,19 @@ export async function processWhatsAppCommand(input: {
 
   if (command.intent === "summary") {
     const nextUnpaid = summaryBefore.unpaidBills
-      .slice(0, 5)
+      .slice(0, 6)
       .map((b) => {
-        const inst = b.isInstallment && b.totalInstallments ? ` (${b.currentInstallment || 1}/${b.totalInstallments})` : "";
-        return `• ${b.name}${inst} — *${formatBRL(Number(b.amount))}*`;
+        const due = b.dueDate
+          ? String(b.dueDate).split("T")[0].split("-").reverse().slice(0, 2).join("/")
+          : `dia ${b.dueDay}`;
+        const inst = b.isInstallment && b.totalInstallments ? ` • Parcela ${b.currentInstallment || 1}/${b.totalInstallments}` : "";
+        return `• *${b.name}* — ${formatBRL(Number(b.amount))} (${due}${inst})`;
       })
       .join("\n");
 
     const reply = [
-      `📊 *Resumo do Mês (${String(today.month).padStart(2, "0")}/${today.year})*`,
-      ``,
-      `• Total de contas: *${formatBRL(summaryBefore.total)}*`,
-      `• ✅ Já pago: *${formatBRL(summaryBefore.paid)}*`,
-      `• 🟡 *Falta pagar:* *${formatBRL(summaryBefore.remaining)}* (${summaryBefore.unpaidBills.length} pendente(s))`,
-      nextUnpaid ? `\n*Próximas pendentes:*\n${nextUnpaid}` : `\n🎉 *Tudo quitado neste mês!*`,
+      `👶 *${parentTitle}*, falta pagar *${formatBRL(summaryBefore.remaining)}* (já pago: ${formatBRL(summaryBefore.paid)}):`,
+      nextUnpaid || `🎉 Tudo quitado! Sobrou pro meu leitinho 🍼`,
     ].join("\n");
 
     await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
@@ -553,12 +591,15 @@ export async function processWhatsAppCommand(input: {
         message: `[WhatsApp - ${sender.nome}] Conta parcelada "${command.name}" (${command.totalInstallments}x de ${formatBRL(command.amount)})`,
       });
 
+      const reply = `✅ *${command.name}* — *${formatBRL(command.amount)}* • Venc. ${startIso.split("-").reverse().join("/")} • *Parcela 1 de ${command.totalInstallments}* (Total ${formatBRL(command.amount * command.totalInstallments)}).\n👶 Anotado, *${parentTitle}*! Maneira nas parcelas pro meu leitinho não faltar 🍼`;
+      await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
+
       return {
         shouldReply: true,
         NumeroDestino: sender.numero,
         nome: sender.nome,
         action: "create_bill",
-        reply: `✅ *Parcelamento cadastrado!*\n\n• *${command.name}*\n• ${command.totalInstallments}x de *${formatBRL(command.amount)}* (Total: ${formatBRL(command.amount * command.totalInstallments)})\n• 1ª parcela em ${startIso.split("-").reverse().join("/")}`,
+        reply,
       };
     }
 
@@ -588,14 +629,16 @@ export async function processWhatsAppCommand(input: {
       message: `[WhatsApp - ${sender.nome}] Conta "${created.name}" (${formatBRL(command.amount)}) criada`,
     });
 
-    const tipoLabel = command.isRecurring ? `Fixa (todo dia ${dueDayVal})` : `Vencimento ${dueDateStr!.split("-").reverse().join("/")}`;
+    const tipoLabel = command.isRecurring ? `Fixa (dia ${dueDayVal})` : `Venc. ${dueDateStr!.split("-").reverse().join("/")}`;
+    const reply = `✅ *${created.name}* — *${formatBRL(command.amount)}* • ${tipoLabel}.\n👶 Cadastrado, *${parentTitle}*! Economiza aí pras minhas fraldas 😎`;
+    await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
 
     return {
       shouldReply: true,
       NumeroDestino: sender.numero,
       nome: sender.nome,
       action: "create_bill",
-      reply: `✅ *Conta cadastrada!*\n\n• *${created.name}* — *${formatBRL(command.amount)}*\n• ${tipoLabel}${matchedCategory ? `\n• Categoria: ${matchedCategory.name}` : ""}`,
+      reply,
     };
   }
 
@@ -617,7 +660,7 @@ export async function processWhatsAppCommand(input: {
         NumeroDestino: sender.numero,
         nome: sender.nome,
         action: "pay_bill_not_found",
-        reply: `Não encontrei nenhuma conta pendente parecida com *"${command.billQuery}"* neste mês.${suggestions ? `\n\n*Contas pendentes:*\n${suggestions}` : ""}`,
+        reply: `👶 Não achei *"${command.billQuery}"* pendente, *${parentTitle}*.${suggestions ? `\n${suggestions}` : ""}`,
       };
     }
 
@@ -653,15 +696,18 @@ export async function processWhatsAppCommand(input: {
     const summaryAfter = await getMonthRemainingSummary(userId);
     const instLabel =
       targetBill.isInstallment && targetBill.totalInstallments
-        ? ` _(Parcela ${targetBill.currentInstallment || 1} de ${targetBill.totalInstallments})_`
+        ? ` • Parcela ${targetBill.currentInstallment || 1}/${targetBill.totalInstallments}`
         : "";
+
+    const reply = `✅ *${targetBill.name}* (${formatBRL(Number(targetBill.amount))}${instLabel}) paga via ${method.toUpperCase()}!\n👶 Boa, *${parentTitle}*! Falta *${formatBRL(summaryAfter.remaining)}* no mês 🍼`;
+    await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
 
     return {
       shouldReply: true,
       NumeroDestino: sender.numero,
       nome: sender.nome,
       action: "pay_bill",
-      reply: `✅ *Pagamento registrado!*\n\n• *${targetBill.name}*${instLabel} — *${formatBRL(Number(targetBill.amount))}*\n• Forma: ${method.toUpperCase()}\n\n💵 *Falta pagar no mês:* ${formatBRL(summaryAfter.remaining)} (${summaryAfter.unpaidBills.length} pendente(s))`,
+      reply,
     };
   }
 
@@ -688,12 +734,15 @@ export async function processWhatsAppCommand(input: {
       message: `[WhatsApp - ${sender.nome}] Receita "${createdIncome.description}" (${formatBRL(command.amount)}) cadastrada`,
     });
 
+    const reply = `✅ *${createdIncome.description}* (+${formatBRL(command.amount)}) lançada!\n👶 Aí sim, *${parentTitle}*! Já garante meu leitinho premium 🍼😎`;
+    await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
+
     return {
       shouldReply: true,
       NumeroDestino: sender.numero,
       nome: sender.nome,
       action: "create_income",
-      reply: `✅ *Receita cadastrada!*\n\n• *${createdIncome.description}* — *${formatBRL(command.amount)}*\n• Fonte: ${createdIncome.source}`,
+      reply,
     };
   }
 

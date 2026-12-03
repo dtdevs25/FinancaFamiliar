@@ -69,37 +69,27 @@ function isWithinBusinessHours(): boolean {
   return hour >= 8 && hour < 19; // 08:00 às 18:59 horário de Brasília
 }
 
-function buildBillMessage(recipientName: string, bills: ReminderBill[]): string {
-  const appUrl = (process.env.APP_URL || "https://financeiro.ehspro.com.br").replace(/\/+$/, "");
+function getParentTitle(nome: string): string {
+  const n = (nome || "").toLowerCase();
+  if (n.includes("daniel")) return "Papai";
+  if (n.includes("kelly")) return "Mamãe";
+  return nome || "Papai/Mamãe";
+}
 
-  const dueToday = bills.filter((b) => b.daysUntilDue === 0);
-  const dueTomorrow = bills.filter((b) => b.daysUntilDue === 1);
-  const dueInTwoDays = bills.filter((b) => b.daysUntilDue === 2);
+function buildBillMessage(recipientName: string, bills: ReminderBill[]): string {
+  const parent = getParentTitle(recipientName);
   const total = bills.reduce((sum, b) => sum + b.amount, 0);
 
   const formatLine = (b: ReminderBill) => {
-    const parcela = b.installmentLabel ? ` _(${b.installmentLabel})_` : "";
-    return `• *${b.name}*${parcela} — *${formatBRL(b.amount)}*`;
+    const parcela = b.installmentLabel ? ` • ${b.installmentLabel}` : "";
+    return `• *${b.name}* — *${formatBRL(b.amount)}* (${b.dueLabel}${parcela})`;
   };
 
-  const sections: string[] = [];
-  sections.push(`👶 Oi, *${recipientName}*! Aqui é o *Pedrinho*! 🍼💰`);
-  sections.push(`Dei uma pausa na mamadeira pra avisar das contas próximas do vencimento no *Santos Finance*:`);
-
-  if (dueToday.length > 0) {
-    sections.push(`\n🔴 *Vence HOJE:*\n${dueToday.map(formatLine).join("\n")}`);
-  }
-  if (dueTomorrow.length > 0) {
-    sections.push(`\n🟠 *Vence AMANHÃ:*\n${dueTomorrow.map(formatLine).join("\n")}`);
-  }
-  if (dueInTwoDays.length > 0) {
-    sections.push(`\n🟡 *Vence em 2 dias:*\n${dueInTwoDays.map(formatLine).join("\n")}`);
-  }
-
-  sections.push(`\n💵 *Total pendente nesses dias:* ${formatBRL(total)}`);
-  sections.push(`🔗 Acesse para dar baixa: ${appUrl}/contas`);
-
-  return sections.join("\n");
+  return [
+    `👶 Oi, *${parent}*! Pedrinho na área 🍼`,
+    bills.map(formatLine).join("\n"),
+    `💵 Total: *${formatBRL(total)}* — paga certinho pra não faltar pro meu leitinho! 😎`,
+  ].join("\n");
 }
 
 async function collectUpcomingBills(userId: string): Promise<ReminderBill[]> {
@@ -257,8 +247,9 @@ export const whatsappReminderService = {
     let sentCount = 0;
 
     for (const target of targets) {
+      const parent = getParentTitle(target.nome);
       const mensagemSugerida = isTestFallback
-        ? `👶 Oi, *${target.nome}*! Aqui é o *Pedrinho*! 🍼✅\n\nTeste de conexão do *Santos Finance* realizado com sucesso!\nNo momento não tem nenhuma conta vencendo nos próximos 2 dias (já sobra mais pras minhas fraldas! 😄).\n\nTodo dia às *09:00* eu aviso vocês por aqui quando tiver vencimento chegando. 💰`
+        ? `👶 Oi, *${parent}*! Pedrinho aqui 🍼 Tudo conectado e sem contas vencendo nos próximos 2 dias — sobrou pro meu leitinho! 😎`
         : buildBillMessage(target.nome, upcomingBills);
 
       const payload = {

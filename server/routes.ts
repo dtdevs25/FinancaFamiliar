@@ -1154,8 +1154,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { message, history } = parsed.data;
       const { getAIChatResponse } = await import("./services/aiAssistant");
 
-      const financialData = await getAIFinancialDataContext(userId);
-      const responseText = await getAIChatResponse(message, financialData, history);
+      const [financialData, currentUser] = await Promise.all([
+        getAIFinancialDataContext(userId),
+        storage.getUser(userId),
+      ]);
+      const firstName = (currentUser?.firstName || "").toLowerCase();
+      const parentTitle = firstName.includes("daniel")
+        ? "Papai"
+        : firstName.includes("kelly")
+          ? "Mamãe"
+          : currentUser?.firstName || "Papai/Mamãe";
+      const responseText = await getAIChatResponse(message, financialData, history, parentTitle);
 
       res.json({ response: responseText });
     } catch (error: any) {
