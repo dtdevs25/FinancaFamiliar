@@ -1,12 +1,12 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import type { Income, IncomeSource } from "@shared/schema";
+import type { Income, IncomeSource, Bill, Category } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ExpandButton } from "@/components/ui/expand-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DollarSign, Plus, User, Wallet, Pencil, Calendar, X, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { DollarSign, Plus, User, Wallet, Pencil, Calendar, X, Trash2, ChevronLeft, ChevronRight, CreditCard } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { apiRequest } from "@/lib/queryClient";
@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import IncomeSourceManagementModal from "@/components/modals/IncomeSourceManagementModal";
 import AddIncomeModal from "@/components/modals/AddIncomeModal";
 import EditIncomeModal from "@/components/modals/EditIncomeModal";
+import CreditCardStatementModal from "@/components/modals/CreditCardStatementModal";
 
 export default function IncomePage() {
     const { user } = useAuth();
@@ -24,6 +25,7 @@ export default function IncomePage() {
     const [showAddModal, setShowAddModal] = useState(false);
     const [editingIncome, setEditingIncome] = useState<Income | null>(null);
     const [deletingIncome, setDeletingIncome] = useState<Income | null>(null);
+    const [selectedBenefitCard, setSelectedBenefitCard] = useState<Bill | null>(null);
     const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth().toString());
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
 
@@ -55,6 +57,24 @@ export default function IncomePage() {
         queryKey: [`/api/incomes`],
         enabled: !!user,
     });
+
+    const { data: allBills = [] } = useQuery<Bill[]>({
+        queryKey: [`/api/bills`],
+        enabled: !!user,
+    });
+
+    const { data: categories = [] } = useQuery<Category[]>({
+        queryKey: [`/api/categories`],
+        enabled: !!user,
+    });
+
+    const benefitCards = useMemo(() => {
+        return allBills.filter((b) => b.isCreditCard && b.cardType === "benefit");
+    }, [allBills]);
+
+    const benefitCardsTotal = useMemo(() => {
+        return benefitCards.reduce((sum, card) => sum + Number(card.amount || 0), 0);
+    }, [benefitCards]);
 
     const deleteIncomeMutation = useMutation({
         mutationFn: async (id: number) => {
@@ -118,7 +138,7 @@ export default function IncomePage() {
     // Calculates the total for the currently filtered view
     // Note: Recurring incomes are counted once per view. 
     // If you wanted to project them differently, logic would change, but standard behavior is "active in this month".
-    const viewTotal = filteredIncomes.reduce((sum, income) => sum + Number(income.amount), 0);
+    const viewTotal = filteredIncomes.reduce((sum, income) => sum + Number(income.amount), 0) + benefitCardsTotal;
     
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -239,6 +259,79 @@ export default function IncomePage() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-8">
+                    {/* Cartões Vale / Benefício (VR/VA) que compõem a receita mensal */}
+                    {benefitCards.length > 0 && (
+                        <Card className="overflow-hidden border border-emerald-400/25 glass rounded-3xl shadow-lg">
+                            <CardHeader className="bg-gradient-to-r from-emerald-500/15 to-transparent pb-4 border-b border-white/10">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-white bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg">
+                                            <CreditCard size={26} />
+                                        </div>
+                                        <div>
+                                            <CardTitle className="text-xl font-black uppercase tracking-tight text-white">
+                                                Cartões Vale / Benefício (VR)
+                                            </CardTitle>
+                                            <div className="flex items-center gap-2 mt-1">
+                                                <Badge variant="secondary" className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
+                                                    Depósito Mensal
+                                                </Badge>
+                                                <span className="text-[10px] text-muted-foreground font-black uppercase tracking-tighter">
+                                                    {benefitCards.length} {benefitCards.length === 1 ? "cartão" : "cartões"}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="text-right">
+                                        <span className="text-2xl font-black tracking-tight text-emerald-400 tabular-nums">
+                                            {formatCurrency(benefitCardsTotal.toString())}
+                                        </span>
+                                    </div>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-4 sm:p-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {benefitCards.map((card) => {
+                                        const monthItems = allBills.filter((item) => {
+                                            if (item.parentBillId !== card.id || !item.dueDate) return false;
+                                            const [yStr, mStr] = String(item.dueDate).split("T")[0].split("-");
+                                            return parseInt(mStr) - 1 === parseInt(selectedMonth) && parseInt(yStr) === parseInt(selectedYear);
+                                        });
+                                        const spent = monthItems.reduce((s, i) => s + Number(i.amount || 0), 0);
+                                        const deposited = Number(card.amount || 0);
+                                        const remaining = Math.max(0, deposited - spent);
+                                        return (
+                                            <div
+                                                key={card.id}
+                                                className="p-4 rounded-2xl bg-[#100520]/80 border border-emerald-400/25 flex items-center justify-between gap-3"
+                                            >
+                                                <div className="min-w-0">
+                                                    <p className="font-bold text-white text-sm truncate">🍽️ {card.name}</p>
+                                                    <p className="text-[11px] text-purple-200/70 mt-0.5 tabular-nums">
+                                                        Depósito dia {card.dueDay || 1} • Consumido: {formatCurrency(spent.toString())} •{" "}
+                                                        <span className="text-emerald-400 font-bold">Saldo: {formatCurrency(remaining.toString())}</span>
+                                                    </p>
+                                                </div>
+                                                <div className="flex items-center gap-2 shrink-0">
+                                                    <span className="font-black text-emerald-400 text-base tabular-nums">
+                                                        +{formatCurrency(deposited.toString())}
+                                                    </span>
+                                                    <ExpandButton
+                                                        size="sm"
+                                                        variant="success"
+                                                        onClick={() => setSelectedBenefitCard(card)}
+                                                        icon={<CreditCard size={14} />}
+                                                        label={`Extrato (${monthItems.length})`}
+                                                    />
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+
                     {/* Active Sources */}
                     {sources.map((source) => {
                         const sourceIncomes = getIncomesBySource(source.id);
@@ -433,6 +526,15 @@ export default function IncomePage() {
                     />
                 )
             }
+
+            <CreditCardStatementModal
+                isOpen={Boolean(selectedBenefitCard)}
+                onClose={() => setSelectedBenefitCard(null)}
+                cardBill={selectedBenefitCard}
+                categories={categories}
+                month={parseInt(selectedMonth, 10)}
+                year={parseInt(selectedYear, 10)}
+            />
             <AlertDialog open={!!deletingIncome} onOpenChange={(open) => !open && setDeletingIncome(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
