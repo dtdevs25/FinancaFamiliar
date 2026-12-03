@@ -29,6 +29,14 @@ const commandSchema = z.discriminatedUnion("intent", [
     description: z.string().max(255).optional().nullable(),
   }),
   z.object({
+    intent: z.literal("update_bill"),
+    billQuery: z.string().min(1).max(120),
+    newName: z.string().min(1).max(120).optional().nullable(),
+    newAmount: z.number().positive().max(999999.99).optional().nullable(),
+    newDueDay: z.number().int().min(1).max(31).optional().nullable(),
+    newDueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
+  }),
+  z.object({
     intent: z.literal("pay_bill"),
     billQuery: z.string().min(1).max(120),
     paymentMethod: z.string().max(40).optional().nullable(),
@@ -44,10 +52,24 @@ const commandSchema = z.discriminatedUnion("intent", [
     amount: z.number().positive().max(999999.99),
     sourceName: z.string().max(80).optional().nullable(),
     isRecurring: z.boolean().optional().default(false),
+    receiptDay: z.number().int().min(1).max(31).optional().nullable(),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
   }),
   z.object({
-    intent: z.literal("ask_bill_info"),
+    intent: z.literal("update_income"),
+    incomeQuery: z.string().min(1).max(120),
+    newDescription: z.string().min(1).max(120).optional().nullable(),
+    newAmount: z.number().positive().max(999999.99).optional().nullable(),
+    newSourceName: z.string().max(80).optional().nullable(),
+    newReceiptDay: z.number().int().min(1).max(31).optional().nullable(),
+    newDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
+  }),
+  z.object({
+    intent: z.literal("delete_income"),
+    incomeQueries: z.array(z.string().min(1).max(120)).min(1).max(10),
+  }),
+  z.object({
+    intent: z.literal("ask_info"),
     reply: z.string().min(1).max(400),
   }),
   z.object({
@@ -276,6 +298,9 @@ async function parseIntentWithAI(
   message: string,
   categories: string[],
   unpaidBillNames: string[],
+  allBillsSummary: string[],
+  incomesSummary: string[],
+  incomeSourceNames: string[],
   history: ChatMessage[],
   parentTitle: string
 ): Promise<ParsedCommand> {
@@ -286,17 +311,19 @@ Quem está falando agora: ${parentTitle}.
 
 Analise o HISTÓRICO RECENTE + a MENSAGEM ATUAL e retorne UM JSON estrito seguindo exatamente um destes schemas:
 
-1) Perguntar dados faltantes para cadastrar conta (USE SEMPRE que ${parentTitle} quiser cadastrar uma conta e FALTAR qualquer um destes 4 itens, considerando também o histórico):
-   - Nome da conta
-   - Valor
-   - Dia/data de vencimento
-   - Tipo (única, fixa/todo mês, ou parcelada + quantas parcelas)
+1) Perguntar dados faltantes ou confirmar ambiguidade (USE SEMPRE que faltar algum detalhe obrigatório para a ação pedida, juntando histórico + mensagem atual):
+   - Para CADASTRAR CONTA: precisa dos 4 itens -> Nome, Valor, Dia/data de vencimento, Tipo (única, fixa/todo mês, ou parcelada + nº parcelas).
+   - Para CADASTRAR RECEITA: precisa dos 4 itens -> Descrição/origem (ex: Salário, Freela, Pix), Valor, Tipo (fixa todo mês ou única/avulsa), Dia/data do recebimento.
+   - Para EDITAR CONTA ou RECEITA: precisa saber QUAL conta/receita e O QUE mudar (novo valor, nome ou data).
+   - Para PAGAR CONTA: se não disse qual conta, pergunte qual.
+   - Para APAGAR CONTA: se não disse qual conta, pergunte; se a conta na lista abaixo estiver marcada como "(parcelada)" e ${parentTitle} NÃO deixou claro se quer apagar só 1 parcela ou todas as parcelas, pergunte antes!
+   - Para APAGAR RECEITA: se não disse qual receita, pergunte qual.
 {
-  "intent": "ask_bill_info",
-  "reply": "Pergunta CURTA e sarrista do Pedrinho chamando de ${parentTitle}, pedindo APENAS o que falta"
+  "intent": "ask_info",
+  "reply": "Pergunta CURTA (1-2 linhas) e sarrista do Pedrinho chamando de ${parentTitle}, pedindo APENAS o que falta"
 }
 
-2) Criar conta/despesa (SOMENTE quando já tiver os 4 itens: nome, valor, vencimento e tipo, juntando histórico + mensagem atual):
+2) Criar conta/despesa (SOMENTE quando já tiver nome, valor, vencimento e tipo):
 {
   "intent": "create_bill",
   "name": "Nome curto da conta",
@@ -310,18 +337,28 @@ Analise o HISTÓRICO RECENTE + a MENSAGEM ATUAL e retorne UM JSON estrito seguin
   "description": "Observação opcional ou null"
 }
 Regras para create_bill:
-- Se falar "10x de 200", use isInstallment=true, totalInstallments=10, amount=200 (valor de cada parcela), isRecurring=false.
-- Se falar "fixa" ou "todo mês", use isRecurring=true, dueDay=dia (1..31).
-- Se falar "dia 15" (única/parcelada), monte dueDate="${today.year}-${String(today.month).padStart(2, "0")}-15".
+- "10x de 200" -> isInstallment=true, totalInstallments=10, amount=200 (valor de cada parcela), isRecurring=false.
+- "fixa" / "todo mês" -> isRecurring=true, dueDay=dia (1..31).
+- "dia 15" (única/parcelada) -> dueDate="${today.year}-${String(today.month).padStart(2, "0")}-15".
 
-3) Marcar conta como paga / lançar pagamento:
+3) Editar conta existente (SOMENTE quando souber qual conta e pelo menos 1 campo novo):
+{
+  "intent": "update_bill",
+  "billQuery": "Nome atual da conta",
+  "newName": "Novo nome ou null",
+  "newAmount": 250.00,
+  "newDueDay": 10,
+  "newDueDate": "YYYY-MM-DD ou null"
+}
+
+4) Marcar conta como paga:
 {
   "intent": "pay_bill",
   "billQuery": "Nome aproximado da conta",
   "paymentMethod": "pix | credit_card | debit_card | cash | bank_slip | checking | null"
 }
 
-4) Apagar / excluir / remover uma ou mais contas:
+5) Apagar / excluir uma ou mais contas:
 {
   "intent": "delete_bill",
   "billQueries": ["Nome da conta 1", "Nome da conta 2"],
@@ -329,36 +366,60 @@ Regras para create_bill:
 }
 Regras para delete_bill:
 - Se pedir para apagar 2 ou mais contas (ou duplicadas), coloque cada item em billQueries (ex: ["Luz", "Internet"] ou ["Teste", "Teste"]).
-- Se falar "apaga todas as parcelas de X", use deleteAllInstallments=true.
+- Se confirmar "todas as parcelas", use deleteAllInstallments=true.
 
-5) Cadastrar receita / entrada:
+6) Cadastrar receita / entrada (SOMENTE quando já tiver descrição, valor, tipo fixa/única e dia/data):
 {
   "intent": "create_income",
   "description": "Descrição da receita",
   "amount": 1500.00,
-  "sourceName": "Nome da fonte ou null",
+  "sourceName": "Nome da fonte mais próxima ou null",
   "isRecurring": false,
+  "receiptDay": 5,
   "date": "${today.iso}"
 }
+Regras para create_income:
+- Se fixa/todo mês: isRecurring=true, receiptDay=dia (1..31), date=null.
+- Se única/avulsa: isRecurring=false, date="YYYY-MM-DD" (se falar "hoje", use "${today.iso}").
 
-6) Consultar resumo / quanto falta pagar no mês:
+7) Editar receita existente:
+{
+  "intent": "update_income",
+  "incomeQuery": "Nome/descrição atual da receita",
+  "newDescription": "Nova descrição ou null",
+  "newAmount": 3500.00,
+  "newSourceName": "Nova fonte ou null",
+  "newReceiptDay": 5,
+  "newDate": "YYYY-MM-DD ou null"
+}
+
+8) Apagar / excluir uma ou mais receitas:
+{
+  "intent": "delete_income",
+  "incomeQueries": ["Nome da receita 1"]
+}
+
+9) Consultar resumo / quanto falta pagar no mês:
 { "intent": "summary" }
 
-7) Pergunta aberta ou continuação de conversa SOBRE AS FINANÇAS (ex: "onde gastei mais?", "quanto gastei no mercado?", "e mês que vem?", "qual a maior conta?"):
+10) Pergunta aberta ou continuação de conversa SOBRE AS FINANÇAS:
 { "intent": "question" }
 
-8) Ajuda ou saudação chamando o Pedrinho (ex: "oi pedrinho", "pedrinho", "ajuda"):
+11) Ajuda ou saudação chamando o Pedrinho (ex: "oi pedrinho", "pedrinho", "ajuda"):
 { "intent": "help" }
 
-9) Mensagem aleatória sem relação com finanças e sem chamar o Pedrinho:
+12) Mensagem aleatória sem relação com finanças e sem chamar o Pedrinho:
 { "intent": "ignore" }
 
-Histórico recente da conversa (JUNTE informações de cadastro de conta das mensagens anteriores!):
+Histórico recente da conversa (JUNTE informações das mensagens anteriores para completar o comando!):
 ${history.length > 0 ? history.map((h) => `${h.role === "user" ? parentTitle : "Pedrinho"}: ${h.content}`).join("\n") : "Nenhum"}
 
 Data de hoje (Brasil): ${today.iso}.
-Categorias existentes: ${categories.join(", ") || "Geral"}.
-Contas pendentes neste mês: ${unpaidBillNames.slice(0, 30).join(", ") || "Nenhuma"}.
+Categorias de contas: ${categories.join(", ") || "Geral"}.
+Fontes de receita: ${incomeSourceNames.join(", ") || "Outros"}.
+Contas pendentes neste mês: ${unpaidBillNames.slice(0, 25).join(", ") || "Nenhuma"}.
+Todas as contas cadastradas: ${allBillsSummary.slice(0, 35).join(" | ") || "Nenhuma"}.
+Receitas cadastradas: ${incomesSummary.slice(0, 25).join(" | ") || "Nenhuma"}.
 Responda APENAS com JSON válido, sem markdown.`;
 
   const parseRaw = (raw: string): ParsedCommand => {
@@ -472,11 +533,30 @@ export async function processWhatsAppCommand(input: {
 
   const parentTitle = getParentTitle(sender.nome);
   const userId = "1"; // Contexto familiar compartilhado (FAMILY_IDS [1, 2])
-  const [categories, summaryBefore, chatHistory] = await Promise.all([
+  const [categories, summaryBefore, chatHistory, allBills, allIncomes, incomeSources] = await Promise.all([
     storage.getCategories(userId),
     getMonthRemainingSummary(userId),
     getRecentChatHistory(userId, sender.numero, 10),
+    storage.getBills(userId),
+    storage.getIncomes(userId),
+    storage.getIncomeSources(userId),
   ]);
+
+  const allBillsSummary = Array.from(
+    new Map(
+      allBills.map((b) => {
+        const key = normalizeText(b.name);
+        const tag = b.isInstallment && b.totalInstallments ? " (parcelada)" : b.isRecurring !== false ? " (fixa)" : "";
+        return [key, `${b.name}${tag}`];
+      })
+    ).values()
+  );
+
+  const incomesSummary = allIncomes.map((i) => {
+    const label = i.description || i.source || "Receita";
+    const tag = i.isRecurring !== false ? " (fixa)" : "";
+    return `${label} - ${formatBRL(Number(i.amount || 0))}${tag}`;
+  });
 
   let command: ParsedCommand;
   try {
@@ -484,6 +564,9 @@ export async function processWhatsAppCommand(input: {
       text,
       categories.map((c) => c.name),
       summaryBefore.unpaidBills.map((b) => b.name),
+      allBillsSummary,
+      incomesSummary,
+      incomeSources.map((s) => s.name),
       chatHistory,
       parentTitle
     );
@@ -502,7 +585,7 @@ export async function processWhatsAppCommand(input: {
     return { shouldReply: false, NumeroDestino: sender.numero, nome: sender.nome, action: "ignore" };
   }
 
-  if (command.intent === "ask_bill_info") {
+  if (command.intent === "ask_info") {
     const reply = `👶 ${command.reply}`;
     await saveChatTurn(userId, sender.numero, sender.nome, text, command.reply);
     return {
@@ -510,7 +593,7 @@ export async function processWhatsAppCommand(input: {
       NumeroDestino: sender.numero,
       nome: sender.nome,
       reply,
-      action: "ask_bill_info",
+      action: "ask_info",
     };
   }
 
@@ -530,7 +613,7 @@ export async function processWhatsAppCommand(input: {
   }
 
   if (command.intent === "help") {
-    const reply = `👶 Oi, *${parentTitle}*! Pedrinho na área 🍼 Pode pedir: cadastrar conta, pagar conta, apagar conta, lançar receita ou perguntar qualquer coisa das nossas finanças!`;
+    const reply = `👶 Oi, *${parentTitle}*! Pedrinho na área 🍼 Pode mandar: cadastrar/editar/pagar/apagar contas, cadastrar/editar/apagar receitas ou perguntar qualquer coisa das nossas finanças!`;
     await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
     return {
       shouldReply: true,
@@ -727,7 +810,6 @@ export async function processWhatsAppCommand(input: {
   }
 
   if (command.intent === "delete_bill") {
-    const allBills = await storage.getBills(userId);
     const removedIds = new Set<number>();
     const deletedLabels: string[] = [];
     const notFoundQueries: string[] = [];
@@ -800,20 +882,75 @@ export async function processWhatsAppCommand(input: {
     };
   }
 
+  if (command.intent === "update_bill") {
+    const qNorm = normalizeText(command.billQuery);
+    const targetBill =
+      allBills.find((b) => normalizeText(b.name) === qNorm) ||
+      allBills.find((b) => normalizeText(b.name).includes(qNorm)) ||
+      allBills.find((b) => qNorm.includes(normalizeText(b.name)));
+
+    if (!targetBill) {
+      const reply = `👶 Não achei a conta *"${command.billQuery}"* pra editar, *${parentTitle}*. Confere o nome certinho!`;
+      await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
+      return { shouldReply: true, NumeroDestino: sender.numero, nome: sender.nome, action: "update_bill_not_found", reply };
+    }
+
+    const patch: Record<string, any> = {};
+    if (command.newName) patch.name = command.newName;
+    if (command.newAmount != null) patch.amount = command.newAmount.toFixed(2);
+    if (command.newDueDate) {
+      patch.dueDate = command.newDueDate;
+      patch.dueDay = Number(command.newDueDate.split("-")[2]) || targetBill.dueDay;
+    } else if (command.newDueDay != null) {
+      patch.dueDay = command.newDueDay;
+      if (targetBill.dueDate) {
+        const parts = String(targetBill.dueDate).split("T")[0].split("-");
+        if (parts.length === 3) {
+          patch.dueDate = `${parts[0]}-${parts[1]}-${String(command.newDueDay).padStart(2, "0")}`;
+        }
+      }
+    }
+
+    const updated = await storage.updateBill(String(targetBill.id), patch);
+    await storage.createActivityLog(userId, {
+      action: "update",
+      entityType: "bill",
+      entityId: targetBill.id,
+      message: `[WhatsApp - ${sender.nome}] Conta "${updated?.name || targetBill.name}" atualizada`,
+    });
+
+    const finalBill = updated || targetBill;
+    const dueLabel = finalBill.dueDate
+      ? `Venc. ${String(finalBill.dueDate).split("T")[0].split("-").reverse().join("/")}`
+      : `Fixa (dia ${finalBill.dueDay})`;
+    const instLabel =
+      finalBill.isInstallment && finalBill.totalInstallments
+        ? ` • Parcela ${finalBill.currentInstallment || 1}/${finalBill.totalInstallments}`
+        : "";
+    const reply = `✅ *${finalBill.name}* — *${formatBRL(Number(finalBill.amount))}* • ${dueLabel}${instLabel}.\n👶 Atualizado, *${parentTitle}*! Tô de olho em cada centavo 👀🍼`;
+    await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
+    return { shouldReply: true, NumeroDestino: sender.numero, nome: sender.nome, action: "update_bill", reply };
+  }
+
   if (command.intent === "create_income") {
-    const sources = await storage.getIncomeSources(userId);
     const matchedSource = command.sourceName
-      ? sources.find((s) => normalizeText(s.name).includes(normalizeText(command.sourceName!)))
-      : sources[0];
+      ? incomeSources.find((s) => normalizeText(s.name).includes(normalizeText(command.sourceName!)))
+      : incomeSources[0];
+
+    const isRec = Boolean(command.isRecurring);
+    const incomeDate = isRec ? null : command.date || today.iso;
+    const incomeReceiptDay = isRec
+      ? command.receiptDay || (command.date ? Number(command.date.split("-")[2]) : today.day)
+      : null;
 
     const createdIncome = await storage.createIncome(userId, {
       source: matchedSource?.name || command.sourceName || "Outros",
       incomeSourceId: matchedSource?.id ?? null,
       description: command.description,
       amount: command.amount.toFixed(2),
-      isRecurring: Boolean(command.isRecurring),
-      receiptDay: command.isRecurring ? today.day : null,
-      date: command.isRecurring ? null : command.date || today.iso,
+      isRecurring: isRec,
+      receiptDay: incomeReceiptDay,
+      date: incomeDate,
     });
 
     await storage.createActivityLog(userId, {
@@ -823,7 +960,10 @@ export async function processWhatsAppCommand(input: {
       message: `[WhatsApp - ${sender.nome}] Receita "${createdIncome.description}" (${formatBRL(command.amount)}) cadastrada`,
     });
 
-    const reply = `✅ *${createdIncome.description}* (+${formatBRL(command.amount)}) lançada!\n👶 Aí sim, *${parentTitle}*! Já garante meu leitinho premium 🍼😎`;
+    const whenLabel = isRec
+      ? `Fixa (dia ${incomeReceiptDay})`
+      : `Data ${incomeDate!.split("-").reverse().join("/")}`;
+    const reply = `✅ *${createdIncome.description}* — *+${formatBRL(command.amount)}* • ${whenLabel}.\n👶 Aí sim, *${parentTitle}*! Já garante meu leitinho premium 🍼😎`;
     await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
 
     return {
@@ -831,6 +971,115 @@ export async function processWhatsAppCommand(input: {
       NumeroDestino: sender.numero,
       nome: sender.nome,
       action: "create_income",
+      reply,
+    };
+  }
+
+  if (command.intent === "update_income") {
+    const qNorm = normalizeText(command.incomeQuery);
+    const matchIncome = (i: typeof allIncomes[number]) => {
+      const d = normalizeText(i.description || "");
+      const s = normalizeText(i.source || "");
+      return d === qNorm || s === qNorm || d.includes(qNorm) || s.includes(qNorm) || (d && qNorm.includes(d));
+    };
+    const targetIncome = allIncomes.find(matchIncome);
+
+    if (!targetIncome) {
+      const reply = `👶 Não achei a receita *"${command.incomeQuery}"* pra editar, *${parentTitle}*. Confere o nome!`;
+      await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
+      return { shouldReply: true, NumeroDestino: sender.numero, nome: sender.nome, action: "update_income_not_found", reply };
+    }
+
+    const patch: Record<string, any> = {};
+    if (command.newDescription) patch.description = command.newDescription;
+    if (command.newAmount != null) patch.amount = command.newAmount.toFixed(2);
+    if (command.newSourceName) {
+      const ms = incomeSources.find((s) => normalizeText(s.name).includes(normalizeText(command.newSourceName!)));
+      patch.source = ms?.name || command.newSourceName;
+      if (ms) patch.incomeSourceId = ms.id;
+    }
+    if (command.newDate) patch.date = command.newDate;
+    if (command.newReceiptDay != null) patch.receiptDay = command.newReceiptDay;
+
+    const updated = await storage.updateIncome(String(targetIncome.id), patch);
+    await storage.createActivityLog(userId, {
+      action: "update",
+      entityType: "income",
+      entityId: targetIncome.id,
+      message: `[WhatsApp - ${sender.nome}] Receita "${updated?.description || targetIncome.description}" atualizada`,
+    });
+
+    const finalInc = updated || targetIncome;
+    const whenLabel = finalInc.isRecurring !== false
+      ? `Fixa (dia ${finalInc.receiptDay || 1})`
+      : finalInc.date
+        ? `Data ${String(finalInc.date).split("T")[0].split("-").reverse().join("/")}`
+        : "";
+    const reply = `✅ *${finalInc.description}* — *+${formatBRL(Number(finalInc.amount))}*${whenLabel ? ` • ${whenLabel}` : ""}.\n👶 Receita atualizada, *${parentTitle}*! 🍼`;
+    await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
+    return { shouldReply: true, NumeroDestino: sender.numero, nome: sender.nome, action: "update_income", reply };
+  }
+
+  if (command.intent === "delete_income") {
+    const removedIds = new Set<number>();
+    const deletedLabels: string[] = [];
+    const notFoundQueries: string[] = [];
+
+    for (const rawQuery of command.incomeQueries) {
+      const qNorm = normalizeText(rawQuery);
+      const remaining = allIncomes.filter((i) => !removedIds.has(i.id));
+      const match =
+        remaining.find((i) => normalizeText(i.description || "") === qNorm || normalizeText(i.source || "") === qNorm) ||
+        remaining.find((i) => {
+          const d = normalizeText(i.description || "");
+          const s = normalizeText(i.source || "");
+          return d.includes(qNorm) || s.includes(qNorm) || (d && qNorm.includes(d));
+        });
+
+      if (!match) {
+        notFoundQueries.push(rawQuery);
+        continue;
+      }
+
+      const deleted = await storage.deleteIncome(String(match.id));
+      if (deleted) {
+        removedIds.add(match.id);
+        const when = match.isRecurring !== false
+          ? `dia ${match.receiptDay || 1}`
+          : match.date
+            ? String(match.date).split("T")[0].split("-").reverse().slice(0, 2).join("/")
+            : "avulsa";
+        deletedLabels.push(`• *${match.description || match.source}* — ${formatBRL(Number(match.amount))} (${when})`);
+        await storage.createActivityLog(userId, {
+          action: "delete",
+          entityType: "income",
+          entityId: match.id,
+          message: `[WhatsApp - ${sender.nome}] Receita "${match.description || match.source}" (${formatBRL(Number(match.amount))}) excluída`,
+        });
+      }
+    }
+
+    let reply: string;
+    if (deletedLabels.length === 0) {
+      reply = `👶 Não achei a receita ${notFoundQueries.map((q) => `*"${q}"*`).join(", ")}, *${parentTitle}*. Confere o nome!`;
+    } else {
+      const parts = [
+        `✅ Apaguei ${deletedLabels.length} receita${deletedLabels.length > 1 ? "s" : ""}:`,
+        deletedLabels.join("\n"),
+      ];
+      if (notFoundQueries.length > 0) {
+        parts.push(`⚠️ Não encontrei: ${notFoundQueries.join(", ")}`);
+      }
+      parts.push(`👶 Feito, *${parentTitle}*! Só não apaga a verba do meu leitinho hein 😅🍼`);
+      reply = parts.join("\n");
+    }
+
+    await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
+    return {
+      shouldReply: true,
+      NumeroDestino: sender.numero,
+      nome: sender.nome,
+      action: deletedLabels.length > 0 ? "delete_income" : "delete_income_not_found",
       reply,
     };
   }
