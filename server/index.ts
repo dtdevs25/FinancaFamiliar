@@ -84,6 +84,23 @@ app.use((req, res, next) => {
     });
 
     console.log('Calendar sync cron jobs scheduled (00:00, 07:00)');
+
+    // Lembretes de contas via WhatsApp (n8n) às 09:00 horário de Brasília (horário comercial)
+    const { whatsappReminderService } = await import('./services/whatsappReminderService');
+    if (whatsappReminderService.isConfigured()) {
+      cron.schedule(
+        '0 9 * * *',
+        () => {
+          console.log('Running scheduled WhatsApp bill reminders (09:00 BRT)');
+          whatsappReminderService
+            .sendUpcomingBillReminders()
+            .then((result) => console.log('[WhatsApp n8n] Resultado:', result))
+            .catch((err) => console.error('[WhatsApp n8n] Erro no cron:', err));
+        },
+        { timezone: 'America/Sao_Paulo' }
+      );
+      console.log('WhatsApp bill reminder cron scheduled (09:00 America/Sao_Paulo)');
+    }
   } catch (e) {
     console.error('Failed to setup cron jobs:', e);
   }

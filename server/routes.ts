@@ -1403,6 +1403,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Disparo manual / teste de lembretes WhatsApp via n8n
+  app.post("/api/whatsapp/test", isAuthenticated, validateCSRFToken, async (req, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const { whatsappReminderService } = await import("./services/whatsappReminderService");
+
+      if (!whatsappReminderService.isConfigured()) {
+        return res.status(400).json({ message: "Variável WEBHOOK_N8N não configurada no servidor." });
+      }
+
+      const result = await whatsappReminderService.sendUpcomingBillReminders({
+        userId,
+        force: true,
+        ignoreBusinessHours: true,
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Erro ao disparar lembrete WhatsApp:", error);
+      res.status(500).json({ message: "Erro ao disparar lembrete via WhatsApp" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
