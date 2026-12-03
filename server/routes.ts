@@ -922,11 +922,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Notifications routes
+  // Notifications routes (registra apenas disparos automáticos do WhatsApp)
   app.get("/api/notifications", isAuthenticated, async (req, res) => {
     try {
       const userId = getAuthenticatedUserId(req);
-      await storage.checkBillNotifications(userId);
       const { isRead } = req.query;
       const notifications = await storage.getNotifications(
         userId,

@@ -273,11 +273,32 @@ export const whatsappReminderService = {
 
         if (!res.ok) {
           console.error(`[WhatsApp n8n] Falha ao enviar para ${target.nome}: HTTP ${res.status}`);
+          if (!isTestFallback) {
+            await storage.createNotification(userId, {
+              title: `Falha no WhatsApp • ${parent}`,
+              message: `Não foi possível enviar o lembrete automático (${upcomingBills.length} conta(s) • HTTP ${res.status}).`,
+              type: "error",
+            }).catch(() => {});
+          }
         } else {
           sentCount++;
+          if (!isTestFallback) {
+            await storage.createNotification(userId, {
+              title: `WhatsApp enviado • ${parent}`,
+              message: mensagemSugerida,
+              type: "success",
+            }).catch(() => {});
+          }
         }
       } catch (err) {
         console.error(`[WhatsApp n8n] Erro de rede ao enviar para ${target.nome}:`, err);
+        if (!isTestFallback) {
+          await storage.createNotification(userId, {
+            title: `Falha no WhatsApp • ${parent}`,
+            message: `Erro de conexão ao enviar o lembrete automático (${upcomingBills.length} conta(s)).`,
+            type: "error",
+          }).catch(() => {});
+        }
       }
     }
 

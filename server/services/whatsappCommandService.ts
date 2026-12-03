@@ -34,6 +34,11 @@ const commandSchema = z.discriminatedUnion("intent", [
     paymentMethod: z.string().max(40).optional().nullable(),
   }),
   z.object({
+    intent: z.literal("delete_bill"),
+    billQueries: z.array(z.string().min(1).max(120)).min(1).max(10),
+    deleteAllInstallments: z.boolean().optional().default(false),
+  }),
+  z.object({
     intent: z.literal("create_income"),
     description: z.string().min(1).max(120),
     amount: z.number().positive().max(999999.99),
@@ -316,7 +321,17 @@ Regras para create_bill:
   "paymentMethod": "pix | credit_card | debit_card | cash | bank_slip | checking | null"
 }
 
-4) Cadastrar receita / entrada:
+4) Apagar / excluir / remover uma ou mais contas:
+{
+  "intent": "delete_bill",
+  "billQueries": ["Nome da conta 1", "Nome da conta 2"],
+  "deleteAllInstallments": false
+}
+Regras para delete_bill:
+- Se pedir para apagar 2 ou mais contas (ou duplicadas), coloque cada item em billQueries (ex: ["Luz", "Internet"] ou ["Teste", "Teste"]).
+- Se falar "apaga todas as parcelas de X", use deleteAllInstallments=true.
+
+5) Cadastrar receita / entrada:
 {
   "intent": "create_income",
   "description": "Descrição da receita",
@@ -326,16 +341,16 @@ Regras para create_bill:
   "date": "${today.iso}"
 }
 
-5) Consultar resumo / quanto falta pagar no mês:
+6) Consultar resumo / quanto falta pagar no mês:
 { "intent": "summary" }
 
-6) Pergunta aberta ou continuação de conversa SOBRE AS FINANÇAS (ex: "onde gastei mais?", "quanto gastei no mercado?", "e mês que vem?", "qual a maior conta?"):
+7) Pergunta aberta ou continuação de conversa SOBRE AS FINANÇAS (ex: "onde gastei mais?", "quanto gastei no mercado?", "e mês que vem?", "qual a maior conta?"):
 { "intent": "question" }
 
-7) Ajuda ou saudação chamando o Pedrinho (ex: "oi pedrinho", "pedrinho", "ajuda"):
+8) Ajuda ou saudação chamando o Pedrinho (ex: "oi pedrinho", "pedrinho", "ajuda"):
 { "intent": "help" }
 
-8) Mensagem aleatória sem relação com finanças e sem chamar o Pedrinho:
+9) Mensagem aleatória sem relação com finanças e sem chamar o Pedrinho:
 { "intent": "ignore" }
 
 Histórico recente da conversa (JUNTE informações de cadastro de conta das mensagens anteriores!):
@@ -515,7 +530,7 @@ export async function processWhatsAppCommand(input: {
   }
 
   if (command.intent === "help") {
-    const reply = `👶 Oi, *${parentTitle}*! Pedrinho na área 🍼 Pode pedir: cadastrar conta, pagar conta, lançar receita ou perguntar qualquer coisa das nossas finanças!`;
+    const reply = `👶 Oi, *${parentTitle}*! Pedrinho na área 🍼 Pode pedir: cadastrar conta, pagar conta, apagar conta, lançar receita ou perguntar qualquer coisa das nossas finanças!`;
     await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
     return {
       shouldReply: true,
@@ -707,6 +722,80 @@ export async function processWhatsAppCommand(input: {
       NumeroDestino: sender.numero,
       nome: sender.nome,
       action: "pay_bill",
+      reply,
+    };
+  }
+
+  if (command.intent === "delete_bill") {
+    const allBills = await storage.getBills(userId);
+    const removedIds = new Set<number>();
+    const deletedLabels: string[] = [];
+    const notFoundQueries: string[] = [];
+
+    for (const rawQuery of command.billQueries) {
+      const qNorm = normalizeText(rawQuery);
+      const remainingBills = allBills.filter((b) => !removedIds.has(b.id));
+
+      const exactMatches = remainingBills.filter((b) => normalizeText(b.name) === qNorm);
+      const partialMatches =
+        exactMatches.length > 0
+          ? exactMatches
+          : remainingBills.filter(
+              (b) => normalizeText(b.name).includes(qNorm) || qNorm.includes(normalizeText(b.name))
+            );
+
+      if (partialMatches.length === 0) {
+        notFoundQueries.push(rawQuery);
+        continue;
+      }
+
+      const targetsToDelete = command.deleteAllInstallments
+        ? partialMatches.filter((b) => normalizeText(b.name) === normalizeText(partialMatches[0].name))
+        : [partialMatches[0]];
+
+      for (const bill of targetsToDelete) {
+        const deleted = await storage.deleteBill(String(bill.id));
+        if (deleted) {
+          removedIds.add(bill.id);
+          const due = bill.dueDate
+            ? String(bill.dueDate).split("T")[0].split("-").reverse().slice(0, 2).join("/")
+            : `dia ${bill.dueDay}`;
+          const inst =
+            bill.isInstallment && bill.totalInstallments
+              ? ` • Parcela ${bill.currentInstallment || 1}/${bill.totalInstallments}`
+              : "";
+          deletedLabels.push(`• *${bill.name}* — ${formatBRL(Number(bill.amount))} (${due}${inst})`);
+          await storage.createActivityLog(userId, {
+            action: "delete",
+            entityType: "bill",
+            entityId: bill.id,
+            message: `[WhatsApp - ${sender.nome}] Conta "${bill.name}" (${formatBRL(Number(bill.amount))}) excluída`,
+          });
+        }
+      }
+    }
+
+    let reply: string;
+    if (deletedLabels.length === 0) {
+      reply = `👶 Não achei ${notFoundQueries.map((q) => `*"${q}"*`).join(", ")} no sistema, *${parentTitle}*. Confere o nome exato!`;
+    } else {
+      const parts = [
+        `✅ Apaguei ${deletedLabels.length} conta${deletedLabels.length > 1 ? "s" : ""}:`,
+        deletedLabels.join("\n"),
+      ];
+      if (notFoundQueries.length > 0) {
+        parts.push(`⚠️ Não encontrei: ${notFoundQueries.join(", ")}`);
+      }
+      parts.push(`👶 Pronto, *${parentTitle}*! Menos boleto, mais leitinho 🍼`);
+      reply = parts.join("\n");
+    }
+
+    await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
+    return {
+      shouldReply: true,
+      NumeroDestino: sender.numero,
+      nome: sender.nome,
+      action: deletedLabels.length > 0 ? "delete_bill" : "delete_bill_not_found",
       reply,
     };
   }

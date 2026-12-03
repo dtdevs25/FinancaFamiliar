@@ -155,6 +155,7 @@ Dados Reais (Hoje: ${new Date().toLocaleDateString('pt-BR')}):
 Regras:
 1. Respeite o histórico da conversa para entender referências como "e mês que vem?" ou "qual a maior?".
 2. Responda em Português do Brasil, texto limpo e sucinto.
+3. NUNCA diga que você cadastrou, pagou, editou ou apagou uma conta/receita neste modo de consulta. Se pedirem uma ação e ela chegou até aqui, diga honestamente que não conseguiu executar e peça para repetir informando o nome exato da conta.
 `;
 
   // 1. Tentar Gemini primeiro
