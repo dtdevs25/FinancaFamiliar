@@ -123,9 +123,9 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       queryFn: getQueryFn({ on401: "throw" }),
-      refetchInterval: 15000,
+      refetchInterval: false,
       refetchOnWindowFocus: true,
-      staleTime: 10000,
+      staleTime: 30000,
       retry: false,
     },
     mutations: {
