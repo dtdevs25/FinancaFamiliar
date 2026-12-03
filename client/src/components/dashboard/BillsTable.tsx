@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Calendar, Check, CheckCircle2, CreditCard, Edit, Plus, Trash2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CategoryIcon } from "@/components/ui/category-icon";
+import { ExpandButton } from "@/components/ui/expand-button";
 import CreditCardStatementModal from "@/components/modals/CreditCardStatementModal";
 import { formatCurrency, getInstallmentProgress } from "@/lib/utils";
 
@@ -340,14 +341,13 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                 </div>
               </div>
             </div>
-            <Button 
-              onClick={onAddBill} 
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-lg shadow-primary/20 flex items-center gap-2 h-10 px-5 rounded-2xl transition-all active:scale-95" 
+            <ExpandButton
+              onClick={onAddBill}
+              icon={<Plus size={18} strokeWidth={2.75} />}
+              label="Nova Conta"
+              variant="gold"
               data-testid="button-add-bill"
-            >
-              <Plus size={18} strokeWidth={3} />
-              <span className="text-sm">Nova Conta</span>
-            </Button>
+            />
           </div>
         </div>
 
@@ -499,46 +499,40 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                         </TooltipProvider>
                       </td>
                       <td className="py-5 px-6">
-                        <div className="flex items-center justify-center gap-1">
+                        <div className="flex items-center justify-center gap-1.5">
                           {bill.isCreditCard && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
+                            <ExpandButton
+                              size="sm"
+                              variant="gold"
                               onClick={() => setSelectedCardBill(bill)}
-                              className="h-8 w-8 rounded-lg text-[#f3dc88] hover:bg-[#d4af37]/20 transition-colors"
-                              title="Abrir Fatura / Lançar Compra"
-                            >
-                              <CreditCard size={15} />
-                            </Button>
+                              icon={<CreditCard size={14} />}
+                              label="Fatura"
+                            />
                           )}
-                          <Button
-                            size="icon"
-                            variant="ghost"
+                          <ExpandButton
+                            size="sm"
+                            variant="success"
                             onClick={() => handlePaymentClick(bill)}
-                            className="h-8 w-8 rounded-lg text-success hover:bg-success/10 transition-colors"
+                            icon={<CheckCircle2 size={14} />}
+                            label="Pagar"
                             data-testid={`button-mark-paid-${bill.id}`}
-                            title="Pagar"
-                          >
-                            <CheckCircle2 size={16} />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
+                          />
+                          <ExpandButton
+                            size="sm"
+                            variant="glass"
                             onClick={() => handleEditClick(bill)}
-                            className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
+                            icon={<Edit size={13} />}
+                            label="Editar"
                             data-testid={`button-edit-${bill.id}`}
-                          >
-                            <Edit size={14} />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
+                          />
+                          <ExpandButton
+                            size="sm"
+                            variant="danger"
                             onClick={() => handleDeleteClick(bill)}
-                            className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive transition-colors"
+                            icon={<Trash2 size={13} />}
+                            label="Excluir"
                             data-testid={`button-delete-${bill.id}`}
-                          >
-                            <Trash2 size={14} />
-                          </Button>
+                          />
                         </div>
                       </td>
                     </tr>

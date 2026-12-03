@@ -21,6 +21,7 @@ import { Search, Plus, Grid3X3, List, Edit, Calendar, CreditCard, Clock, CheckCi
 import AddBillModal from "@/components/modals/AddBillModal";
 import CreditCardStatementModal from "@/components/modals/CreditCardStatementModal";
 import { CategoryIcon } from "@/components/ui/category-icon";
+import { ExpandButton } from "@/components/ui/expand-button";
 import { apiRequest } from "@/lib/queryClient";
 
 export default function ContasPage() {
@@ -488,9 +489,6 @@ export default function ContasPage() {
             <div className="flex flex-wrap items-center gap-2">
               <Badge className={`${typeInfo.color} font-semibold px-3 py-1 shadow-sm`}>
                 {typeInfo.label}
-                {bill.billType === 'parcelada' && bill.totalInstallments && (
-                  <span className="ml-1 opacity-90">({bill.currentInstallment || 1} de {bill.totalInstallments})</span>
-                )}
               </Badge>
 
               <TooltipProvider>
@@ -520,15 +518,13 @@ export default function ContasPage() {
               </div>
 
               {bill.isCreditCard && (
-                <Button
-                  type="button"
+                <ExpandButton
                   size="sm"
+                  variant="gold"
                   onClick={() => setSelectedCardBill(bill)}
-                  className="h-7 px-3 rounded-full bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] font-bold text-[11px] hover:brightness-110 shadow-sm"
-                >
-                  <CreditCard className="w-3.5 h-3.5 mr-1.5" />
-                  Ver Fatura / + Compra ({bill.cardItemsCount ?? 0})
-                </Button>
+                  icon={<CreditCard size={14} />}
+                  label={`Fatura (${bill.cardItemsCount ?? 0})`}
+                />
               )}
 
               {bill.isRecurring && !bill.isCreditCard && (
@@ -598,30 +594,24 @@ export default function ContasPage() {
               />
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap">
-              <Button
-                variant="outline"
+            <div className="flex items-center justify-end gap-2">
+              <ExpandButton
                 size="sm"
+                variant="glass"
                 onClick={() => handleEditAmount(bill)}
-                className={`flex-1 min-w-[120px] transition-all duration-200 font-medium bg-transparent ${bill.isPaid
-                  ? 'text-green-700 dark:text-green-300 border-green-200 hover:border-green-600'
-                  : 'text-blue-700 dark:text-blue-300 border-blue-200 hover:border-blue-600'
-                  }`}
+                icon={<Edit size={14} />}
+                label="Ajustar Valor"
                 data-testid={`edit-${bill.id}`}
-              >
-                <Edit size={14} className="mr-2" />
-                Ajustar Valor
-              </Button>
+              />
 
-              <Button
-                variant="outline"
+              <ExpandButton
                 size="sm"
+                variant="danger"
                 onClick={() => handleDeleteClick(bill)}
-                className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200 hover:bg-red-50 dark:hover:bg-red-900/20 hover:border-red-300 dark:hover:border-red-600 group-hover:shadow-md transition-all duration-200 px-3"
+                icon={<Trash2 size={14} />}
+                label="Excluir"
                 data-testid={`delete-${bill.id}`}
-              >
-                <Trash2 size={14} />
-              </Button>
+              />
             </div>
           </div>
         </CardContent>
@@ -638,14 +628,13 @@ export default function ContasPage() {
             Organize suas contas fixas, parceladas e avulsas em um só lugar
           </p>
         </div>
-        <Button 
-          onClick={() => setIsAddModalOpen(true)} 
-          className="h-11 px-6 rounded-full bg-gradient-to-r from-[#0a2342] to-[#1a3a5f] text-white font-black text-[11px] uppercase tracking-widest shadow-xl shadow-blue-900/20 hover:scale-[1.03] hover:shadow-blue-900/30 transition-all duration-300 active:scale-95 flex items-center gap-2 border border-white/10 w-full sm:w-auto justify-center" 
+        <ExpandButton
+          onClick={() => setIsAddModalOpen(true)}
+          icon={<Plus size={18} strokeWidth={2.75} />}
+          label="Nova Conta"
+          variant="gold"
           data-testid="add-bill-button"
-        >
-          <Plus size={16} strokeWidth={3} />
-          Nova Conta
-        </Button>
+        />
       </div>
 
       <div className="flex flex-col gap-6 mb-8">

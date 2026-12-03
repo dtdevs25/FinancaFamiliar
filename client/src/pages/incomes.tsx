@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import type { Income, IncomeSource } from "@shared/schema";
 import { Button } from "@/components/ui/button";
+import { ExpandButton } from "@/components/ui/expand-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DollarSign, Plus, User, Wallet, Pencil, Calendar, X, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
@@ -200,22 +201,19 @@ export default function IncomePage() {
 
 
 
-                        <div className="flex gap-2">
-                            <Button
-                                variant="outline"
+                        <div className="flex items-center gap-2">
+                            <ExpandButton
+                                variant="glass"
                                 onClick={() => setShowSourcesModal(true)}
-                                className="h-10 px-4 rounded-full glass border-white/40 text-xs font-bold uppercase tracking-wider hover:bg-white/10"
-                            >
-                                <Wallet size={16} className="mr-2" />
-                                <span className="hidden sm:inline">Fontes</span>
-                            </Button>
-                            <Button 
-                                onClick={() => setShowAddModal(true)} 
-                                className="h-10 px-6 rounded-full bg-gradient-to-r from-[#0a2342] to-[#1a3a5f] text-white font-black text-[11px] uppercase tracking-widest shadow-xl shadow-blue-900/20 hover:scale-[1.03] transition-all"
-                            >
-                                <Plus size={16} className="mr-2" strokeWidth={3} />
-                                Nova
-                            </Button>
+                                icon={<Wallet size={16} />}
+                                label="Fontes"
+                            />
+                            <ExpandButton
+                                variant="gold"
+                                onClick={() => setShowAddModal(true)}
+                                icon={<Plus size={18} strokeWidth={2.75} />}
+                                label="Nova Receita"
+                            />
                         </div>
                     </div>
                 </div>

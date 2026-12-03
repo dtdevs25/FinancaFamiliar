@@ -156,9 +156,9 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           ? parseInt(data.parentBillId, 10)
           : null;
 
-      const resolvedCategoryId = data.categoryId
-        ? parseInt(data.categoryId, 10)
-        : (mode === 'credit_card' ? (categories[0]?.id ?? null) : null);
+      const resolvedCategoryId = mode === 'credit_card'
+        ? null
+        : (data.categoryId ? parseInt(data.categoryId, 10) : null);
 
       const payload = {
         ...data,
@@ -324,11 +324,13 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                   control={form.control}
                   name="name"
                   render={({ field }) => (
-                    <FormItem className="space-y-1 col-span-2 sm:col-span-1">
-                      <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-purple-200/70">Nome</FormLabel>
+                    <FormItem className={cn("space-y-1 col-span-2", mode !== 'credit_card' && "sm:col-span-1")}>
+                      <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-purple-200/70">
+                        {mode === 'credit_card' ? 'Nome do Cartão' : 'Nome'}
+                      </FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="Ex: Mercado"
+                          placeholder={mode === 'credit_card' ? 'Ex: Cartão Santander' : 'Ex: Mercado'}
                           className="bg-[#100520]/85 border-[#d4af37]/25 focus:border-[#d4af37] text-white h-10 text-sm rounded-xl"
                           {...field}
                         />
@@ -337,44 +339,46 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="categoryId"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1 col-span-2 sm:col-span-1">
-                      <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-purple-200/70">Categoria</FormLabel>
-                      <div className="flex gap-1.5">
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger className="bg-[#100520]/85 border-[#d4af37]/25 focus:ring-[#d4af37]/50 text-white h-10 text-sm rounded-xl flex-1">
-                              <SelectValue placeholder="Selecione" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent className="bg-[#16092b] border-[#d4af37]/30 text-purple-50">
-                            {categories.map((category) => (
-                              <SelectItem key={category.id} value={String(category.id)}>
-                                <span className="inline-flex items-center gap-2">
-                                  <CategoryIcon icon={category.icon} name={category.name} size={15} className="text-[#f3dc88]" />
-                                  <span>{category.name}</span>
-                                </span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-10 w-10 shrink-0 text-[#f3dc88] bg-[#d4af37]/15 border border-[#d4af37]/35 hover:bg-[#d4af37]/25 hover:text-white rounded-xl transition-all"
-                          onClick={() => setIsCategoryManagementOpen(true)}
-                          title="Gerenciar categorias"
-                        >
-                          <Plus className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </FormItem>
-                  )}
-                />
+                {mode !== 'credit_card' && (
+                  <FormField
+                    control={form.control}
+                    name="categoryId"
+                    render={({ field }) => (
+                      <FormItem className="space-y-1 col-span-2 sm:col-span-1">
+                        <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-purple-200/70">Categoria</FormLabel>
+                        <div className="flex gap-1.5">
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger className="bg-[#100520]/85 border-[#d4af37]/25 focus:ring-[#d4af37]/50 text-white h-10 text-sm rounded-xl flex-1">
+                                <SelectValue placeholder="Selecione" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent className="bg-[#16092b] border-[#d4af37]/30 text-purple-50">
+                              {categories.map((category) => (
+                                <SelectItem key={category.id} value={String(category.id)}>
+                                  <span className="inline-flex items-center gap-2">
+                                    <CategoryIcon icon={category.icon} name={category.name} size={15} className="text-[#f3dc88]" />
+                                    <span>{category.name}</span>
+                                  </span>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-10 w-10 shrink-0 text-[#f3dc88] bg-[#d4af37]/15 border border-[#d4af37]/35 hover:bg-[#d4af37]/25 hover:text-white rounded-xl transition-all"
+                            onClick={() => setIsCategoryManagementOpen(true)}
+                            title="Gerenciar categorias"
+                          >
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                )}
               </div>
 
               {/* Conditional Row based on Mode */}

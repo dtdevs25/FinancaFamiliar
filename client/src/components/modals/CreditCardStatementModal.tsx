@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { ExpandButton } from "@/components/ui/expand-button";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -167,15 +168,13 @@ export default function CreditCardStatementModal({
                 {formatCurrency(total)}
               </p>
             </div>
-            <Button
-              type="button"
+            <ExpandButton
               size="sm"
+              variant="gold"
               onClick={() => setShowAddForm((prev) => !prev)}
-              className="rounded-xl bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#e5c158] text-[#110622] font-bold hover:brightness-110 h-9 px-3.5 text-xs shadow-[0_4px_14px_rgba(212,175,55,0.25)]"
-            >
-              <Plus className="w-4 h-4 mr-1" />
-              {showAddForm ? "Fechar" : "Lançar Compra"}
-            </Button>
+              icon={<Plus className="w-4 h-4" />}
+              label={showAddForm ? "Fechar" : "Lançar Compra"}
+            />
           </div>
         </div>
 

@@ -482,6 +482,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = getAuthenticatedUserId(req);
       const validatedBill = insertBillSchema.parse(req.body);
 
+      // Se for cadastro de Cartão de Crédito, garante automaticamente a categoria "Cartão de Crédito"
+      if (validatedBill.isCreditCard) {
+        const userCategories = await storage.getCategories(userId);
+        let ccCategory = userCategories.find(
+          (c) =>
+            c.name
+              .toLowerCase()
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "")
+              .trim() === "cartao de credito"
+        );
+        if (!ccCategory) {
+          ccCategory = await storage.createCategory(userId, {
+            name: "Cartão de Crédito",
+            color: "#d4af37",
+            icon: "💳",
+            type: "expense",
+          });
+        }
+        validatedBill.categoryId = ccCategory.id;
+      }
+
       // Verify category ownership if categoryId is provided
       if (validatedBill.categoryId) {
         const category = await storage.getCategory(String(validatedBill.categoryId));

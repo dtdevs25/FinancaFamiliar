@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExpandButton } from "@/components/ui/expand-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -142,15 +143,14 @@ export default function NotificacoesPage() {
           {new Date(notification.createdAt).toLocaleString("pt-BR")}
         </div>
         {!notification.isRead && (
-          <Button
-            variant="outline"
+          <ExpandButton
             size="sm"
+            variant="glass"
             onClick={() => markAsReadMutation.mutate(notification.id)}
             disabled={markAsReadMutation.isPending}
-            className="h-7 px-3 rounded-full border-[#d4af37]/30 bg-white/5 text-[#f3dc88] text-[11px] font-semibold hover:bg-[#d4af37]/20"
-          >
-            Marcar lida
-          </Button>
+            icon={<CheckCircle2 className="w-3.5 h-3.5" />}
+            label="Marcar lida"
+          />
         )}
       </div>
     </div>
@@ -175,14 +175,13 @@ export default function NotificacoesPage() {
           </Badge>
 
           {unreadCount > 0 && (
-            <Button
-              variant="outline"
+            <ExpandButton
+              variant="gold"
               onClick={() => markAllAsReadMutation.mutate()}
               disabled={markAllAsReadMutation.isPending}
-              className="h-9 px-5 rounded-full border-[#d4af37]/40 bg-white/5 text-[#f3dc88] text-xs font-bold hover:bg-[#d4af37]/20 transition-all"
-            >
-              Marcar todas lidas
-            </Button>
+              icon={<CheckCircle2 className="w-4 h-4" />}
+              label="Marcar todas lidas"
+            />
           )}
         </div>
       </div>
