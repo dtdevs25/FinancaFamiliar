@@ -1466,13 +1466,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const numero = typeof req.body?.numero === "string" ? req.body.numero : "";
       const mensagem = typeof req.body?.mensagem === "string" ? req.body.mensagem : "";
+      const audioBase64 = typeof req.body?.audioBase64 === "string" ? req.body.audioBase64 : "";
+      const audioMimeType = typeof req.body?.audioMimeType === "string" ? req.body.audioMimeType : "audio/ogg";
 
-      if (!numero || !mensagem) {
-        return res.status(400).json({ shouldReply: false, message: "Campos numero e mensagem são obrigatórios" });
+      if (!numero || (!mensagem && !audioBase64)) {
+        return res.status(400).json({ shouldReply: false, message: "Campos numero e mensagem (ou audioBase64) são obrigatórios" });
       }
 
       const { processWhatsAppCommand } = await import("./services/whatsappCommandService");
-      const result = await processWhatsAppCommand({ numero, mensagem });
+      const result = await processWhatsAppCommand({ numero, mensagem, audioBase64, audioMimeType });
       res.json(result);
     } catch (error) {
       console.error("[WhatsApp Command Webhook] Erro:", error);

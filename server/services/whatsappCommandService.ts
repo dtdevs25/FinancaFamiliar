@@ -11,9 +11,77 @@ import { getAIChatResponse, type ChatMessage, type FinancialData } from "./aiAss
 const geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_STUDIO_API_KEY;
 const groqApiKey = process.env.GROQ_API_KEY;
 const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+const GROQ_WHISPER_MODEL = process.env.GROQ_WHISPER_MODEL || "whisper-large-v3-turbo";
 const GEMINI_MODEL = "gemini-2.5-flash";
 
 const ai = geminiApiKey ? new GoogleGenAI({ apiKey: geminiApiKey }) : null;
+
+async function transcribeWhatsAppAudio(rawBase64: string, rawMimeType?: string): Promise<string> {
+  const cleanBase64 = rawBase64.replace(/^data:[^;]+;base64,/, "").trim();
+  if (!cleanBase64) throw new Error("Áudio base64 vazio");
+
+  const buffer = Buffer.from(cleanBase64, "base64");
+  if (buffer.length === 0 || buffer.length > 5 * 1024 * 1024) {
+    throw new Error("Tamanho de áudio inválido (máximo 5MB)");
+  }
+
+  const baseMime = (rawMimeType || "audio/ogg").split(";")[0].trim().toLowerCase();
+  const ext = baseMime.includes("mp4") || baseMime.includes("m4a")
+    ? "m4a"
+    : baseMime.includes("mpeg") || baseMime.includes("mp3")
+      ? "mp3"
+      : baseMime.includes("wav")
+        ? "wav"
+        : "ogg";
+
+  // 1. Tentar Groq Whisper primeiro (rápido e muito preciso em PT-BR)
+  if (groqApiKey) {
+    try {
+      const form = new FormData();
+      form.append("file", new Blob([buffer], { type: baseMime }), `audio.${ext}`);
+      form.append("model", GROQ_WHISPER_MODEL);
+      form.append("language", "pt");
+      form.append("response_format", "json");
+
+      const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${groqApiKey}` },
+        body: form,
+        signal: AbortSignal.timeout(25000),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const text = String(data?.text || "").trim();
+        if (text) return text;
+      } else {
+        console.warn(`[WhatsApp Audio] Groq Whisper HTTP ${res.status}`);
+      }
+    } catch (err: any) {
+      console.warn("[WhatsApp Audio] Groq Whisper falhou, tentando Gemini:", err?.message || err);
+    }
+  }
+
+  // 2. Fallback automático para Gemini (multimodal nativo)
+  if (ai) {
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { inlineData: { mimeType: baseMime, data: cleanBase64 } },
+            { text: "Transcreva exatamente o que foi falado neste áudio em português do Brasil. Retorne apenas a transcrição limpa, sem comentários." },
+          ],
+        },
+      ],
+    });
+    const text = String(response.text || "").trim();
+    if (text) return text;
+  }
+
+  throw new Error("Nenhum provedor de transcrição disponível");
+}
 
 const commandSchema = z.discriminatedUnion("intent", [
   z.object({
@@ -513,7 +581,9 @@ async function getMonthRemainingSummary(userId: string) {
 
 export async function processWhatsAppCommand(input: {
   numero: string;
-  mensagem: string;
+  mensagem?: string;
+  audioBase64?: string;
+  audioMimeType?: string;
 }): Promise<{
   shouldReply: boolean;
   NumeroDestino: string;
@@ -526,12 +596,28 @@ export async function processWhatsAppCommand(input: {
     return { shouldReply: false, NumeroDestino: "" };
   }
 
-  const text = String(input.mensagem || "").trim();
+  const parentTitle = getParentTitle(sender.nome);
+  let text = String(input.mensagem || "").trim();
+
+  if (!text && input.audioBase64) {
+    try {
+      text = await transcribeWhatsAppAudio(input.audioBase64, input.audioMimeType);
+    } catch (err) {
+      console.error("[WhatsApp Audio] Erro ao transcrever áudio:", err);
+      return {
+        shouldReply: true,
+        NumeroDestino: sender.numero,
+        nome: sender.nome,
+        reply: `👶 Não consegui ouvir esse áudio direito, *${parentTitle}*! Manda de novo mais pertinho ou por texto 🍼`,
+        action: "audio_error",
+      };
+    }
+  }
+
   if (!text || text.length > 500) {
     return { shouldReply: false, NumeroDestino: sender.numero };
   }
 
-  const parentTitle = getParentTitle(sender.nome);
   const userId = "1"; // Contexto familiar compartilhado (FAMILY_IDS [1, 2])
   const [categories, summaryBefore, chatHistory, allBills, allIncomes, incomeSources] = await Promise.all([
     storage.getCategories(userId),
