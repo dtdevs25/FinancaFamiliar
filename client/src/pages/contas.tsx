@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Plus, Grid3X3, List, Edit, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Building, Zap, Wifi, Car, Phone, Utensils, GraduationCap, Heart, Gamepad2, Home, Wrench, Trash2, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Plus, Grid3X3, List, Edit, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Building, Zap, Wifi, Car, Phone, Utensils, GraduationCap, Heart, Gamepad2, Home, Wrench, Trash2, X, ChevronLeft, ChevronRight, DollarSign } from "lucide-react";
 import AddBillModal from "@/components/modals/AddBillModal";
 import CreditCardStatementModal from "@/components/modals/CreditCardStatementModal";
 import { CategoryIcon } from "@/components/ui/category-icon";
@@ -416,10 +416,12 @@ export default function ContasPage() {
                 label="Excluir"
                 data-testid={`delete-${bill.id}`}
               />
-              <div className="w-px h-6 bg-gray-300 dark:bg-gray-600"></div>
-              <Switch
-                checked={bill.isPaid}
-                onCheckedChange={(checked) => handleTogglePayment(checked, bill)}
+              <ExpandButton
+                size="sm"
+                variant={bill.isPaid ? "glass" : "success"}
+                onClick={() => handleTogglePayment(!bill.isPaid, bill)}
+                icon={<DollarSign size={14} strokeWidth={2.5} />}
+                label={bill.isPaid ? "Estornar" : "Pagar"}
                 data-testid={`toggle-${bill.id}`}
               />
             </div>
@@ -662,13 +664,12 @@ export default function ContasPage() {
                   </TooltipProvider>
                 )}
               </div>
-              <Switch
-                checked={bill.isPaid}
-                onCheckedChange={(checked) => handleTogglePayment(checked, bill)}
-                className={`${bill.isPaid
-                  ? 'data-[state=checked]:bg-green-500'
-                  : 'data-[state=unchecked]:bg-gray-300 dark:data-[state=unchecked]:bg-gray-600'
-                  } transition-colors duration-200`}
+              <ExpandButton
+                size="sm"
+                variant={bill.isPaid ? "glass" : "success"}
+                onClick={() => handleTogglePayment(!bill.isPaid, bill)}
+                icon={<DollarSign size={14} strokeWidth={2.5} />}
+                label={bill.isPaid ? "Estornar" : "Pagar"}
                 data-testid={`toggle-${bill.id}`}
               />
             </div>
@@ -843,7 +844,8 @@ export default function ContasPage() {
                 variant="ghost"
                 size="icon"
                 onClick={() => setViewMode("cards")}
-                className={`h-8 w-8 rounded-full p-0 transition-all ${viewMode === "cards" ? 'bg-[#0a2342] text-white shadow-md' : 'text-muted-foreground hover:bg-black/5'}`}
+                title="Visualizar em Cards"
+                className={`h-8 w-8 rounded-full p-0 transition-all ${viewMode === "cards" ? 'bg-[#d4af37] text-[#110622] shadow-md' : 'text-muted-foreground hover:bg-white/10'}`}
                 data-testid="view-cards"
               >
                 <Grid3X3 size={16} />
@@ -852,7 +854,8 @@ export default function ContasPage() {
                 variant="ghost"
                 size="icon"
                 onClick={() => setViewMode("list")}
-                className={`h-8 w-8 rounded-full p-0 transition-all ${viewMode === "list" ? 'bg-[#0a2342] text-white shadow-md' : 'text-muted-foreground hover:bg-black/5'}`}
+                title="Visualizar em Lista"
+                className={`h-8 w-8 rounded-full p-0 transition-all ${viewMode === "list" ? 'bg-[#d4af37] text-[#110622] shadow-md' : 'text-muted-foreground hover:bg-white/10'}`}
                 data-testid="view-list"
               >
                 <List size={16} />

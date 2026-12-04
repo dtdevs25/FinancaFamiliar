@@ -10,7 +10,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Calendar, Check, CheckCircle2, CreditCard, Edit, Plus, Trash2 } from "lucide-react";
+import { Calendar, Check, CheckCircle2, CreditCard, DollarSign, Edit, Plus, Trash2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { ExpandButton } from "@/components/ui/expand-button";
@@ -375,11 +375,11 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
           <table className="w-full">
             <thead>
               <tr className="bg-muted/30 border-b border-border/50">
-                <th className="text-left py-4 px-5 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Despesa</th>
-                <th className="text-left py-4 px-4 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Vencimento</th>
-                <th className="text-right py-4 px-4 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Valor</th>
-                <th className="text-center py-4 px-3 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Status</th>
-                <th className="text-right py-4 px-5 text-[10px] font-black text-muted-foreground uppercase tracking-widest min-w-[200px]">Ações</th>
+                <th className="text-left py-3 px-4 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Despesa</th>
+                <th className="text-left py-3 px-3 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Vencimento</th>
+                <th className="text-right py-3 px-3 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Valor</th>
+                <th className="text-center py-3 px-2 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Status</th>
+                <th className="text-right py-3 px-4 text-[10px] font-black text-muted-foreground uppercase tracking-widest">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
@@ -417,8 +417,8 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                       className="hover:bg-primary/[0.02] transition-colors group/row" 
                       data-testid={`bill-row-${bill.id}`}
                     >
-                      <td className="py-5 px-6">
-                        <div className="flex items-center gap-3">
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-2.5">
                           {(() => {
                             const cat = categories.find((c) => c.id === bill.categoryId);
                             const catColor = cat?.color || "#d4af37";
@@ -427,10 +427,11 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <div
-                                      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-white/10 shadow-sm"
+                                      className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border border-white/10 shadow-sm"
                                       style={{ backgroundColor: `${catColor}22`, color: catColor }}
+                                      title={cat?.name || "Sem categoria"}
                                     >
-                                      <CategoryIcon icon={cat?.icon} name={cat?.name} size={16} />
+                                      <CategoryIcon icon={cat?.icon} name={cat?.name} size={15} />
                                     </div>
                                   </TooltipTrigger>
                                   <TooltipContent>
@@ -440,7 +441,7 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                               </TooltipProvider>
                             );
                           })()}
-                          <div className="max-w-[180px] sm:max-w-xs">
+                          <div className="max-w-[140px] xl:max-w-[200px]">
                             <div className="flex items-center gap-2 flex-wrap mb-0.5">
                               <p className="font-bold text-sm text-foreground truncate">{bill.name}</p>
                               {bill.isCreditCard && (
@@ -489,10 +490,10 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                           </div>
                         </div>
                       </td>
-                      <td className="py-5 px-6">
+                      <td className="py-3.5 px-3 whitespace-nowrap">
                         <div className="flex flex-col">
-                          <span className="text-xs font-bold text-foreground mb-1 flex items-center gap-1.5">
-                            <Calendar size={12} className="text-primary" />
+                          <span className="text-xs font-bold text-foreground mb-0.5 flex items-center gap-1">
+                            <Calendar size={11} className="text-primary" />
                             {formatDueDate(bill)}
                           </span>
                           <span className={`text-[10px] font-extrabold uppercase tracking-tight ${billStatus.status === 'Atrasado' ? 'text-destructive' : billStatus.status === 'Pendente' ? 'text-warning' : 'text-muted-foreground'}`}>
@@ -500,18 +501,18 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                           </span>
                         </div>
                       </td>
-                      <td className="py-5 px-6 text-right">
-                        <span className="font-black text-base text-foreground tabular-nums">
+                      <td className="py-3.5 px-3 text-right whitespace-nowrap">
+                        <span className="font-black text-sm text-foreground tabular-nums">
                           {formatCurrency(bill.amount)}
                         </span>
                       </td>
-                      <td className="py-5 px-6 text-center">
+                      <td className="py-3.5 px-2 text-center">
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <div className="flex justify-center cursor-help">
+                              <div className="flex justify-center cursor-help" title={billStatus.status}>
                                 <div 
-                                  className={`w-3 h-3 rounded-full shadow-sm ring-2 ring-white dark:ring-gray-900 ${
+                                  className={`w-2.5 h-2.5 rounded-full shadow-sm ring-2 ring-white/20 ${
                                     billStatus.status === 'Pago' ? 'bg-emerald-500' : 
                                     billStatus.status === 'Atrasado' ? 'bg-rose-500' : 'bg-amber-500'
                                   }`} 
@@ -524,22 +525,22 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                           </Tooltip>
                         </TooltipProvider>
                       </td>
-                      <td className="py-4 px-5 min-w-[200px]">
-                        <div className="flex items-center justify-end gap-1.5 flex-nowrap">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
                           {bill.isCreditCard && (
                             <ExpandButton
                               size="sm"
                               variant="gold"
                               onClick={() => setSelectedCardBill(bill)}
-                              icon={<CreditCard size={14} />}
-                              label="Fatura"
+                              icon={<CreditCard size={13} />}
+                              label={bill.cardType === "benefit" ? "Extrato" : "Fatura"}
                             />
                           )}
                           <ExpandButton
                             size="sm"
                             variant="success"
                             onClick={() => handlePaymentClick(bill)}
-                            icon={<CheckCircle2 size={14} />}
+                            icon={<DollarSign size={14} strokeWidth={2.5} />}
                             label="Pagar"
                             data-testid={`button-mark-paid-${bill.id}`}
                           />
