@@ -307,6 +307,43 @@ export default function ImportInvoiceModal({
           </div>
         </div>
 
+        {/* Barra fixa de revisão (fora da área de scroll para nunca sobrepor itens) */}
+        {step === "review" && (
+          <div className="px-5 py-2.5 bg-[#120624] border-b border-[#d4af37]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <button
+                type="button"
+                onClick={toggleSelectAll}
+                title={allSelected ? "Desmarcar todos" : "Selecionar todos"}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#f3dc88] hover:text-white transition-colors"
+              >
+                {allSelected ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                {allSelected ? "Desmarcar todos" : "Selecionar todos"}
+              </button>
+              <Badge className="bg-[#d4af37]/20 text-[#f3dc88] border border-[#d4af37]/35 text-[11px]">
+                {selectedItems.length}/{reviewItems.length} selecionados
+              </Badge>
+              <span className="text-xs font-black text-white tabular-nums">
+                Total: {formatCurrency(selectedTotal)}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] uppercase tracking-wider text-purple-200/70 font-bold whitespace-nowrap">
+                Atrelar selecionados:
+              </span>
+              <Select value={defaultDestination} onValueChange={applyDestinationToSelected}>
+                <SelectTrigger className="bg-[#1b0b33]/90 border-[#d4af37]/30 text-white h-8 text-xs rounded-lg w-[195px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-[#16092b] border-[#d4af37]/30 text-purple-50">
+                  {renderDestinationOptions()}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        )}
+
         {/* Corpo rolável */}
         <div className="px-5 py-4 overflow-y-auto flex-1 space-y-4">
           {step === "upload" ? (
@@ -450,41 +487,6 @@ export default function ImportInvoiceModal({
             </>
           ) : (
             <>
-              {/* Barra de seleção e destino em massa */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-[#100520]/85 border border-[#d4af37]/30 sticky top-0 z-10">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={toggleSelectAll}
-                    title={allSelected ? "Desmarcar todos" : "Selecionar todos"}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#f3dc88] hover:text-white transition-colors"
-                  >
-                    {allSelected ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
-                    {allSelected ? "Desmarcar todos" : "Selecionar todos"}
-                  </button>
-                  <Badge className="bg-[#d4af37]/20 text-[#f3dc88] border border-[#d4af37]/35 text-[11px]">
-                    {selectedItems.length}/{reviewItems.length} selecionados
-                  </Badge>
-                  <span className="text-xs font-black text-white tabular-nums">
-                    Total: {formatCurrency(selectedTotal)}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] uppercase tracking-wider text-purple-200/70 font-bold whitespace-nowrap">
-                    Atrelar selecionados:
-                  </span>
-                  <Select value={defaultDestination} onValueChange={applyDestinationToSelected}>
-                    <SelectTrigger className="bg-[#1b0b33]/90 border-[#d4af37]/30 text-white h-8 text-xs rounded-lg w-[195px]">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-[#16092b] border-[#d4af37]/30 text-purple-50">
-                      {renderDestinationOptions()}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
               {/* Lista de itens para revisar/selecionar */}
               <div className="space-y-2.5">
                 {reviewItems.map((item) => {

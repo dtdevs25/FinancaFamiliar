@@ -35,8 +35,16 @@ function buildSystemPrompt(categories: Array<{ id: number; name: string }>, defa
 Sua tarefa é extrair TODOS os lançamentos de compras/despesas da fatura ou extrato fornecido e retornar APENAS um JSON válido (sem markdown, sem comentários, sem texto fora do JSON).
 
 REGRAS CRÍTICAS:
-1. IGNORE linhas de pagamento de fatura anterior, estornos, créditos, descontos negativos, saldo anterior, total da fatura, encargos zerados ou cabeçalhos/resumos (ex: "PAGAMENTO RECEBIDO", "PAGAMENTO FATURA", "CREDITO", "TOTAL", "SALDO"). Extraia apenas compras/despesas positivas.
-2. DETECÇÃO DE PARCELAS (MUITO IMPORTANTE):
+1. EXTRAIA TODOS os lançamentos cobrados NESTA fatura, incluindo:
+   - Compras e saques atuais (à vista e parceladas);
+   - Produtos, serviços, seguros, anuidade e tarifas (ex: "Itaú Avisa", "Anuidade", "Seguro");
+   - Encargos/juros/multas/IOF cobrados NESTA fatura com valor MAIOR QUE ZERO (ex: "Juros do rotativo", "Juros de mora", "Multa por atraso", "IOF de financiamento" > 0).
+2. IGNORE completamente:
+   - Pagamentos efetuados da fatura anterior, créditos/estornos negativos (ex: "Pagamento via conta -3.232,37", "PAGAMENTO RECEBIDO");
+   - Subtotais, totais e resumos (ex: "Total dos lançamentos", "Total de encargos", "Total desta fatura", "Saldo financiado", "Pagamento mínimo");
+   - Seções de "Compras parceladas - próximas faturas" / "Próxima fatura" / "Demais faturas" (são apenas projeções futuras, NÃO são cobranças desta fatura);
+   - Linhas com valor 0,00 ou simulações de parcelamento/rotativo.
+3. DETECÇÃO DE PARCELAS (MUITO IMPORTANTE):
    - Se a linha indicar parcela como "03/10", "3/10", "PARC 06/09", "Parcela 2 de 5", "02/12", extraia:
      - currentInstallment = número da parcela atual (ex: 3, 6, 2)
      - totalInstallments = total de parcelas (ex: 10, 9, 12)
