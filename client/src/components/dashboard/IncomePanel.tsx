@@ -1,20 +1,20 @@
-import { useState } from "react";
-import type { Income, IncomeSource } from "@shared/schema";
+import type { Bill, Income, IncomeSource } from "@shared/schema";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, Wallet } from "lucide-react";
+import { DollarSign, Utensils } from "lucide-react";
 import { useLocation } from "wouter";
 import { formatCurrency } from "@/lib/utils";
 
 interface IncomePanelProps {
   incomes: Income[];
+  bills?: Bill[];
   currentDate: Date;
   onAddIncome: () => void;
 }
 
-export default function IncomePanel({ incomes, currentDate, onAddIncome }: IncomePanelProps) {
+export default function IncomePanel({ incomes, bills = [], currentDate, onAddIncome }: IncomePanelProps) {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
 
@@ -41,10 +41,15 @@ export default function IncomePanel({ incomes, currentDate, onAddIncome }: Incom
     }
   };
 
-  // Calculate total monthly income (Recurring + One-time in current month)
-  const totalMonthlyIncome = incomes
-    .filter(i => i.isRecurring !== false || isSameMonth(String(i.date)))
-    .reduce((sum, income) => sum + Number(income.amount), 0);
+  // VR / Benefit cards (monthly deposit enters as income)
+  const benefitCards = bills.filter((b) => b.isCreditCard && b.cardType === "benefit");
+  const benefitCardsTotal = benefitCards.reduce((sum, card) => sum + Number(card.amount || 0), 0);
+
+  // Calculate total monthly income (Recurring + One-time in current month + VR deposits)
+  const totalMonthlyIncome =
+    incomes
+      .filter(i => i.isRecurring !== false || isSameMonth(String(i.date)))
+      .reduce((sum, income) => sum + Number(income.amount), 0) + benefitCardsTotal;
 
   return (
     <div className="glass animate-in overflow-hidden h-full flex flex-col rounded-3xl" style={{ animationDelay: '600ms' }}>
@@ -86,7 +91,7 @@ export default function IncomePanel({ incomes, currentDate, onAddIncome }: Incom
             return (
               <div
                 key={source.id}
-                className="rounded-lg p-4 border-l-4 bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 transition-colors"
+                className="rounded-lg p-4 border-l-4 bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-800/80 transition-colors"
                 style={{ borderLeftColor: source.color }}
               >
                 <div className="flex items-center justify-between mb-2">
@@ -103,9 +108,32 @@ export default function IncomePanel({ incomes, currentDate, onAddIncome }: Incom
               </div>
             );
           })}
+
+          {/* VR / Benefit Cards */}
+          {benefitCards.map((card) => (
+            <div
+              key={`vr-${card.id}`}
+              onClick={() => setLocation("/receitas")}
+              title={`Vale / Benefício — entra todo dia ${card.dueDay ?? "-"}. Clique para ver detalhes em Receitas.`}
+              className="rounded-lg p-4 border-l-4 border-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/15 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center justify-between mb-2 gap-2">
+                <p className="font-medium text-gray-700 dark:text-gray-200 truncate flex items-center gap-1.5" title={card.name}>
+                  <Utensils className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span className="truncate">{card.name}</span>
+                </p>
+                <Badge variant="outline" className="text-[10px] shrink-0 border-emerald-500/50 text-emerald-400">
+                  VR • Dia {card.dueDay ?? "-"}
+                </Badge>
+              </div>
+              <p className="text-xl font-bold truncate text-emerald-400">
+                {formatCurrency(String(card.amount))}
+              </p>
+            </div>
+          ))}
         </div>
 
-        {incomes.length === 0 && (
+        {incomes.length === 0 && benefitCards.length === 0 && (
           <div className="text-center py-4 text-muted-foreground">
             Nenhuma receita cadastrada.
           </div>

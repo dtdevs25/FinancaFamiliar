@@ -453,6 +453,7 @@ export default function Dashboard() {
 
           <IncomePanel
             incomes={dashboardData.incomes}
+            bills={dashboardData.bills}
             currentDate={selectedDate}
             onAddIncome={() => setIsAddIncomeModalOpen(true)}
           />
