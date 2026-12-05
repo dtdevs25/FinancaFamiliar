@@ -17,9 +17,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Plus, Grid3X3, List, Edit, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Building, Zap, Wifi, Car, Phone, Utensils, GraduationCap, Heart, Gamepad2, Home, Wrench, Trash2, X, ChevronLeft, ChevronRight, DollarSign } from "lucide-react";
+import { Search, Plus, Grid3X3, List, Edit, Calendar, CreditCard, Clock, CheckCircle, AlertCircle, Building, Zap, Wifi, Car, Phone, Utensils, GraduationCap, Heart, Gamepad2, Home, Wrench, Trash2, X, ChevronLeft, ChevronRight, DollarSign, FileUp } from "lucide-react";
 import AddBillModal from "@/components/modals/AddBillModal";
 import CreditCardStatementModal from "@/components/modals/CreditCardStatementModal";
+import ImportInvoiceModal from "@/components/modals/ImportInvoiceModal";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { ExpandButton } from "@/components/ui/expand-button";
 import { apiRequest } from "@/lib/queryClient";
@@ -29,6 +30,8 @@ export default function ContasPage() {
   const [selectedBill, setSelectedBill] = useState<any>(null);
   const [selectedCardBill, setSelectedCardBill] = useState<any>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importDefaultCardId, setImportDefaultCardId] = useState<number | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isUnpayConfirmModalOpen, setIsUnpayConfirmModalOpen] = useState(false);
@@ -736,13 +739,25 @@ export default function ContasPage() {
             Organize suas despesas fixas, parceladas, avulsas e cartões em um só lugar
           </p>
         </div>
-        <ExpandButton
-          onClick={() => setIsAddModalOpen(true)}
-          icon={<Plus size={18} strokeWidth={2.75} />}
-          label="Nova Despesa"
-          variant="gold"
-          data-testid="add-bill-button"
-        />
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <ExpandButton
+            onClick={() => {
+              setImportDefaultCardId(null);
+              setIsImportModalOpen(true);
+            }}
+            icon={<FileUp size={17} strokeWidth={2.25} />}
+            label="Importar Fatura"
+            variant="glass"
+            data-testid="import-invoice-button"
+          />
+          <ExpandButton
+            onClick={() => setIsAddModalOpen(true)}
+            icon={<Plus size={18} strokeWidth={2.75} />}
+            label="Nova Despesa"
+            variant="gold"
+            data-testid="add-bill-button"
+          />
+        </div>
       </div>
 
       <div className="flex flex-col gap-6 mb-8">
@@ -1307,6 +1322,24 @@ export default function ContasPage() {
         categories={Array.isArray(categories) ? categories : []}
         month={parseInt(selectedMonth, 10)}
         year={parseInt(selectedYear, 10)}
+        onImportInvoice={(cardId) => {
+          setSelectedCardBill(null);
+          setImportDefaultCardId(cardId);
+          setIsImportModalOpen(true);
+        }}
+      />
+
+      <ImportInvoiceModal
+        isOpen={isImportModalOpen}
+        onClose={() => {
+          setIsImportModalOpen(false);
+          setImportDefaultCardId(null);
+        }}
+        bills={Array.isArray(bills) ? bills : []}
+        categories={Array.isArray(categories) ? categories : []}
+        defaultMonth={parseInt(selectedMonth, 10)}
+        defaultYear={parseInt(selectedYear, 10)}
+        defaultCardId={importDefaultCardId}
       />
     </div>
   );

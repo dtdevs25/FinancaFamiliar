@@ -12,7 +12,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/utils";
 import type { Bill, Category } from "@shared/schema";
-import { CreditCard, Plus, Trash2, Calendar, Loader2, Receipt, Check, Pencil, X } from "lucide-react";
+import { CreditCard, Plus, Trash2, Calendar, Loader2, Receipt, Check, Pencil, X, FileUp } from "lucide-react";
 
 interface CreditCardStatementModalProps {
   isOpen: boolean;
@@ -21,6 +21,7 @@ interface CreditCardStatementModalProps {
   categories: Category[];
   month: number; // 0-indexed (0..11)
   year: number;
+  onImportInvoice?: (cardId: number) => void;
 }
 
 const MONTH_NAMES = [
@@ -35,6 +36,7 @@ export default function CreditCardStatementModal({
   categories,
   month,
   year,
+  onImportInvoice,
 }: CreditCardStatementModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -271,21 +273,32 @@ export default function CreditCardStatementModal({
                   </p>
                 </div>
               )}
-              <ExpandButton
-                size="sm"
-                variant="gold"
-                onClick={() => {
-                  if (showAddForm) {
-                    resetForm();
-                    setShowAddForm(false);
-                  } else {
-                    resetForm();
-                    setShowAddForm(true);
-                  }
-                }}
-                icon={<Plus className="w-4 h-4" />}
-                label={showAddForm ? "Fechar" : isBenefitCard ? "Lançar Consumo" : "Lançar Compra"}
-              />
+              <div className="flex items-center gap-1.5 shrink-0">
+                {onImportInvoice && (
+                  <ExpandButton
+                    size="sm"
+                    variant="glass"
+                    onClick={() => onImportInvoice(cardBill.id)}
+                    icon={<FileUp className="w-4 h-4" />}
+                    label="Importar"
+                  />
+                )}
+                <ExpandButton
+                  size="sm"
+                  variant="gold"
+                  onClick={() => {
+                    if (showAddForm) {
+                      resetForm();
+                      setShowAddForm(false);
+                    } else {
+                      resetForm();
+                      setShowAddForm(true);
+                    }
+                  }}
+                  icon={<Plus className="w-4 h-4" />}
+                  label={showAddForm ? "Fechar" : isBenefitCard ? "Lançar Consumo" : "Lançar Compra"}
+                />
+              </div>
             </div>
 
             {isBenefitCard && (

@@ -610,6 +610,157 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Importador inteligente de fatura / extrato (PDF, imagem, CSV, Excel, OFX ou texto)
+  const invoiceMulterModule = await import("multer");
+  const invoiceUpload = invoiceMulterModule.default({
+    storage: invoiceMulterModule.default.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  });
+
+  app.post(
+    "/api/bills/parse-invoice",
+    isAuthenticated,
+    validateCSRFToken,
+    invoiceUpload.single("file"),
+    async (req: any, res) => {
+      try {
+        const userId = getAuthenticatedUserId(req);
+        const categories = await storage.getCategories(userId);
+        const defaultYear = req.body?.targetYear ? parseInt(String(req.body.targetYear), 10) : new Date().getFullYear();
+
+        const { parseInvoiceWithAI } = await import("./services/invoiceParserService");
+        const items = await parseInvoiceWithAI({
+          file: req.file
+            ? {
+                buffer: req.file.buffer,
+                mimeType: req.file.mimetype,
+                originalName: req.file.originalname,
+              }
+            : undefined,
+          rawText: typeof req.body?.rawText === "string" ? req.body.rawText : undefined,
+          categories: categories.map((c) => ({ id: c.id, name: c.name })),
+          defaultYear: isNaN(defaultYear) ? new Date().getFullYear() : defaultYear,
+        });
+
+        res.json({ items });
+      } catch (error: any) {
+        console.error("Erro ao analisar fatura:", error);
+        res.status(400).json({ message: error?.message || "Não foi possível analisar a fatura." });
+      }
+    }
+  );
+
+  app.post("/api/bills/import-batch", isAuthenticated, validateCSRFToken, async (req, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const { targetMonth, targetYear, items } = req.body || {};
+
+      if (!Array.isArray(items) || items.length === 0) {
+        return res.status(400).json({ message: "Selecione ao menos um lançamento para importar." });
+      }
+      if (items.length > 200) {
+        return res.status(400).json({ message: "Limite máximo de 200 lançamentos por importação." });
+      }
+
+      const month = Number.isInteger(Number(targetMonth)) ? Number(targetMonth) : new Date().getMonth();
+      const year = Number.isInteger(Number(targetYear)) ? Number(targetYear) : new Date().getFullYear();
+
+      const allUserBills = await storage.getBills(userId);
+      const userCardsMap = new Map<number, any>();
+      for (const b of allUserBills) {
+        if (b.isCreditCard && isAllowed(b.userId, userId)) {
+          userCardsMap.set(b.id, b);
+        }
+      }
+
+      const pad = (n: number) => String(n).padStart(2, "0");
+      const lastDayOfTargetMonth = new Date(year, month + 1, 0).getDate();
+      let createdBillsCount = 0;
+
+      for (const rawItem of items) {
+        const name = String(rawItem?.name || "").trim();
+        const amountNum = Number(rawItem?.amount || 0);
+        if (!name || !isFinite(amountNum) || amountNum <= 0) continue;
+
+        const totalInst = Math.min(Math.max(Math.round(Number(rawItem?.totalInstallments) || 1), 1), 120);
+        const startInst = Math.min(Math.max(Math.round(Number(rawItem?.currentInstallment) || 1), 1), totalInst);
+        const isInstallment = totalInst > 1;
+
+        const parentBillIdNum = rawItem?.parentBillId ? Number(rawItem.parentBillId) : null;
+        const parentCard = parentBillIdNum ? userCardsMap.get(parentBillIdNum) || null : null;
+
+        let anchorDay = 10;
+        if (parentCard?.dueDay) {
+          anchorDay = Math.min(Number(parentCard.dueDay), lastDayOfTargetMonth);
+        } else if (typeof rawItem?.purchaseDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(rawItem.purchaseDate)) {
+          anchorDay = Math.min(Number(rawItem.purchaseDate.split("-")[2]) || 10, lastDayOfTargetMonth);
+        } else {
+          anchorDay = Math.min(new Date().getDate(), lastDayOfTargetMonth);
+        }
+
+        const startDate = new Date(year, month, anchorDay);
+        const formattedPurchaseDate =
+          typeof rawItem?.purchaseDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(rawItem.purchaseDate)
+            ? rawItem.purchaseDate.split("-").reverse().join("/")
+            : null;
+
+        const description = parentCard
+          ? formattedPurchaseDate
+            ? `Compra em ${formattedPurchaseDate} • ${parentCard.name}`
+            : `Compra no ${parentCard.name}`
+          : formattedPurchaseDate
+            ? `Importado • Compra em ${formattedPurchaseDate}`
+            : "Importado via fatura/extrato";
+
+        const isStandalonePaid = !parentCard && Boolean(rawItem?.isPaid);
+        const categoryId = rawItem?.categoryId ? Number(rawItem.categoryId) : parentCard?.categoryId || null;
+
+        for (let inst = startInst; inst <= totalInst; inst++) {
+          const monthOffset = inst - startInst;
+          const nextDate = addMonths(startDate, monthOffset);
+          const nextDateStr = `${nextDate.getFullYear()}-${pad(nextDate.getMonth() + 1)}-${pad(nextDate.getDate())}`;
+
+          // Se for standalone marcada como paga, só marca paga a primeira parcela gerada (a do mês atual)
+          const markPaidThis = isStandalonePaid && monthOffset === 0;
+
+          await storage.createBill(userId, {
+            name: name.slice(0, 120),
+            description,
+            amount: amountNum.toFixed(2),
+            categoryId,
+            isRecurring: false,
+            isCreditCard: false,
+            parentBillId: parentCard ? parentCard.id : null,
+            isInstallment,
+            totalInstallments: isInstallment ? totalInst : null,
+            currentInstallment: isInstallment ? inst : null,
+            originalAmount: isInstallment ? (amountNum * totalInst).toFixed(2) : null,
+            dueDate: nextDateStr,
+            dueDay: nextDate.getDate(),
+            isPaid: markPaidThis,
+            paymentDate: markPaidThis ? (rawItem?.purchaseDate || nextDateStr) : null,
+            paymentMethod: markPaidThis ? (rawItem?.paymentMethod || "debit") : null,
+            paymentSource: markPaidThis ? (rawItem?.paymentSource || null) : null,
+          } as any);
+          createdBillsCount++;
+        }
+      }
+
+      await storage.createActivityLog(userId, {
+        action: "create",
+        entityType: "bill",
+        entityId: null,
+        message: `Importação de fatura: ${items.length} lançamento(s) (${createdBillsCount} registro(s) gerados)`,
+        metadata: JSON.stringify({ targetMonth: month, targetYear: year, importedItems: items.length, createdBillsCount }),
+      });
+
+      res.status(201).json({ importedItemsCount: items.length, createdBillsCount });
+    } catch (error: any) {
+      console.error("Erro ao importar lançamentos em lote:", error);
+      res.status(400).json({ message: error?.message || "Erro ao importar lançamentos." });
+    }
+  });
+
   app.patch("/api/bills/:id", isAuthenticated, validateCSRFToken, async (req, res) => {
     try {
       const userId = getAuthenticatedUserId(req);
