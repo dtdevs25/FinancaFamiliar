@@ -537,11 +537,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      // Handle Installments: Create N bills (capped to prevent abuse/DoS)
+      // Handle Installments: Create remaining bills from currentInstallment..totalInstallments (capped to prevent abuse/DoS)
       if (validatedBill.isInstallment && validatedBill.totalInstallments && validatedBill.totalInstallments > 1) {
         if (validatedBill.totalInstallments > 120) {
           return res.status(400).json({ message: "O número máximo de parcelas permitido é 120" });
         }
+        const totalInst = validatedBill.totalInstallments;
+        const startInst = Math.min(Math.max(Number(validatedBill.currentInstallment || 1), 1), totalInst);
         const createdBills = [];
         let startDate: Date;
         if (validatedBill.dueDate) {
@@ -551,14 +553,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           startDate = new Date();
         }
 
-        for (let i = 0; i < validatedBill.totalInstallments; i++) {
-          const nextDate = addMonths(startDate, i);
+        for (let inst = startInst; inst <= totalInst; inst++) {
+          const monthOffset = inst - startInst;
+          const nextDate = addMonths(startDate, monthOffset);
           const pad = (n: number) => n.toString().padStart(2, '0');
           const nextDateStr = `${nextDate.getFullYear()}-${pad(nextDate.getMonth() + 1)}-${pad(nextDate.getDate())}`;
 
           const installmentData = {
             ...validatedBill,
-            currentInstallment: i + 1,
+            currentInstallment: inst,
             dueDate: nextDateStr,
             isRecurring: false,
             recurringStartDate: null,
@@ -575,8 +578,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           action: "create",
           entityType: "bill",
           entityId: firstBill.id,
-          message: `Conta parcelada "${firstBill.name}" criada (${validatedBill.totalInstallments}x)`,
-          metadata: JSON.stringify({ categoryId: firstBill.categoryId, totalAmount: Number(firstBill.amount) * (validatedBill.totalInstallments || 1) })
+          message: startInst > 1
+            ? `Conta parcelada "${firstBill.name}" criada (parcelas ${startInst}/${totalInst} até ${totalInst}/${totalInst})`
+            : `Conta parcelada "${firstBill.name}" criada (${totalInst}x)`,
+          metadata: JSON.stringify({
+            categoryId: firstBill.categoryId,
+            startInstallment: startInst,
+            totalInstallments: totalInst,
+            createdCount: createdBills.length,
+            totalAmount: Number(firstBill.amount) * createdBills.length
+          })
         });
 
         return res.status(201).json(firstBill);

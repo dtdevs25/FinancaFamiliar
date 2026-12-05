@@ -37,6 +37,7 @@ const billFormSchema = z.object({
   // Installments
   isInstallment: z.boolean().default(false),
   installmentsCount: z.string().optional(),
+  startInstallment: z.string().optional(),
   dueDate: z.string().optional(),
   // Credit Card
   parentBillId: z.string().optional(),
@@ -84,6 +85,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
       isRecurring: false,
       isInstallment: false,
       installmentsCount: "",
+      startInstallment: "1",
       recurringStartDate: format(new Date(), "yyyy-MM-dd"),
       recurringEndDate: undefined,
       parentBillId: "none",
@@ -108,6 +110,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           dueDay: billToEdit.dueDay ? String(billToEdit.dueDay) : "",
           isInstallment: billToEdit.isInstallment || false,
           installmentsCount: billToEdit.totalInstallments ? String(billToEdit.totalInstallments) : "",
+          startInstallment: billToEdit.currentInstallment ? String(billToEdit.currentInstallment) : "1",
           recurringStartDate: billToEdit.recurringStartDate ? format(new Date(billToEdit.recurringStartDate), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
           recurringEndDate: billToEdit.recurringEndDate ? format(new Date(billToEdit.recurringEndDate), "yyyy-MM-dd") : undefined,
           dueDate: billToEdit.dueDate ? format(new Date(billToEdit.dueDate), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
@@ -130,6 +133,7 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
           categoryId: "",
           dueDay: "",
           installmentsCount: "",
+          startInstallment: "1",
           dueDate: format(new Date(), "yyyy-MM-dd"),
           recurringStartDate: format(new Date(), "yyyy-MM-dd"),
           isRecurring: false,
@@ -190,7 +194,12 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
         parentBillId: selectedParentCardId,
         isInstallment: mode === 'installment',
         totalInstallments: mode === 'installment' && data.installmentsCount ? parseInt(data.installmentsCount) : null,
-        currentInstallment: mode === 'installment' ? 1 : null,
+        currentInstallment: mode === 'installment'
+          ? Math.min(
+              Math.max(parseInt(data.startInstallment || "1", 10) || 1, 1),
+              Math.max(parseInt(data.installmentsCount || "1", 10) || 1, 1)
+            )
+          : null,
         originalAmount: mode === 'installment' && data.installmentsCount
           ? (parseFloat(data.amount || "0") * parseInt(data.installmentsCount)).toFixed(2)
           : null,
@@ -525,25 +534,58 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                 )}
 
                 {mode === 'installment' && (
-                  <FormField
-                    control={form.control}
-                    name="installmentsCount"
-                    render={({ field }) => (
-                      <FormItem className="space-y-1">
-                        <FormLabel className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88]">Qtd. Parcelas</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min="2"
-                            max="120"
-                            placeholder="Ex: 10"
-                            className="bg-[#1b0b33]/90 border-[#d4af37]/30 focus:border-[#d4af37] h-9 text-sm text-center font-bold text-[#f3dc88] rounded-lg"
-                            {...field}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <FormField
+                      control={form.control}
+                      name="startInstallment"
+                      render={({ field }) => (
+                        <FormItem className="space-y-1">
+                          <FormLabel
+                            className="text-[10px] uppercase font-bold tracking-wider text-purple-200/80"
+                            title="A partir de qual parcela lançar (ex: 6 para começar em 6/9 sem gerar anteriores)"
+                          >
+                            Começar na
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="1"
+                              max={form.watch("installmentsCount") || "120"}
+                              placeholder="1"
+                              title="Número da parcela atual (padrão: 1)"
+                              className="bg-[#1b0b33]/90 border-[#d4af37]/25 focus:border-[#d4af37] h-9 text-sm text-center font-bold text-white rounded-lg"
+                              {...field}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="installmentsCount"
+                      render={({ field }) => (
+                        <FormItem className="space-y-1">
+                          <FormLabel
+                            className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88]"
+                            title="Quantidade total de parcelas da compra (ex: 9)"
+                          >
+                            Total (x)
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="2"
+                              max="120"
+                              placeholder="Ex: 9"
+                              title="Total de parcelas"
+                              className="bg-[#1b0b33]/90 border-[#d4af37]/30 focus:border-[#d4af37] h-9 text-sm text-center font-bold text-[#f3dc88] rounded-lg"
+                              {...field}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                 )}
 
                 {mode === 'credit_card' && (
@@ -609,17 +651,30 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
               {/* Prévia clara do parcelamento */}
               {mode === 'installment' && (() => {
                 const count = Math.min(Math.max(parseInt(form.watch("installmentsCount") || "0", 10) || 0, 0), 120);
+                const startInst = Math.min(Math.max(parseInt(form.watch("startInstallment") || "1", 10) || 1, 1), Math.max(count, 1));
+                const remainingCount = count >= startInst ? count - startInst + 1 : 0;
                 const installmentVal = parseFloat(form.watch("amount") || "0") || 0;
                 if (count < 2) return null;
                 return (
                   <div className="rounded-xl border border-[#d4af37]/35 bg-[#1b0b33]/75 px-3.5 py-2.5 text-xs space-y-1">
-                    <div className="flex items-center justify-between font-bold text-[#f3d87d]">
-                      <span>Serão criadas {count} parcelas</span>
-                      <span>Parcela 1 de {count} → {count} de {count}</span>
+                    <div className="flex items-center justify-between font-bold text-[#f3d87d] gap-2 flex-wrap">
+                      <span>
+                        {remainingCount === 1
+                          ? "Será criada 1 parcela"
+                          : `Serão criadas ${remainingCount} parcelas`}
+                      </span>
+                      <span>
+                        {startInst === count
+                          ? `Parcela ${startInst}/${count}`
+                          : `Parcela ${startInst}/${count} → ${count}/${count}`}
+                      </span>
                     </div>
-                    <div className="flex items-center justify-between text-purple-200/80">
+                    <div className="flex items-center justify-between text-purple-200/80 gap-2 flex-wrap">
                       <span>Cada parcela: <strong className="text-white">{formatCurrency(installmentVal)}</strong></span>
-                      <span>Total: <strong className="text-white">{formatCurrency(installmentVal * count)}</strong></span>
+                      <span>
+                        {startInst > 1 ? "Total restante: " : "Total: "}
+                        <strong className="text-white">{formatCurrency(installmentVal * remainingCount)}</strong>
+                      </span>
                     </div>
                   </div>
                 );

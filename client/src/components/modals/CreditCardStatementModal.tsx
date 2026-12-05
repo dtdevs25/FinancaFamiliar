@@ -45,6 +45,7 @@ export default function CreditCardStatementModal({
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [installmentsCount, setInstallmentsCount] = useState("1");
+  const [startInstallment, setStartInstallment] = useState("1");
   const getTodayIso = () => {
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
@@ -58,6 +59,7 @@ export default function CreditCardStatementModal({
     setAmount("");
     setCategoryId("");
     setInstallmentsCount("1");
+    setStartInstallment("1");
     setPurchaseDate(getTodayIso());
   };
 
@@ -103,6 +105,7 @@ export default function CreditCardStatementModal({
       if (isNaN(parsedAmount) || parsedAmount <= 0) throw new Error("Informe um valor válido");
 
       const count = Math.min(Math.max(parseInt(installmentsCount || "1", 10) || 1, 1), 120);
+      const startInst = Math.min(Math.max(parseInt(startInstallment || "1", 10) || 1, 1), count);
       const isInstallment = count > 1;
       const pad = (n: number) => String(n).padStart(2, "0");
       const lastDayOfStatementMonth = new Date(year, month + 1, 0).getDate();
@@ -124,7 +127,7 @@ export default function CreditCardStatementModal({
         isRecurring: false,
         isInstallment,
         totalInstallments: isInstallment ? count : null,
-        currentInstallment: isInstallment ? 1 : null,
+        currentInstallment: isInstallment ? startInst : null,
         originalAmount: isInstallment ? (parsedAmount * count).toFixed(2) : null,
         dueDate: statementDueDate,
         dueDay: statementDay,
@@ -385,33 +388,61 @@ export default function CreditCardStatementModal({
                   />
                 </div>
                 {!editingItem && (
-                  <div>
-                    <label className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88] block mb-1">
-                      Parcelas (1 = à vista)
-                    </label>
-                    <Input
-                      type="number"
-                      min="1"
-                      max="120"
-                      value={installmentsCount}
-                      onChange={(e) => setInstallmentsCount(e.target.value)}
-                      className="bg-[#1b0b33]/90 border-[#d4af37]/30 text-[#f3dc88] font-bold text-center h-9 text-sm rounded-lg"
-                    />
+                  <div className={parsedCount > 1 ? "grid grid-cols-2 gap-2" : ""}>
+                    <div>
+                      <label className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88] block mb-1">
+                        {parsedCount > 1 ? "Total (x)" : "Parcelas (1 = à vista)"}
+                      </label>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="120"
+                        value={installmentsCount}
+                        onChange={(e) => setInstallmentsCount(e.target.value)}
+                        className="bg-[#1b0b33]/90 border-[#d4af37]/30 text-[#f3dc88] font-bold text-center h-9 text-sm rounded-lg"
+                      />
+                    </div>
+                    {parsedCount > 1 && (
+                      <div>
+                        <label
+                          className="text-[10px] uppercase font-bold tracking-wider text-purple-200/80 block mb-1"
+                          title="Parcela inicial a lançar neste mês (ex: 6 para começar em 6/9)"
+                        >
+                          Começar na
+                        </label>
+                        <Input
+                          type="number"
+                          min="1"
+                          max={parsedCount}
+                          value={startInstallment}
+                          onChange={(e) => setStartInstallment(e.target.value)}
+                          title="Número da parcela inicial (padrão: 1)"
+                          className="bg-[#1b0b33]/90 border-[#d4af37]/25 text-white font-bold text-center h-9 text-sm rounded-lg"
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
 
-              {!editingItem && parsedCount > 1 && parsedVal > 0 && (
-                <div className="rounded-lg bg-[#1b0b33]/80 border border-[#d4af37]/30 px-3 py-2 text-xs flex items-center justify-between text-purple-200/85">
-                  <span>
-                    <strong className="text-[#f3dc88]">{parsedCount}x</strong> de{" "}
-                    <strong className="text-white">{formatCurrency(parsedVal)}</strong>
-                  </span>
-                  <span>
-                    Total: <strong className="text-white">{formatCurrency(parsedVal * parsedCount)}</strong>
-                  </span>
-                </div>
-              )}
+              {!editingItem && parsedCount > 1 && parsedVal > 0 && (() => {
+                const startInst = Math.min(Math.max(parseInt(startInstallment || "1", 10) || 1, 1), parsedCount);
+                const remainingCount = parsedCount - startInst + 1;
+                return (
+                  <div className="rounded-lg bg-[#1b0b33]/80 border border-[#d4af37]/30 px-3 py-2 text-xs flex items-center justify-between text-purple-200/85 gap-2 flex-wrap">
+                    <span>
+                      <strong className="text-[#f3dc88]">
+                        {startInst > 1 ? `${startInst}/${parsedCount} → ${parsedCount}/${parsedCount}` : `${parsedCount}x`}
+                      </strong>{" "}
+                      ({remainingCount}x de <strong className="text-white">{formatCurrency(parsedVal)}</strong>)
+                    </span>
+                    <span>
+                      {startInst > 1 ? "Restante: " : "Total: "}
+                      <strong className="text-white">{formatCurrency(parsedVal * remainingCount)}</strong>
+                    </span>
+                  </div>
+                );
+              })()}
 
               <div className="flex justify-end pt-1">
                 <ExpandButton
