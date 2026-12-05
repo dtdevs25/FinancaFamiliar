@@ -60,7 +60,7 @@ export default function AIAssistant({ userId }: AIAssistantProps) {
     <>
       <div
         className={cn(
-          "fixed bottom-20 right-5 w-[min(350px,calc(100vw-2.5rem))] h-[min(480px,calc(100vh-7rem))] bg-[#16092b]/95 backdrop-blur-2xl rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 z-50 transform origin-bottom-right border border-[#d4af37]/40",
+          "fixed bottom-20 right-5 w-[min(350px,calc(100vw-2.5rem))] h-[420px] max-h-[calc(100dvh-10.5rem)] bg-[#16092b]/95 backdrop-blur-2xl rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 z-[60] transform origin-bottom-right border border-[#d4af37]/40",
           isModalOpen ? "scale-100 opacity-100 translate-y-0" : "scale-95 opacity-0 translate-y-6 pointer-events-none"
         )}
       >
