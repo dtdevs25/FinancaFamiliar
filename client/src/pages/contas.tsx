@@ -213,6 +213,8 @@ export default function ContasPage() {
       return {
         ...bill,
         amount: statementTotal.toFixed(2),
+        isPaid: statementTotal <= 0 ? true : bill.isPaid,
+        isZeroInvoice: statementTotal <= 0,
         cardItemsCount: monthItems.length,
         billType: 'cartao',
       };
@@ -228,15 +230,16 @@ export default function ContasPage() {
     };
   });
 
+  // Na aba "Todas", ocultar cartões de crédito com fatura zerada no mês (ficam acessíveis na aba "Cartões")
   const visibleBills = typeFilter === "all"
-    ? allBillsWithType
+    ? allBillsWithType.filter((b: any) => !(b.isCreditCard && b.cardType !== "benefit" && Number(b.amount || 0) <= 0))
     : allBillsWithType.filter((b: any) => b.billType === typeFilter);
 
   const monthTotalAmount = allBillsWithType.reduce((sum: number, b: any) => sum + Number(b.amount || 0), 0);
   const monthPaidBills = allBillsWithType.filter((b: any) => b.isPaid);
   const monthPaidAmount = monthPaidBills.reduce((sum: number, b: any) => sum + Number(b.amount || 0), 0);
   const monthRemainingAmount = Math.max(0, monthTotalAmount - monthPaidAmount);
-  const monthRemainingCount = allBillsWithType.length - monthPaidBills.length;
+  const monthRemainingCount = allBillsWithType.filter((b: any) => !b.isPaid && !b.isZeroInvoice).length;
   const monthPaidPercent = monthTotalAmount > 0 ? Math.round((monthPaidAmount / monthTotalAmount) * 100) : 0;
 
   const getBillTypeInfo = (type: string) => {
@@ -416,14 +419,16 @@ export default function ContasPage() {
                 label="Excluir"
                 data-testid={`delete-${bill.id}`}
               />
-              <ExpandButton
-                size="sm"
-                variant={bill.isPaid ? "glass" : "success"}
-                onClick={() => handleTogglePayment(!bill.isPaid, bill)}
-                icon={<DollarSign size={14} strokeWidth={2.5} />}
-                label={bill.isPaid ? "Estornar" : "Pagar"}
-                data-testid={`toggle-${bill.id}`}
-              />
+              {!bill.isZeroInvoice && !(bill.isCreditCard && bill.cardType === 'benefit') && (
+                <ExpandButton
+                  size="sm"
+                  variant={bill.isPaid ? "glass" : "success"}
+                  onClick={() => handleTogglePayment(!bill.isPaid, bill)}
+                  icon={<DollarSign size={14} strokeWidth={2.5} />}
+                  label={bill.isPaid ? "Estornar" : "Pagar"}
+                  data-testid={`toggle-${bill.id}`}
+                />
+              )}
             </div>
           </div>
         </div>
@@ -619,14 +624,24 @@ export default function ContasPage() {
           <div className="space-y-4 pt-4 border-t border-gray-100/60 dark:border-gray-700/60">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className={`text-sm font-semibold ${bill.isPaid
-                  ? 'text-green-700 dark:text-green-300'
-                  : 'text-gray-600 dark:text-gray-400'
+                <span className={`text-sm font-semibold ${bill.isZeroInvoice
+                  ? 'text-purple-300/70'
+                  : bill.isCreditCard && bill.cardType === 'benefit'
+                    ? 'text-emerald-400'
+                    : bill.isPaid
+                      ? 'text-green-700 dark:text-green-300'
+                      : 'text-gray-600 dark:text-gray-400'
                   }`}>
-                  {bill.isPaid ? '✓ Pago' : 'Pendente'}
+                  {bill.isZeroInvoice
+                    ? 'Fatura zerada'
+                    : bill.isCreditCard && bill.cardType === 'benefit'
+                      ? '✓ Saldo pré-pago'
+                      : bill.isPaid
+                        ? '✓ Pago'
+                        : 'Pendente'}
                 </span>
 
-                {bill.isPaid && bill.paymentDate && (
+                {bill.isPaid && !bill.isZeroInvoice && bill.paymentDate && (
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -664,14 +679,16 @@ export default function ContasPage() {
                   </TooltipProvider>
                 )}
               </div>
-              <ExpandButton
-                size="sm"
-                variant={bill.isPaid ? "glass" : "success"}
-                onClick={() => handleTogglePayment(!bill.isPaid, bill)}
-                icon={<DollarSign size={14} strokeWidth={2.5} />}
-                label={bill.isPaid ? "Estornar" : "Pagar"}
-                data-testid={`toggle-${bill.id}`}
-              />
+              {!bill.isZeroInvoice && !(bill.isCreditCard && bill.cardType === 'benefit') && (
+                <ExpandButton
+                  size="sm"
+                  variant={bill.isPaid ? "glass" : "success"}
+                  onClick={() => handleTogglePayment(!bill.isPaid, bill)}
+                  icon={<DollarSign size={14} strokeWidth={2.5} />}
+                  label={bill.isPaid ? "Estornar" : "Pagar"}
+                  data-testid={`toggle-${bill.id}`}
+                />
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-2 flex-wrap pt-1">

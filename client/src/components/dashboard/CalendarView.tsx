@@ -136,6 +136,10 @@ export default function CalendarView({ bills, incomes }: CalendarViewProps) {
 
   const getBillsForDay = (day: number) => {
     return bills.filter(bill => {
+      // Cartão de crédito com fatura zerada no mês não gera vencimento
+      if (bill.isCreditCard && bill.cardType !== "benefit" && Number(bill.amount || 0) <= 0) {
+        return false;
+      }
       // Recorrente: verifica apenas o dia
       if (bill.isRecurring && bill.dueDay === day) return true;
       // Única: verifica data completa (Dia, Mês e Ano do calendário atual)

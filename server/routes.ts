@@ -309,7 +309,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             return {
               ...bill,
               amount: statementTotal.toFixed(2),
-              isPaid: isPaidInPeriod,
+              isPaid: statementTotal <= 0 ? true : isPaidInPeriod,
               cardItemsCount: monthCardItems.length,
             };
           }

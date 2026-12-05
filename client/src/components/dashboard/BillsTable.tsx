@@ -318,6 +318,10 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
   ];
 
   const monthBills = bills.filter((bill) => {
+    // Ocultar cartões de crédito com fatura zerada no mês (não há o que pagar)
+    if (bill.isCreditCard && bill.cardType !== "benefit" && Number(bill.amount || 0) <= 0) {
+      return false;
+    }
     const isRecurring = bill.isRecurring !== false;
     if (isRecurring && bill.dueDay !== null) {
       const billDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), bill.dueDay);
