@@ -12,7 +12,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/utils";
 import type { Bill, Category } from "@shared/schema";
-import { CreditCard, Plus, Trash2, Calendar, Loader2, Receipt, Check } from "lucide-react";
+import { CreditCard, Plus, Trash2, Calendar, Loader2, Receipt, Check, Pencil, X } from "lucide-react";
 
 interface CreditCardStatementModalProps {
   isOpen: boolean;
@@ -40,15 +40,42 @@ export default function CreditCardStatementModal({
   const queryClient = useQueryClient();
 
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingItem, setEditingItem] = useState<Bill | null>(null);
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [installmentsCount, setInstallmentsCount] = useState("1");
-  const [purchaseDate, setPurchaseDate] = useState(() => {
+  const getTodayIso = () => {
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  });
+  };
+  const [purchaseDate, setPurchaseDate] = useState(getTodayIso);
+
+  const resetForm = () => {
+    setEditingItem(null);
+    setName("");
+    setAmount("");
+    setCategoryId("");
+    setInstallmentsCount("1");
+    setPurchaseDate(getTodayIso());
+  };
+
+  const startEditItem = (item: Bill) => {
+    setEditingItem(item);
+    setName(item.name || "");
+    setAmount(String(item.amount || ""));
+    setCategoryId(item.categoryId ? String(item.categoryId) : "");
+    const match = item.description?.match(/Compra em (\d{2})\/(\d{2})\/(\d{4})/);
+    if (match) {
+      setPurchaseDate(`${match[3]}-${match[2]}-${match[1]}`);
+    } else if (item.dueDate) {
+      setPurchaseDate(String(item.dueDate).split("T")[0]);
+    } else {
+      setPurchaseDate(getTodayIso());
+    }
+    setShowAddForm(true);
+  };
 
   const { data, isLoading } = useQuery<{ card: Bill; items: Bill[]; total: number }>({
     queryKey: [`/api/bills/${cardBill?.id}/card-items`, month, year],
@@ -113,15 +140,54 @@ export default function CreditCardStatementModal({
           ? `${name} (${count}x de ${formatCurrency(parseFloat(amount))}) adicionada ao ${cardBill?.name}.`
           : `${name} (${formatCurrency(parseFloat(amount))}) adicionada ao ${cardBill?.name}.`,
       });
-      setName("");
-      setAmount("");
-      setInstallmentsCount("1");
+      resetForm();
       setShowAddForm(false);
       invalidateAll();
     },
     onError: (err: any) => {
       toast({
         title: "Erro ao lançar compra",
+        description: err.message || "Verifique os dados informados.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateItemMutation = useMutation({
+    mutationFn: async () => {
+      if (!cardBill || !editingItem) throw new Error("Lançamento inválido");
+      const parsedAmount = parseFloat(amount);
+      if (!name.trim()) throw new Error("Informe o nome da compra");
+      if (isNaN(parsedAmount) || parsedAmount <= 0) throw new Error("Informe um valor válido");
+
+      const formattedPurchaseDate = purchaseDate
+        ? purchaseDate.split("-").reverse().join("/")
+        : null;
+      const selectedCatId = categoryId
+        ? parseInt(categoryId, 10)
+        : editingItem.categoryId || cardBill.categoryId || categories[0]?.id || null;
+
+      return apiRequest("PATCH", `/api/bills/${editingItem.id}`, {
+        name: name.trim(),
+        amount: parsedAmount.toFixed(2),
+        categoryId: selectedCatId,
+        description: formattedPurchaseDate
+          ? `Compra em ${formattedPurchaseDate} • ${cardBill.name}`
+          : `Compra no ${cardBill.name}`,
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Lançamento atualizado!",
+        description: `${name} (${formatCurrency(parseFloat(amount))}) atualizado na fatura.`,
+      });
+      resetForm();
+      setShowAddForm(false);
+      invalidateAll();
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Erro ao atualizar lançamento",
         description: err.message || "Verifique os dados informados.",
         variant: "destructive",
       });
@@ -205,7 +271,15 @@ export default function CreditCardStatementModal({
               <ExpandButton
                 size="sm"
                 variant="gold"
-                onClick={() => setShowAddForm((prev) => !prev)}
+                onClick={() => {
+                  if (showAddForm) {
+                    resetForm();
+                    setShowAddForm(false);
+                  } else {
+                    resetForm();
+                    setShowAddForm(true);
+                  }
+                }}
                 icon={<Plus className="w-4 h-4" />}
                 label={showAddForm ? "Fechar" : isBenefitCard ? "Lançar Consumo" : "Lançar Compra"}
               />
@@ -234,8 +308,23 @@ export default function CreditCardStatementModal({
         <div className="px-5 py-4 overflow-y-auto space-y-4 flex-1">
           {showAddForm && (
             <div className="p-4 rounded-xl bg-[#100520]/90 border border-[#d4af37]/35 space-y-3 animate-in fade-in zoom-in-95 duration-200">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#f3dc88]">
-                Nova compra no {cardBill.name}
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#f3dc88]">
+                  {editingItem ? `Editar lançamento • ${cardBill.name}` : `Nova compra no ${cardBill.name}`}
+                </div>
+                {editingItem && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetForm();
+                      setShowAddForm(false);
+                    }}
+                    title="Cancelar edição"
+                    className="text-purple-200/70 hover:text-white transition-colors p-1 rounded-md hover:bg-white/10"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
 
               <MoneyInput
@@ -279,7 +368,7 @@ export default function CreditCardStatementModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className={`grid ${editingItem ? "grid-cols-1" : "grid-cols-2"} gap-2.5`}>
                 <div>
                   <label
                     className="text-[10px] uppercase font-bold tracking-wider text-purple-200/70 block mb-1"
@@ -295,22 +384,24 @@ export default function CreditCardStatementModal({
                     className="bg-[#1b0b33]/90 border-[#d4af37]/25 text-white h-9 text-xs rounded-lg"
                   />
                 </div>
-                <div>
-                  <label className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88] block mb-1">
-                    Parcelas (1 = à vista)
-                  </label>
-                  <Input
-                    type="number"
-                    min="1"
-                    max="120"
-                    value={installmentsCount}
-                    onChange={(e) => setInstallmentsCount(e.target.value)}
-                    className="bg-[#1b0b33]/90 border-[#d4af37]/30 text-[#f3dc88] font-bold text-center h-9 text-sm rounded-lg"
-                  />
-                </div>
+                {!editingItem && (
+                  <div>
+                    <label className="text-[10px] uppercase font-bold tracking-wider text-[#f3dc88] block mb-1">
+                      Parcelas (1 = à vista)
+                    </label>
+                    <Input
+                      type="number"
+                      min="1"
+                      max="120"
+                      value={installmentsCount}
+                      onChange={(e) => setInstallmentsCount(e.target.value)}
+                      className="bg-[#1b0b33]/90 border-[#d4af37]/30 text-[#f3dc88] font-bold text-center h-9 text-sm rounded-lg"
+                    />
+                  </div>
+                )}
               </div>
 
-              {parsedCount > 1 && parsedVal > 0 && (
+              {!editingItem && parsedCount > 1 && parsedVal > 0 && (
                 <div className="rounded-lg bg-[#1b0b33]/80 border border-[#d4af37]/30 px-3 py-2 text-xs flex items-center justify-between text-purple-200/85">
                   <span>
                     <strong className="text-[#f3dc88]">{parsedCount}x</strong> de{" "}
@@ -325,10 +416,12 @@ export default function CreditCardStatementModal({
               <div className="flex justify-end pt-1">
                 <ExpandButton
                   variant="gold"
-                  onClick={() => addPurchaseMutation.mutate()}
-                  disabled={addPurchaseMutation.isPending}
-                  icon={addPurchaseMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" strokeWidth={2.75} />}
-                  label="Salvar na Fatura"
+                  onClick={() => (editingItem ? updateItemMutation.mutate() : addPurchaseMutation.mutate())}
+                  disabled={editingItem ? updateItemMutation.isPending : addPurchaseMutation.isPending}
+                  icon={(editingItem ? updateItemMutation.isPending : addPurchaseMutation.isPending)
+                    ? <Loader2 className="w-4 h-4 animate-spin" />
+                    : <Check className="w-4 h-4" strokeWidth={2.75} />}
+                  label={editingItem ? "Salvar Alterações" : "Salvar na Fatura"}
                 />
               </div>
             </div>
@@ -394,10 +487,17 @@ export default function CreditCardStatementModal({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-bold text-sm text-white tabular-nums">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="font-bold text-sm text-white tabular-nums mr-0.5">
                         {formatCurrency(item.amount)}
                       </span>
+                      <ExpandButton
+                        size="sm"
+                        variant="glass"
+                        onClick={() => startEditItem(item)}
+                        icon={<Pencil className="w-3.5 h-3.5" />}
+                        label="Editar"
+                      />
                       <ExpandButton
                         size="sm"
                         variant="danger"
