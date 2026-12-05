@@ -20,6 +20,7 @@ import { CalendarIcon, Plus, Info, Receipt, Pencil, Loader2, CreditCard, Check }
 import { z } from "zod";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { ExpandButton } from "@/components/ui/expand-button";
+import { getFrequentValues, saveFrequentValue, removeFrequentValue } from "@/lib/recentSuggestions";
 import CategoryManagementModal from "./CategoryManagementModal";
 
 // Schema validation
@@ -60,6 +61,13 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
     enabled: isOpen,
   });
   const creditCards = allBills.filter((b) => b.isCreditCard);
+  const [suggestionsTick, setSuggestionsTick] = useState(0);
+  const frequentDescriptions = getFrequentValues(
+    "billDescriptions",
+    allBills.map((b) => b.description),
+    6
+  );
+  void suggestionsTick;
 
   // Local state for UI mode to prevent form-render conflicts
   const [mode, setMode] = useState<'single' | 'recurring' | 'installment' | 'credit_card'>('single');
@@ -189,6 +197,11 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
         recurringStartDate: mode === 'recurring' && data.recurringStartDate ? data.recurringStartDate : null,
         recurringEndDate: mode === 'recurring' && data.recurringEndDate ? data.recurringEndDate : null,
       };
+
+      if (data.description?.trim()) {
+        saveFrequentValue("billDescriptions", data.description.trim());
+        setSuggestionsTick((t) => t + 1);
+      }
 
       if (billToEdit) {
         return apiRequest("PATCH", `/api/bills/${billToEdit.id}`, payload);
@@ -616,15 +629,51 @@ export default function BillFormModal({ isOpen, onClose, categories, userId, bil
                 control={form.control}
                 name="description"
                 render={({ field }) => (
-                  <FormItem className="space-y-1">
+                  <FormItem className="space-y-1.5">
                     <FormLabel className="sr-only">Observações</FormLabel>
                     <FormControl>
                       <Input
+                        list="bill-descriptions-list"
                         placeholder="Observações (opcional)..."
                         className="bg-transparent border-0 border-b border-[#d4af37]/25 hover:border-[#d4af37]/45 focus:border-[#d4af37] focus:ring-0 rounded-none h-9 text-sm px-1 text-purple-50 placeholder:text-purple-300/45"
                         {...field}
                       />
                     </FormControl>
+                    <datalist id="bill-descriptions-list">
+                      {frequentDescriptions.map((desc) => (
+                        <option key={desc} value={desc} />
+                      ))}
+                    </datalist>
+                    {frequentDescriptions.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                        {frequentDescriptions.map((desc) => (
+                          <span
+                            key={desc}
+                            className="inline-flex items-center gap-1 rounded-full text-[10px] font-medium px-2 py-0.5 border bg-purple-950/60 border-[#d4af37]/20 text-purple-200/80 hover:border-[#d4af37]/55 hover:text-white transition-colors"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => field.onChange(desc)}
+                              title={`Usar observação "${desc}"`}
+                              className="max-w-[140px] truncate"
+                            >
+                              {desc}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                removeFrequentValue("billDescriptions", desc);
+                                setSuggestionsTick((t) => t + 1);
+                              }}
+                              title={`Remover sugestão "${desc}"`}
+                              className="text-purple-300/45 hover:text-rose-400 leading-none"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </FormItem>
                 )}
               />

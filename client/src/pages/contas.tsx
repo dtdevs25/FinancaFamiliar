@@ -23,6 +23,7 @@ import CreditCardStatementModal from "@/components/modals/CreditCardStatementMod
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { ExpandButton } from "@/components/ui/expand-button";
 import { apiRequest } from "@/lib/queryClient";
+import { getFrequentValues, saveFrequentValue, removeFrequentValue } from "@/lib/recentSuggestions";
 
 export default function ContasPage() {
   const [selectedBill, setSelectedBill] = useState<any>(null);
@@ -35,6 +36,7 @@ export default function ContasPage() {
   const [paymentMethod, setPaymentMethod] = useState("");
   const [paymentSource, setPaymentSource] = useState("");
   const [selectedBenefitCardId, setSelectedBenefitCardId] = useState("");
+  const [suggestionsTick, setSuggestionsTick] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | "cartao" | "fixa" | "parcelada" | "avulsa">("all");
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth().toString());
@@ -316,6 +318,12 @@ export default function ContasPage() {
   const creditCards = Array.isArray(bills)
     ? bills.filter((b: any) => b.isCreditCard && b.cardType !== "benefit")
     : [];
+  const frequentPaymentSources = getFrequentValues(
+    "paymentSources",
+    Array.isArray(bills) ? bills.map((b: any) => b.paymentSource) : [],
+    8
+  );
+  void suggestionsTick;
 
   const handleSavePayment = () => {
     if (selectedBill && paymentDate && paymentMethod) {
@@ -323,7 +331,7 @@ export default function ContasPage() {
         isPaid: true,
         paymentDate,
         paymentMethod,
-        paymentSource: paymentSource || undefined,
+        paymentSource: paymentSource.trim() || undefined,
       };
       if ((paymentMethod === "benefit_card" || paymentMethod === "credit") && selectedBenefitCardId) {
         const chosenCard = [...benefitCards, ...creditCards].find((c: any) => String(c.id) === selectedBenefitCardId);
@@ -333,6 +341,9 @@ export default function ContasPage() {
             payload.parentBillId = chosenCard.id;
           }
         }
+      } else if (paymentSource.trim()) {
+        saveFrequentValue("paymentSources", paymentSource.trim());
+        setSuggestionsTick((t) => t + 1);
       }
       updateBillMutation.mutate({
         id: selectedBill.id,
@@ -1050,15 +1061,61 @@ export default function ContasPage() {
                 </Select>
               </div>
             ) : (
-              <div>
+              <div className="space-y-2">
                 <Label htmlFor="payment-source">Origem do Pagamento (opcional)</Label>
                 <Input
                   id="payment-source"
-                  placeholder="Ex: Cartão de Crédito Dani, Conta Corrente João, etc."
+                  list="contas-payment-sources-list"
+                  placeholder="Ex: Itaú Dani, Nubank Kelly, Conta Corrente..."
                   value={paymentSource}
                   onChange={(e) => setPaymentSource(e.target.value)}
                   data-testid="input-payment-source"
                 />
+                <datalist id="contas-payment-sources-list">
+                  {frequentPaymentSources.map((src) => (
+                    <option key={src} value={src} />
+                  ))}
+                </datalist>
+                {frequentPaymentSources.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span className="text-[10px] uppercase tracking-wider text-purple-200/60 font-semibold mr-0.5">
+                      Frequentes:
+                    </span>
+                    {frequentPaymentSources.map((src) => {
+                      const active = paymentSource.trim().toLowerCase() === src.toLowerCase();
+                      return (
+                        <span
+                          key={src}
+                          className={`inline-flex items-center gap-1 rounded-full text-[11px] font-medium px-2.5 py-0.5 border transition-colors ${
+                            active
+                              ? "bg-[#d4af37]/25 border-[#d4af37] text-[#f3dc88]"
+                              : "bg-purple-950/60 border-[#d4af37]/25 text-purple-100/85 hover:border-[#d4af37]/60 hover:text-white"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setPaymentSource(src)}
+                            title={`Usar "${src}"`}
+                            className="cursor-pointer"
+                          >
+                            {src}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              removeFrequentValue("paymentSources", src);
+                              setSuggestionsTick((t) => t + 1);
+                            }}
+                            title={`Remover sugestão "${src}"`}
+                            className="text-purple-300/50 hover:text-rose-400 ml-0.5 leading-none"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>

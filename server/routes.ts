@@ -638,11 +638,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             isPaid: true
           } as any);
 
-          // Do not update isPaid on the recurring bill itself
+          // Do not update isPaid/paymentDate on the recurring bill itself (keep paymentMethod/paymentSource as last-used history)
           delete validatedData.isPaid;
           delete validatedData.paymentDate;
-          delete validatedData.paymentMethod;
-          delete validatedData.paymentSource;
         } else {
           // Delete transaction record for this period to "unpay"
           // Use current month/year if no date provided, or the date from payload
@@ -652,11 +650,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             eq(schema.transactions.year, year)
           ));
 
-          // Do not update isPaid on the recurring bill itself
+          // Do not update isPaid/paymentDate on the recurring bill itself (keep paymentMethod/paymentSource as last-used history)
           delete validatedData.isPaid;
           delete validatedData.paymentDate;
-          delete validatedData.paymentMethod;
-          delete validatedData.paymentSource;
         }
       }
 

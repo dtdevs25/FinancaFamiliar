@@ -16,6 +16,7 @@ import { CategoryIcon } from "@/components/ui/category-icon";
 import { ExpandButton } from "@/components/ui/expand-button";
 import CreditCardStatementModal from "@/components/modals/CreditCardStatementModal";
 import { formatCurrency, getInstallmentProgress } from "@/lib/utils";
+import { getFrequentValues, saveFrequentValue, removeFrequentValue } from "@/lib/recentSuggestions";
 
 interface BillsTableProps {
   bills: Bill[];
@@ -36,9 +37,16 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
   const [paymentMethod, setPaymentMethod] = useState("");
   const [paymentMethodName, setPaymentMethodName] = useState("");
   const [selectedBenefitCardId, setSelectedBenefitCardId] = useState("");
+  const [suggestionsTick, setSuggestionsTick] = useState(0);
 
   const benefitCards = bills.filter((b) => b.isCreditCard && b.cardType === "benefit");
   const creditCards = bills.filter((b) => b.isCreditCard && b.cardType !== "benefit");
+  const frequentPaymentSources = getFrequentValues(
+    "paymentSources",
+    bills.map((b) => b.paymentSource),
+    8
+  );
+  void suggestionsTick;
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -280,6 +288,8 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
         }
       } else if (paymentMethodName.trim()) {
         paymentData.paymentMethodName = paymentMethodName.trim();
+        saveFrequentValue("paymentSources", paymentMethodName.trim());
+        setSuggestionsTick((t) => t + 1);
       }
 
       markAsPaidMutation.mutate({
@@ -637,16 +647,62 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                 </Select>
               </div>
             ) : (
-              <div>
+              <div className="space-y-2">
                 <Label htmlFor="payment-method-name">Nome/Identificação (opcional)</Label>
                 <Input
                   id="payment-method-name"
                   type="text"
+                  list="dashboard-payment-sources-list"
                   value={paymentMethodName}
                   onChange={(e) => setPaymentMethodName(e.target.value)}
-                  placeholder="Ex: Cartão de Crédito Daniel, Conta Banco X"
+                  placeholder="Ex: Itaú Dani, Nubank Kelly, Conta Banco X"
                   data-testid="payment-method-name-input"
                 />
+                <datalist id="dashboard-payment-sources-list">
+                  {frequentPaymentSources.map((src) => (
+                    <option key={src} value={src} />
+                  ))}
+                </datalist>
+                {frequentPaymentSources.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span className="text-[10px] uppercase tracking-wider text-purple-200/60 font-semibold mr-0.5">
+                      Frequentes:
+                    </span>
+                    {frequentPaymentSources.map((src) => {
+                      const active = paymentMethodName.trim().toLowerCase() === src.toLowerCase();
+                      return (
+                        <span
+                          key={src}
+                          className={`inline-flex items-center gap-1 rounded-full text-[11px] font-medium px-2.5 py-0.5 border transition-colors ${
+                            active
+                              ? "bg-[#d4af37]/25 border-[#d4af37] text-[#f3dc88]"
+                              : "bg-purple-950/60 border-[#d4af37]/25 text-purple-100/85 hover:border-[#d4af37]/60 hover:text-white"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setPaymentMethodName(src)}
+                            title={`Usar "${src}"`}
+                            className="cursor-pointer"
+                          >
+                            {src}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              removeFrequentValue("paymentSources", src);
+                              setSuggestionsTick((t) => t + 1);
+                            }}
+                            title={`Remover sugestão "${src}"`}
+                            className="text-purple-300/50 hover:text-rose-400 ml-0.5 leading-none"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 
