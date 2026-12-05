@@ -44,11 +44,10 @@ export default function CreditCardStatementModal({
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [installmentsCount, setInstallmentsCount] = useState("1");
-  const [dueDate, setDueDate] = useState(() => {
+  const [purchaseDate, setPurchaseDate] = useState(() => {
+    const now = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
-    const day = cardBill?.dueDay || new Date().getDate();
-    const lastDay = new Date(year, month + 1, 0).getDate();
-    return `${year}-${pad(month + 1)}-${pad(Math.min(day, lastDay))}`;
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   });
 
   const { data, isLoading } = useQuery<{ card: Bill; items: Bill[]; total: number }>({
@@ -79,13 +78,20 @@ export default function CreditCardStatementModal({
       const count = Math.min(Math.max(parseInt(installmentsCount || "1", 10) || 1, 1), 120);
       const isInstallment = count > 1;
       const pad = (n: number) => String(n).padStart(2, "0");
-      const fallbackDay = Math.min(cardBill.dueDay || 10, new Date(year, month + 1, 0).getDate());
-      const finalDueDate = dueDate || `${year}-${pad(month + 1)}-${pad(fallbackDay)}`;
+      const lastDayOfStatementMonth = new Date(year, month + 1, 0).getDate();
+      const statementDay = Math.min(cardBill.dueDay || 10, lastDayOfStatementMonth);
+      // Sempre vincula o vencimento à fatura do mês/ano aberto no modal (independente da data da compra)
+      const statementDueDate = `${year}-${pad(month + 1)}-${pad(statementDay)}`;
+      const formattedPurchaseDate = purchaseDate
+        ? purchaseDate.split("-").reverse().join("/")
+        : null;
       const selectedCatId = categoryId ? parseInt(categoryId, 10) : cardBill.categoryId || categories[0]?.id || null;
 
       return apiRequest("POST", "/api/bills", {
         name: name.trim(),
-        description: `Compra no ${cardBill.name}`,
+        description: formattedPurchaseDate
+          ? `Compra em ${formattedPurchaseDate} • ${cardBill.name}`
+          : `Compra no ${cardBill.name}`,
         amount: parsedAmount.toFixed(2),
         categoryId: selectedCatId,
         isRecurring: false,
@@ -93,8 +99,8 @@ export default function CreditCardStatementModal({
         totalInstallments: isInstallment ? count : null,
         currentInstallment: isInstallment ? 1 : null,
         originalAmount: isInstallment ? (parsedAmount * count).toFixed(2) : null,
-        dueDate: finalDueDate,
-        dueDay: Number(finalDueDate.split("-")[2]) || cardBill.dueDay || 10,
+        dueDate: statementDueDate,
+        dueDay: statementDay,
         isCreditCard: false,
         parentBillId: cardBill.id,
       });
@@ -275,13 +281,17 @@ export default function CreditCardStatementModal({
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[10px] uppercase font-bold tracking-wider text-purple-200/70 block mb-1">
-                    1ª Fatura / Data
+                  <label
+                    className="text-[10px] uppercase font-bold tracking-wider text-purple-200/70 block mb-1"
+                    title={`A compra sempre entra na fatura de ${MONTH_NAMES[month]}/${year}`}
+                  >
+                    Data da Compra
                   </label>
                   <Input
                     type="date"
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
+                    value={purchaseDate}
+                    onChange={(e) => setPurchaseDate(e.target.value)}
+                    title={`Registrada como data da compra; o lançamento entra na fatura de ${MONTH_NAMES[month]}/${year}`}
                     className="bg-[#1b0b33]/90 border-[#d4af37]/25 text-white h-9 text-xs rounded-lg"
                   />
                 </div>
@@ -343,9 +353,12 @@ export default function CreditCardStatementModal({
               {items.map((item) => {
                 const cat = categories.find((c) => c.id === item.categoryId);
                 const catColor = cat?.color || "#d4af37";
-                const dueStr = item.dueDate
-                  ? String(item.dueDate).split("T")[0].split("-").reverse().slice(0, 2).join("/")
-                  : "";
+                const purchaseDateMatch = item.description?.match(/Compra em (\d{2}\/\d{2}\/\d{4})/);
+                const dueStr = purchaseDateMatch
+                  ? `Compra ${purchaseDateMatch[1]}`
+                  : item.dueDate
+                    ? String(item.dueDate).split("T")[0].split("-").reverse().slice(0, 2).join("/")
+                    : "";
                 return (
                   <div
                     key={item.id}
