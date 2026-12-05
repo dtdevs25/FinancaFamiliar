@@ -430,13 +430,13 @@ export default function ContasPage() {
                 label="Excluir"
                 data-testid={`delete-${bill.id}`}
               />
-              {!bill.isZeroInvoice && !(bill.isCreditCard && bill.cardType === 'benefit') && (
+              {!bill.isPaid && !bill.isZeroInvoice && !(bill.isCreditCard && bill.cardType === 'benefit') && (
                 <ExpandButton
                   size="sm"
-                  variant={bill.isPaid ? "glass" : "success"}
-                  onClick={() => handleTogglePayment(!bill.isPaid, bill)}
+                  variant="success"
+                  onClick={() => handleTogglePayment(true, bill)}
                   icon={<DollarSign size={14} strokeWidth={2.5} />}
-                  label={bill.isPaid ? "Estornar" : "Pagar"}
+                  label="Pagar"
                   data-testid={`toggle-${bill.id}`}
                 />
               )}
@@ -690,13 +690,13 @@ export default function ContasPage() {
                   </TooltipProvider>
                 )}
               </div>
-              {!bill.isZeroInvoice && !(bill.isCreditCard && bill.cardType === 'benefit') && (
+              {!bill.isPaid && !bill.isZeroInvoice && !(bill.isCreditCard && bill.cardType === 'benefit') && (
                 <ExpandButton
                   size="sm"
-                  variant={bill.isPaid ? "glass" : "success"}
-                  onClick={() => handleTogglePayment(!bill.isPaid, bill)}
+                  variant="success"
+                  onClick={() => handleTogglePayment(true, bill)}
                   icon={<DollarSign size={14} strokeWidth={2.5} />}
-                  label={bill.isPaid ? "Estornar" : "Pagar"}
+                  label="Pagar"
                   data-testid={`toggle-${bill.id}`}
                 />
               )}

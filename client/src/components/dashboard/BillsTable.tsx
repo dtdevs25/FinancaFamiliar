@@ -37,6 +37,7 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
   const [paymentMethod, setPaymentMethod] = useState("");
   const [paymentMethodName, setPaymentMethodName] = useState("");
   const [selectedBenefitCardId, setSelectedBenefitCardId] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"pending" | "paid">("pending");
   const [suggestionsTick, setSuggestionsTick] = useState(0);
 
   const benefitCards = bills.filter((b) => b.isCreditCard && b.cardType === "benefit");
@@ -346,12 +347,12 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
     return false;
   });
 
-  const pendingBillsTotal = monthBills
-    .filter((b) => !b.isPaid)
-    .reduce((sum, b) => sum + Number(b.amount || 0), 0);
-  const paidBillsTotal = monthBills
-    .filter((b) => b.isPaid)
-    .reduce((sum, b) => sum + Number(b.amount || 0), 0);
+  const pendingBills = monthBills.filter((b) => !b.isPaid);
+  const paidBills = monthBills.filter((b) => b.isPaid);
+  const displayedBills = statusFilter === "paid" ? paidBills : pendingBills;
+
+  const pendingBillsTotal = pendingBills.reduce((sum, b) => sum + Number(b.amount || 0), 0);
+  const paidBillsTotal = paidBills.reduce((sum, b) => sum + Number(b.amount || 0), 0);
 
   return (
     <>
@@ -364,14 +365,33 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
               </div>
               <div>
                 <h3 className="text-base font-bold text-white uppercase tracking-wider">Despesas</h3>
-                <div className="flex flex-wrap items-center gap-2 mt-1">
-                  <span className="text-[11px] font-semibold text-emerald-400 tabular-nums">
-                    Pago: {formatCurrency(paidBillsTotal)}
-                  </span>
-                  <span className="text-purple-300/40">•</span>
-                  <span className="text-[11px] font-bold text-[#f3d87d] tabular-nums">
-                    {pendingBillsTotal === 0 ? "Tudo pago ✓" : `Falta pagar: ${formatCurrency(pendingBillsTotal)}`}
-                  </span>
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("pending")}
+                    title="Clique para ver as despesas pendentes do mês"
+                    className={`text-[11px] font-bold tabular-nums px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${
+                      statusFilter === "pending"
+                        ? "bg-[#d4af37]/25 border-[#d4af37] text-[#f3d87d] shadow-sm shadow-[#d4af37]/20"
+                        : "bg-purple-950/50 border-white/10 text-purple-200/70 hover:border-[#d4af37]/50 hover:text-[#f3d87d]"
+                    }`}
+                  >
+                    {pendingBillsTotal === 0
+                      ? "Tudo pago ✓"
+                      : `Falta pagar: ${formatCurrency(pendingBillsTotal)} (${pendingBills.length})`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("paid")}
+                    title="Clique para ver apenas as despesas já pagas neste mês"
+                    className={`text-[11px] font-semibold tabular-nums px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${
+                      statusFilter === "paid"
+                        ? "bg-emerald-500/25 border-emerald-400 text-emerald-300 shadow-sm shadow-emerald-500/20"
+                        : "bg-purple-950/50 border-white/10 text-emerald-400/80 hover:border-emerald-400/60 hover:text-emerald-300"
+                    }`}
+                  >
+                    Pago: {formatCurrency(paidBillsTotal)} ({paidBills.length})
+                  </button>
                 </div>
               </div>
             </div>
@@ -397,27 +417,33 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
-              {bills
-                .filter(bill => {
-                  if (bill.isPaid) return false;
-                  const isRecurring = bill.isRecurring !== false;
-                  if (isRecurring && bill.dueDay !== null) {
-                    const billDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), bill.dueDay);
-                    if (bill.recurringStartDate) {
-                      const start = new Date(bill.recurringStartDate);
-                      if (start > billDate) return false;
-                    }
-                    if (bill.recurringEndDate) {
-                      const end = new Date(bill.recurringEndDate);
-                      if (end < billDate) return false;
-                    }
-                    return true;
-                  } else if (bill.dueDate) {
-                    const d = new Date(bill.dueDate);
-                    return d.getUTCMonth() === selectedDate.getMonth() && d.getUTCFullYear() === selectedDate.getFullYear();
-                  }
-                  return false;
-                })
+              {displayedBills.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-10 px-4 text-center">
+                    {statusFilter === "paid" ? (
+                      <p className="text-sm text-muted-foreground">
+                        Nenhuma despesa paga ainda neste mês.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        <p className="text-sm font-semibold text-emerald-400">
+                          Todas as despesas deste mês estão pagas! ✓
+                        </p>
+                        {paidBills.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setStatusFilter("paid")}
+                            className="text-xs font-semibold text-[#f3d87d] hover:underline"
+                          >
+                            Ver {paidBills.length} {paidBills.length === 1 ? "despesa paga" : "despesas pagas"}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ) : displayedBills
+                .slice()
                 .sort((a, b) => {
                   const dayA = (a.isRecurring ? a.dueDay : new Date(a.dueDate!).getUTCDate()) ?? 31;
                   const dayB = (b.isRecurring ? b.dueDay : new Date(b.dueDate!).getUTCDate()) ?? 31;
@@ -550,14 +576,16 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
                               label={bill.cardType === "benefit" ? "Extrato" : "Fatura"}
                             />
                           )}
-                          <ExpandButton
-                            size="sm"
-                            variant="success"
-                            onClick={() => handlePaymentClick(bill)}
-                            icon={<DollarSign size={14} strokeWidth={2.5} />}
-                            label="Pagar"
-                            data-testid={`button-mark-paid-${bill.id}`}
-                          />
+                          {!bill.isPaid && !(bill.isCreditCard && bill.cardType === "benefit") && (
+                            <ExpandButton
+                              size="sm"
+                              variant="success"
+                              onClick={() => handlePaymentClick(bill)}
+                              icon={<DollarSign size={14} strokeWidth={2.5} />}
+                              label="Pagar"
+                              data-testid={`button-mark-paid-${bill.id}`}
+                            />
+                          )}
                           <ExpandButton
                             size="sm"
                             variant="glass"
