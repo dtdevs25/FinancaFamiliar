@@ -41,9 +41,11 @@ export default function IncomePanel({ incomes, bills = [], currentDate, onAddInc
     }
   };
 
-  // VR / Benefit cards (monthly deposit enters as income)
+  // VR / Benefit cards (monthly deposit enters as income; dashboard enriches them with depositedAmount)
   const benefitCards = bills.filter((b) => b.isCreditCard && b.cardType === "benefit");
-  const benefitCardsTotal = benefitCards.reduce((sum, card) => sum + Number(card.amount || 0), 0);
+  const getBenefitDeposit = (card: Bill) =>
+    Number((card as any).depositedAmount ?? card.amount ?? 0);
+  const benefitCardsTotal = benefitCards.reduce((sum, card) => sum + getBenefitDeposit(card), 0);
 
   // Calculate total monthly income (Recurring + One-time in current month + VR deposits)
   const totalMonthlyIncome =
@@ -110,27 +112,36 @@ export default function IncomePanel({ incomes, bills = [], currentDate, onAddInc
           })}
 
           {/* VR / Benefit Cards */}
-          {benefitCards.map((card) => (
-            <div
-              key={`vr-${card.id}`}
-              onClick={() => setLocation("/receitas")}
-              title={`Vale / Benefício — entra todo dia ${card.dueDay ?? "-"}. Clique para ver detalhes em Receitas.`}
-              className="rounded-lg p-4 border-l-4 border-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/15 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center justify-between mb-2 gap-2">
-                <p className="font-medium text-gray-700 dark:text-gray-200 truncate flex items-center gap-1.5" title={card.name}>
-                  <Utensils className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span className="truncate">{card.name}</span>
+          {benefitCards.map((card) => {
+            const deposit = getBenefitDeposit(card);
+            const remaining = (card as any).remainingBalance;
+            return (
+              <div
+                key={`vr-${card.id}`}
+                onClick={() => setLocation("/receitas")}
+                title={`Vale / Benefício — entra todo dia ${card.dueDay ?? "-"}. Clique para ver detalhes em Receitas.`}
+                className="rounded-lg p-4 border-l-4 border-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/15 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center justify-between mb-2 gap-2">
+                  <p className="font-medium text-gray-700 dark:text-gray-200 truncate flex items-center gap-1.5" title={card.name}>
+                    <Utensils className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span className="truncate">{card.name}</span>
+                  </p>
+                  <Badge variant="outline" className="text-[10px] shrink-0 border-emerald-500/50 text-emerald-400">
+                    VR • Dia {card.dueDay ?? "-"}
+                  </Badge>
+                </div>
+                <p className="text-xl font-bold truncate text-emerald-400">
+                  {formatCurrency(String(deposit))}
                 </p>
-                <Badge variant="outline" className="text-[10px] shrink-0 border-emerald-500/50 text-emerald-400">
-                  VR • Dia {card.dueDay ?? "-"}
-                </Badge>
+                {typeof remaining === "number" && (
+                  <p className="text-[11px] text-emerald-300/75 mt-1">
+                    Saldo livre: {formatCurrency(String(remaining))}
+                  </p>
+                )}
               </div>
-              <p className="text-xl font-bold truncate text-emerald-400">
-                {formatCurrency(String(card.amount))}
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {incomes.length === 0 && benefitCards.length === 0 && (
