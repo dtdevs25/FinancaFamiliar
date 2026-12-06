@@ -1312,6 +1312,33 @@ export default function ContasPage() {
                 Remover só de {months[parseInt(selectedMonth, 10)]?.label}/{selectedYear}
               </Button>
             )}
+            {selectedBill?.isCreditCard && selectedBill?.cardType !== "benefit" && (
+              <Button
+                onClick={async () => {
+                  try {
+                    const res = await apiRequest(
+                      "DELETE",
+                      `/api/bills/${selectedBill.id}/card-items?month=${selectedMonth}&year=${selectedYear}`
+                    );
+                    const data = await res.json();
+                    queryClient.invalidateQueries({ queryKey: ["/api/bills"] });
+                    queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+                    queryClient.invalidateQueries({ queryKey: [`/api/bills/${selectedBill.id}/card-items`] });
+                    setIsDeleteModalOpen(false);
+                    setSelectedBill(null);
+                    toast({
+                      title: `Fatura de ${months[parseInt(selectedMonth, 10)]?.label}/${selectedYear} limpa!`,
+                      description: `${data.deletedCount ?? 0} lançamento(s) removidos deste mês. O cartão e as parcelas dos outros meses continuam intactos.`,
+                    });
+                  } catch {
+                    toast({ title: "Erro ao limpar fatura do mês", variant: "destructive" });
+                  }
+                }}
+                className="bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40"
+              >
+                Limpar fatura de {months[parseInt(selectedMonth, 10)]?.label}/{selectedYear}
+              </Button>
+            )}
             <Button
               onClick={handleDeleteConfirm}
               disabled={deleteBillMutation.isPending}
@@ -1322,8 +1349,8 @@ export default function ContasPage() {
               {deleteBillMutation.isPending ? "Excluindo..." : (
                 <>
                   <Trash2 size={16} />
-                  {selectedBill?.isCreditCard && selectedBill?.cardType === "benefit"
-                    ? "Excluir de todos os meses"
+                  {selectedBill?.isCreditCard
+                    ? "Excluir cartão (todos os meses)"
                     : "Sim, Excluir"}
                 </>
               )}

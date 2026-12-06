@@ -970,10 +970,58 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
             )}
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setIsDeleteModalOpen(false)}>
               Cancelar
             </Button>
+            {selectedBill?.isCreditCard && selectedBill?.cardType !== "benefit" && (
+              <Button
+                onClick={async () => {
+                  try {
+                    const m = selectedDate.getMonth();
+                    const y = selectedDate.getFullYear();
+                    const res = await apiRequest("DELETE", `/api/bills/${selectedBill.id}/card-items?month=${m}&year=${y}`);
+                    const data = await res.json();
+                    queryClient.invalidateQueries({ queryKey: ["/api/bills"] });
+                    queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+                    setIsDeleteModalOpen(false);
+                    setSelectedBill(null);
+                    toast({
+                      title: "Fatura deste mês limpa!",
+                      description: `${data.deletedCount ?? 0} lançamento(s) removidos deste mês. O cartão e as parcelas dos próximos meses continuam intactos.`,
+                    });
+                  } catch {
+                    toast({ title: "Erro ao limpar fatura do mês", variant: "destructive" });
+                  }
+                }}
+                className="bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40"
+              >
+                Limpar só este mês
+              </Button>
+            )}
+            {selectedBill?.isCreditCard && selectedBill?.cardType === "benefit" && (
+              <Button
+                onClick={async () => {
+                  try {
+                    const ymKey = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}`;
+                    await apiRequest("PATCH", `/api/bills/${selectedBill.id}`, { overrideMonth: ymKey, overrideAmount: 0 });
+                    queryClient.invalidateQueries({ queryKey: ["/api/bills"] });
+                    queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+                    setIsDeleteModalOpen(false);
+                    setSelectedBill(null);
+                    toast({
+                      title: "VR removido apenas deste mês!",
+                      description: "Os outros meses e lançamentos continuam intactos.",
+                    });
+                  } catch {
+                    toast({ title: "Erro ao remover VR do mês", variant: "destructive" });
+                  }
+                }}
+                className="bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40"
+              >
+                Remover só este mês
+              </Button>
+            )}
             <Button
               onClick={handleDeleteConfirm}
               disabled={deleteBillMutation.isPending}
@@ -984,7 +1032,7 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
               {deleteBillMutation.isPending ? "Excluindo..." : (
                 <>
                   <Trash2 size={16} />
-                  Sim, Excluir
+                  {selectedBill?.isCreditCard ? "Excluir cartão (todos os meses)" : "Sim, Excluir"}
                 </>
               )}
             </Button>

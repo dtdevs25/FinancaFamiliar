@@ -491,6 +491,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Limpar apenas os lançamentos de um mês específico de um cartão de crédito/VR (sem excluir o cartão nem os outros meses)
+  app.delete("/api/bills/:id/card-items", isAuthenticated, validateCSRFToken, async (req, res) => {
+    try {
+      const userId = getAuthenticatedUserId(req);
+      const cardId = parseInt(req.params.id, 10);
+      const monthParam = parseInt(String(req.query.month ?? ""), 10);
+      const yearParam = parseInt(String(req.query.year ?? ""), 10);
+
+      if (isNaN(cardId) || isNaN(monthParam) || isNaN(yearParam)) {
+        return res.status(400).json({ message: "Informe cartão, mês e ano válidos" });
+      }
+
+      const cardBill = await storage.getBill(String(cardId));
+      if (!cardBill || !isAllowed(cardBill.userId, userId)) {
+        return res.status(404).json({ message: "Cartão não encontrado" });
+      }
+
+      const allBills = await storage.getBills(userId);
+      const monthItems = allBills.filter((b) => {
+        if (b.parentBillId !== cardId || !b.dueDate) return false;
+        const [y, m] = String(b.dueDate).split("T")[0].split("-").map(Number);
+        return y === yearParam && m - 1 === monthParam;
+      });
+
+      for (const item of monthItems) {
+        await storage.deleteBill(String(item.id));
+      }
+
+      await storage.createActivityLog(userId, {
+        action: "delete",
+        entityType: "bill",
+        entityId: cardId,
+        message: `Fatura de ${String(monthParam + 1).padStart(2, "0")}/${yearParam} do cartão "${cardBill.name}" limpa (${monthItems.length} item(ns) removidos)`,
+      });
+
+      res.json({ deletedCount: monthItems.length });
+    } catch (error) {
+      console.error("Erro ao limpar fatura do mês:", error);
+      res.status(500).json({ message: "Erro ao limpar fatura do mês" });
+    }
+  });
+
   app.post("/api/bills", isAuthenticated, validateCSRFToken, async (req, res) => {
     try {
       const userId = getAuthenticatedUserId(req);
