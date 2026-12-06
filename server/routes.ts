@@ -443,11 +443,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Bills routes
+  // Bills routes (aceita ?month=0..11&year=YYYY para calcular isPaid por mês em contas recorrentes e cartões)
   app.get("/api/bills", isAuthenticated, async (req, res) => {
     try {
       const userId = getAuthenticatedUserId(req);
       const bills = await storage.getBills(userId);
+
+      const monthParam = req.query.month !== undefined ? parseInt(String(req.query.month), 10) : NaN;
+      const yearParam = req.query.year !== undefined ? parseInt(String(req.query.year), 10) : NaN;
+
+      if (!isNaN(monthParam) && !isNaN(yearParam)) {
+        const transactions = await storage.getTransactions(userId);
+        const targetMonth = monthParam + 1; // transactions.month é 1..12
+        const enriched = bills.map((bill) => {
+          const isRecurring = bill.isRecurring !== false;
+          if (!isRecurring) return bill;
+          const paidTx = transactions.find(
+            (t) =>
+              t.billId === bill.id &&
+              t.month === targetMonth &&
+              t.year === yearParam &&
+              t.isPaid
+          );
+          return {
+            ...bill,
+            isPaid: Boolean(paidTx),
+            paymentDate: paidTx?.date ? String(paidTx.date) : null,
+          };
+        });
+        return res.json(enriched);
+      }
+
       res.json(bills);
     } catch (error) {
       res.status(500).json({ message: "Erro ao carregar contas" });

@@ -72,7 +72,11 @@ export default function ContasPage() {
   const userId = "default-user-id"; // Em produção, vem do sistema de autenticação
 
   const { data: bills = [] } = useQuery({
-    queryKey: ["/api/bills"],
+    queryKey: ["/api/bills", selectedMonth, selectedYear],
+    queryFn: async () => {
+      const res = await apiRequest("GET", `/api/bills?month=${selectedMonth}&year=${selectedYear}`);
+      return res.json();
+    },
   });
 
   const { data: categories = [] } = useQuery({
@@ -84,15 +88,16 @@ export default function ContasPage() {
       return apiRequest("PATCH", `/api/bills/${id}`, data);
     },
     onMutate: async ({ id, data }) => {
-      await queryClient.cancelQueries({ queryKey: ["/api/bills"] });
-      const previousBills = queryClient.getQueryData<any[]>(["/api/bills"]);
+      const billsQueryKey = ["/api/bills", selectedMonth, selectedYear];
+      await queryClient.cancelQueries({ queryKey: billsQueryKey });
+      const previousBills = queryClient.getQueryData<any[]>(billsQueryKey);
       if (Array.isArray(previousBills)) {
         queryClient.setQueryData(
-          ["/api/bills"],
+          billsQueryKey,
           previousBills.map((b) => (String(b.id) === String(id) ? { ...b, ...data } : b))
         );
       }
-      return { previousBills };
+      return { previousBills, billsQueryKey };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/bills"] });
@@ -114,7 +119,7 @@ export default function ContasPage() {
     },
     onError: (_err, _vars, context) => {
       if (context?.previousBills) {
-        queryClient.setQueryData(["/api/bills"], context.previousBills);
+        queryClient.setQueryData(context.billsQueryKey || ["/api/bills"], context.previousBills);
       }
       toast({
         title: "Erro",
@@ -151,7 +156,7 @@ export default function ContasPage() {
     },
     onError: (_err, _vars, context) => {
       if (context?.previousBills) {
-        queryClient.setQueryData(["/api/bills"], context.previousBills);
+        queryClient.setQueryData(context.billsQueryKey || ["/api/bills"], context.previousBills);
       }
       toast({
         title: "Erro",
