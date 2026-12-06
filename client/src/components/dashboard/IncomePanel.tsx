@@ -41,10 +41,12 @@ export default function IncomePanel({ incomes, bills = [], currentDate, onAddInc
     }
   };
 
-  // VR / Benefit cards (monthly deposit enters as income; dashboard enriches them with depositedAmount)
-  const benefitCards = bills.filter((b) => b.isCreditCard && b.cardType === "benefit");
+  // VR / Benefit cards (monthly deposit enters as income; ocultar se zerado/removido neste mês)
   const getBenefitDeposit = (card: Bill) =>
     Number((card as any).depositedAmount ?? card.amount ?? 0);
+  const benefitCards = bills.filter(
+    (b) => b.isCreditCard && b.cardType === "benefit" && getBenefitDeposit(b) > 0
+  );
   const benefitCardsTotal = benefitCards.reduce((sum, card) => sum + getBenefitDeposit(card), 0);
 
   // Calculate total monthly income (Recurring + One-time in current month + VR deposits)

@@ -296,7 +296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             );
             const statementTotal = monthCardItems.reduce((sum, item) => sum + Number(item.amount || 0), 0);
             if (bill.cardType === "benefit") {
-              const deposited = Number(bill.amount || 0);
+              const deposited = schema.getBenefitDepositForMonth(bill, refDate.getMonth(), refDate.getFullYear());
               return {
                 ...bill,
                 amount: statementTotal.toFixed(2),
@@ -330,7 +330,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         const benefitCardsIncome = bills
           .filter(b => b.isCreditCard && b.cardType === "benefit")
-          .reduce((sum, b) => sum + Number(b.amount || 0), 0);
+          .reduce((sum, b) => sum + schema.getBenefitDepositForMonth(b, m, y), 0);
 
         const totalIncome = monthIncomes.reduce((sum, i) => sum + Number(i.amount), 0) + benefitCardsIncome;
 
@@ -831,6 +831,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const existingBill = await storage.getBill(id);
       if (!existingBill || !isAllowed(existingBill.userId, userId)) {
         return res.status(404).json({ message: "Conta não encontrada" });
+      }
+
+      // Atualização de depósito mensal específico para cartão VR/Benefício (sem alterar outros meses)
+      if (
+        existingBill.isCreditCard &&
+        existingBill.cardType === "benefit" &&
+        typeof req.body?.overrideMonth === "string" &&
+        /^\d{4}-\d{2}$/.test(req.body.overrideMonth) &&
+        req.body?.overrideAmount !== undefined
+      ) {
+        const overrideAmt = Math.max(0, Number(req.body.overrideAmount) || 0);
+        const currentOverrides = (existingBill.monthlyOverrides as Record<string, number> | null) || {};
+        validatedData.monthlyOverrides = {
+          ...currentOverrides,
+          [req.body.overrideMonth]: overrideAmt,
+        };
+        delete validatedData.amount;
       }
 
       if (validatedData.categoryId) {

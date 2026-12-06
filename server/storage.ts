@@ -337,6 +337,10 @@ export class DatabaseStorage implements IStorage {
         ALTER TABLE bills
         ADD COLUMN IF NOT EXISTS parent_bill_id INTEGER REFERENCES bills(id) ON DELETE CASCADE;
       `);
+      await db.execute(sql`
+        ALTER TABLE bills
+        ADD COLUMN IF NOT EXISTS monthly_overrides JSONB DEFAULT '{}';
+      `);
 
       // Ensure sync_metadata column exists in incomes (Manual Migration for Multi-user Sync)
       await db.execute(sql`

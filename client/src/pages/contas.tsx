@@ -25,6 +25,7 @@ import { CategoryIcon } from "@/components/ui/category-icon";
 import { ExpandButton } from "@/components/ui/expand-button";
 import { apiRequest } from "@/lib/queryClient";
 import { getFrequentValues, saveFrequentValue, removeFrequentValue } from "@/lib/recentSuggestions";
+import { getBenefitDepositForMonth } from "@shared/schema";
 
 export default function ContasPage() {
   const [selectedBill, setSelectedBill] = useState<any>(null);
@@ -204,7 +205,7 @@ export default function ContasPage() {
       });
       const statementTotal = monthItems.reduce((sum: number, item: any) => sum + Number(item.amount || 0), 0);
       if (bill.cardType === 'benefit') {
-        const deposited = Number(bill.amount || 0);
+        const deposited = getBenefitDepositForMonth(bill, parseInt(selectedMonth), parseInt(selectedYear));
         return {
           ...bill,
           amount: statementTotal.toFixed(2),
@@ -235,9 +236,13 @@ export default function ContasPage() {
     };
   });
 
-  // Na aba "Todas", ocultar cartões de crédito com fatura zerada no mês (ficam acessíveis na aba "Cartões")
+  // Na aba "Todas", ocultar cartões de crédito com fatura zerada e VRs removidos/zerados no mês (ficam acessíveis na aba "Cartões")
   const visibleBills = typeFilter === "all"
-    ? allBillsWithType.filter((b: any) => !(b.isCreditCard && b.cardType !== "benefit" && Number(b.amount || 0) <= 0))
+    ? allBillsWithType.filter((b: any) => {
+        if (b.isCreditCard && b.cardType !== "benefit" && Number(b.amount || 0) <= 0) return false;
+        if (b.isCreditCard && b.cardType === "benefit" && Number(b.depositedAmount || 0) <= 0 && Number(b.amount || 0) <= 0) return false;
+        return true;
+      })
     : allBillsWithType.filter((b: any) => b.billType === typeFilter);
 
   const monthTotalAmount = allBillsWithType.reduce((sum: number, b: any) => sum + Number(b.amount || 0), 0);
@@ -1282,10 +1287,31 @@ export default function ContasPage() {
             )}
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setIsDeleteModalOpen(false)}>
               Cancelar
             </Button>
+            {selectedBill?.isCreditCard && selectedBill?.cardType === "benefit" && (
+              <Button
+                onClick={() => {
+                  const ymKey = `${selectedYear}-${String(parseInt(selectedMonth, 10) + 1).padStart(2, "0")}`;
+                  updateBillMutation.mutate({
+                    id: selectedBill.id,
+                    data: { overrideMonth: ymKey, overrideAmount: 0 },
+                  });
+                  setIsDeleteModalOpen(false);
+                  setSelectedBill(null);
+                  toast({
+                    title: "VR removido apenas deste mês!",
+                    description: `O saldo de ${selectedBill.name} foi zerado só em ${months[parseInt(selectedMonth, 10)]?.label}/${selectedYear}. Os outros meses e lançamentos continuam intactos.`,
+                  });
+                }}
+                disabled={updateBillMutation.isPending}
+                className="bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40"
+              >
+                Remover só de {months[parseInt(selectedMonth, 10)]?.label}/{selectedYear}
+              </Button>
+            )}
             <Button
               onClick={handleDeleteConfirm}
               disabled={deleteBillMutation.isPending}
@@ -1296,7 +1322,9 @@ export default function ContasPage() {
               {deleteBillMutation.isPending ? "Excluindo..." : (
                 <>
                   <Trash2 size={16} />
-                  Sim, Excluir
+                  {selectedBill?.isCreditCard && selectedBill?.cardType === "benefit"
+                    ? "Excluir de todos os meses"
+                    : "Sim, Excluir"}
                 </>
               )}
             </Button>

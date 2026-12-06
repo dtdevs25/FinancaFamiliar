@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import type { Income, IncomeSource, Bill, Category } from "@shared/schema";
+import { getBenefitDepositForMonth, type Income, type IncomeSource, type Bill, type Category } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { ExpandButton } from "@/components/ui/expand-button";
 import { Badge } from "@/components/ui/badge";
@@ -69,12 +69,18 @@ export default function IncomePage() {
     });
 
     const benefitCards = useMemo(() => {
-        return allBills.filter((b) => b.isCreditCard && b.cardType === "benefit");
-    }, [allBills]);
+        const m = parseInt(selectedMonth);
+        const y = parseInt(selectedYear);
+        return allBills.filter(
+            (b) => b.isCreditCard && b.cardType === "benefit" && getBenefitDepositForMonth(b, m, y) > 0
+        );
+    }, [allBills, selectedMonth, selectedYear]);
 
     const benefitCardsTotal = useMemo(() => {
-        return benefitCards.reduce((sum, card) => sum + Number(card.amount || 0), 0);
-    }, [benefitCards]);
+        const m = parseInt(selectedMonth);
+        const y = parseInt(selectedYear);
+        return benefitCards.reduce((sum, card) => sum + getBenefitDepositForMonth(card, m, y), 0);
+    }, [benefitCards, selectedMonth, selectedYear]);
 
     const deleteIncomeMutation = useMutation({
         mutationFn: async (id: number) => {
@@ -298,7 +304,7 @@ export default function IncomePage() {
                                             return parseInt(mStr) - 1 === parseInt(selectedMonth) && parseInt(yStr) === parseInt(selectedYear);
                                         });
                                         const spent = monthItems.reduce((s, i) => s + Number(i.amount || 0), 0);
-                                        const deposited = Number(card.amount || 0);
+                                        const deposited = getBenefitDepositForMonth(card, parseInt(selectedMonth), parseInt(selectedYear));
                                         const remaining = Math.max(0, deposited - spent);
                                         return (
                                             <div

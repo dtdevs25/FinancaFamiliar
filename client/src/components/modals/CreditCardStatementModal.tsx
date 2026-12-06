@@ -11,7 +11,7 @@ import { CategoryIcon } from "@/components/ui/category-icon";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/utils";
-import type { Bill, Category } from "@shared/schema";
+import { getBenefitDepositForMonth, type Bill, type Category } from "@shared/schema";
 import { CreditCard, Plus, Trash2, Calendar, Loader2, Receipt, Check, Pencil, X, FileUp } from "lucide-react";
 
 interface CreditCardStatementModalProps {
@@ -42,6 +42,8 @@ export default function CreditCardStatementModal({
   const queryClient = useQueryClient();
 
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingDeposit, setEditingDeposit] = useState(false);
+  const [monthDepositInput, setMonthDepositInput] = useState("");
   const [editingItem, setEditingItem] = useState<Bill | null>(null);
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
@@ -235,12 +237,37 @@ export default function CreditCardStatementModal({
     },
   });
 
+  const updateMonthDepositMutation = useMutation({
+    mutationFn: async (newDeposit: number) => {
+      if (!cardBill) throw new Error("Cartão inválido");
+      const ymKey = `${year}-${String(month + 1).padStart(2, "0")}`;
+      return apiRequest("PATCH", `/api/bills/${cardBill.id}`, {
+        overrideMonth: ymKey,
+        overrideAmount: Math.max(0, newDeposit),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: `Saldo de ${MONTH_NAMES[month]}/${year} atualizado!`,
+        description: "Os demais meses continuam inalterados.",
+      });
+      setEditingDeposit(false);
+      invalidateAll();
+    },
+    onError: () => {
+      toast({ title: "Erro ao atualizar saldo do mês", variant: "destructive" });
+    },
+  });
+
   if (!cardBill) return null;
 
   const parsedCount = Math.min(Math.max(parseInt(installmentsCount || "1", 10) || 1, 1), 120);
   const parsedVal = parseFloat(amount || "0") || 0;
   const isBenefitCard = cardBill.cardType === "benefit";
-  const depositedAmount = Number((data?.card as any)?.amount ?? (cardBill as any).depositedAmount ?? cardBill.amount ?? 0);
+  const resolvedCard = data?.card ?? cardBill;
+  const depositedAmount = isBenefitCard
+    ? getBenefitDepositForMonth(resolvedCard, month, year)
+    : Number((resolvedCard as any)?.amount ?? 0);
   const remainingBalance = Math.max(0, depositedAmount - total);
   const usedPercent = depositedAmount > 0 ? Math.min(100, Math.round((total / depositedAmount) * 100)) : 0;
 
@@ -282,7 +309,52 @@ export default function CreditCardStatementModal({
                     </p>
                   </div>
                   <div className="text-xs text-purple-200/75 tabular-nums">
-                    <div>Depositado: <strong className="text-white">{formatCurrency(depositedAmount)}</strong></div>
+                    {editingDeposit ? (
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={monthDepositInput}
+                          onChange={(e) => setMonthDepositInput(e.target.value)}
+                          placeholder="0,00"
+                          title={`Saldo depositado somente em ${MONTH_NAMES[month]}/${year} (0 = não recebeu neste mês)`}
+                          className="h-7 w-24 text-xs bg-[#1b0b33] border-[#d4af37]/40 text-white px-2 rounded-md"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => updateMonthDepositMutation.mutate(parseFloat(monthDepositInput.replace(",", ".")) || 0)}
+                          disabled={updateMonthDepositMutation.isPending}
+                          title="Salvar saldo só deste mês"
+                          className="p-1 rounded-md bg-emerald-500/25 text-emerald-300 hover:bg-emerald-500/40"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingDeposit(false)}
+                          title="Cancelar"
+                          className="p-1 rounded-md bg-white/10 text-purple-200 hover:bg-white/20"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <span>Depositado: <strong className="text-white">{formatCurrency(depositedAmount)}</strong></span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMonthDepositInput(depositedAmount.toFixed(2));
+                            setEditingDeposit(true);
+                          }}
+                          title={`Alterar valor depositado só em ${MONTH_NAMES[month]}/${year} (coloque 0 se não recebeu neste mês)`}
+                          className="p-0.5 rounded text-[#f3dc88]/75 hover:text-[#f3dc88] hover:bg-white/10 transition-colors"
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
                     <div>Consumido: <strong className="text-[#f3dc88]">{formatCurrency(total)}</strong> ({items.length})</div>
                   </div>
                 </div>

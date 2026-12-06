@@ -99,6 +99,7 @@ export const bills = pgTable("bills", {
   isCreditCard: boolean("is_credit_card").default(false),
   cardType: text("card_type"), // "credit" (fatura) | "benefit" (VR/VA pré-pago com saldo)
   parentBillId: integer("parent_bill_id"),
+  monthlyOverrides: jsonb("monthly_overrides").$type<Record<string, number>>().default({}), // { "YYYY-MM": valorDeposito } para VR independente por mês
   googleEventId: text("google_event_id"), // Deprecated in favor of sync_metadata, kept for migration
   syncMetadata: jsonb("sync_metadata").$type<Record<string, string>>().default({}), // Stores { userId: googleEventId }
   createdAt: timestamp("created_at").defaultNow(),
@@ -296,13 +297,28 @@ export const updateBillSchema = createInsertSchema(bills).pick({
   isCreditCard: true,
   cardType: true,
   parentBillId: true,
+  monthlyOverrides: true,
 }).partial().extend({
   paymentDate: z.string().nullable().optional(),
   paymentMethod: z.string().nullable().optional(),
   paymentSource: z.string().nullable().optional(),
   recurringStartDate: z.string().nullable().optional(),
   recurringEndDate: z.string().nullable().optional(),
+  monthlyOverrides: z.record(z.string(), z.number()).optional(),
 });
+
+export function getBenefitDepositForMonth(
+  bill: { amount?: string | number | null; monthlyOverrides?: Record<string, number> | null },
+  month: number,
+  year: number
+): number {
+  const key = `${year}-${String(month + 1).padStart(2, "0")}`;
+  const overrides = bill.monthlyOverrides;
+  if (overrides && typeof overrides[key] === "number" && isFinite(overrides[key])) {
+    return Math.max(0, overrides[key]);
+  }
+  return Math.max(0, Number(bill.amount || 0));
+}
 
 export const insertIncomeSourceSchema = createInsertSchema(incomeSources).pick({
   name: true,

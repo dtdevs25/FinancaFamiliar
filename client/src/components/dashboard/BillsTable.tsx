@@ -333,6 +333,15 @@ export default function BillsTable({ bills, categories, onAddBill, selectedDate 
     if (bill.isCreditCard && bill.cardType !== "benefit" && Number(bill.amount || 0) <= 0) {
       return false;
     }
+    // Ocultar VRs removidos/zerados neste mês e sem consumos
+    if (
+      bill.isCreditCard &&
+      bill.cardType === "benefit" &&
+      Number((bill as any).depositedAmount ?? bill.amount ?? 0) <= 0 &&
+      Number(bill.amount || 0) <= 0
+    ) {
+      return false;
+    }
     const isRecurring = bill.isRecurring !== false;
     if (isRecurring && bill.dueDay !== null) {
       const billDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), bill.dueDay);
