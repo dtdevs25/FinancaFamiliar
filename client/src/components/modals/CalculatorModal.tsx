@@ -180,64 +180,86 @@ export default function CalculatorModal({ isOpen, onClose, onConfirm, initialVal
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [isOpen, display, previousValue, operator, waitingForNewValue]);
 
-    const Btn = ({ label, onClick, className = "", variant = "secondary" }: any) => (
+    const Btn = ({ label, onClick, className = "", variant = "ghost", title }: any) => (
         <Button
             type="button"
             variant={variant}
             onClick={onClick}
-            className={`h-10 text-lg font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary/20 ${className}`}
+            title={title}
+            className={`h-10 text-base font-bold rounded-xl border transition-all focus:outline-none focus:ring-2 focus:ring-[#d4af37]/40 ${className}`}
         >
             {label}
         </Button>
     );
 
+    const numBtnClass =
+        "bg-[#1f0c3d] hover:bg-[#2c1254] active:scale-95 text-white border-[#d4af37]/20 hover:border-[#d4af37]/50";
+    const opBtnClass =
+        "bg-[#d4af37]/15 hover:bg-[#d4af37]/25 active:scale-95 text-[#f3dc88] border-[#d4af37]/35";
+
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[300px] p-3 bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-800 gap-3">
+            <DialogContent className="sm:max-w-[300px] p-4 bg-[#16092b]/95 backdrop-blur-2xl border border-[#d4af37]/40 rounded-2xl shadow-2xl gap-3 text-purple-50">
                 <DialogHeader className="p-0 space-y-0">
-                    <DialogTitle className="flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider font-semibold">
+                    <DialogTitle className="flex items-center gap-2 text-xs text-[#f3dc88] uppercase tracking-wider font-bold">
                         <Calculator size={14} /> Calculadora
                     </DialogTitle>
                 </DialogHeader>
 
-                {/* Display Compact */}
-                <div className="bg-white dark:bg-gray-800 px-3 py-2 rounded-lg shadow-inner border border-gray-200 dark:border-gray-700 text-right">
-                    <div className="h-5 text-xs text-muted-foreground font-mono overflow-hidden flex justify-end items-center">
+                {/* Display */}
+                <div className="bg-[#0d041b] px-3.5 py-2.5 rounded-xl border border-[#d4af37]/25 text-right shadow-inner">
+                    <div className="h-5 text-xs text-[#f3dc88]/70 font-mono overflow-hidden flex justify-end items-center">
                         {history || <span className="opacity-0">.</span>}
                     </div>
-                    <div className="text-2xl font-bold font-mono text-gray-800 dark:text-gray-100 overflow-x-auto whitespace-nowrap scrollbar-hide tracking-tight">
+                    <div className="text-2xl font-black font-mono text-white overflow-x-auto whitespace-nowrap scrollbar-hide tracking-tight">
                         {display}
                     </div>
                 </div>
 
-                {/* Keypad Compressed */}
+                {/* Keypad */}
                 <div className="grid grid-cols-4 gap-1.5">
-                    <Btn label="C" onClick={handleClear} className="text-red-500 bg-red-50 hover:bg-red-100 text-base" />
-                    <Btn label={<Eraser size={16} />} onClick={handleBackspace} className="text-gray-600" />
-                    <Btn label="/" onClick={() => handleOperator("/")} className="text-blue-600 bg-blue-50 hover:bg-blue-100" />
-                    <Btn label="*" onClick={() => handleOperator("*")} className="text-blue-600 bg-blue-50 hover:bg-blue-100" />
+                    <Btn
+                        label="C"
+                        title="Limpar tudo (Esc)"
+                        onClick={handleClear}
+                        className="bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border-rose-400/35 text-sm"
+                    />
+                    <Btn
+                        label={<Eraser size={16} />}
+                        title="Apagar último dígito (Backspace)"
+                        onClick={handleBackspace}
+                        className="bg-purple-900/60 hover:bg-purple-800/70 text-purple-200 border-purple-400/25"
+                    />
+                    <Btn label="÷" title="Dividir (/)" onClick={() => handleOperator("/")} className={opBtnClass} />
+                    <Btn label="×" title="Multiplicar (*)" onClick={() => handleOperator("*")} className={opBtnClass} />
 
-                    <Btn label="7" onClick={() => handleNumber("7")} variant="outline" className="bg-white hover:bg-gray-100" />
-                    <Btn label="8" onClick={() => handleNumber("8")} variant="outline" className="bg-white hover:bg-gray-100" />
-                    <Btn label="9" onClick={() => handleNumber("9")} variant="outline" className="bg-white hover:bg-gray-100" />
-                    <Btn label="-" onClick={() => handleOperator("-")} className="text-blue-600 bg-blue-50 hover:bg-blue-100" />
+                    <Btn label="7" onClick={() => handleNumber("7")} className={numBtnClass} />
+                    <Btn label="8" onClick={() => handleNumber("8")} className={numBtnClass} />
+                    <Btn label="9" onClick={() => handleNumber("9")} className={numBtnClass} />
+                    <Btn label="−" title="Subtrair (-)" onClick={() => handleOperator("-")} className={opBtnClass} />
 
-                    <Btn label="4" onClick={() => handleNumber("4")} variant="outline" className="bg-white hover:bg-gray-100" />
-                    <Btn label="5" onClick={() => handleNumber("5")} variant="outline" className="bg-white hover:bg-gray-100" />
-                    <Btn label="6" onClick={() => handleNumber("6")} variant="outline" className="bg-white hover:bg-gray-100" />
-                    <Btn label="+" onClick={() => handleOperator("+")} className="text-blue-600 bg-blue-50 hover:bg-blue-100" />
+                    <Btn label="4" onClick={() => handleNumber("4")} className={numBtnClass} />
+                    <Btn label="5" onClick={() => handleNumber("5")} className={numBtnClass} />
+                    <Btn label="6" onClick={() => handleNumber("6")} className={numBtnClass} />
+                    <Btn label="+" title="Somar (+)" onClick={() => handleOperator("+")} className={opBtnClass} />
 
-                    <Btn label="1" onClick={() => handleNumber("1")} variant="outline" className="bg-white hover:bg-gray-100" />
-                    <Btn label="2" onClick={() => handleNumber("2")} variant="outline" className="bg-white hover:bg-gray-100" />
-                    <Btn label="3" onClick={() => handleNumber("3")} variant="outline" className="bg-white hover:bg-gray-100" />
-                    <Btn label="=" onClick={handleEqual} className="row-span-2 bg-blue-600 hover:bg-blue-700 text-white shadow-blue-200 h-auto" variant="default" />
+                    <Btn label="1" onClick={() => handleNumber("1")} className={numBtnClass} />
+                    <Btn label="2" onClick={() => handleNumber("2")} className={numBtnClass} />
+                    <Btn label="3" onClick={() => handleNumber("3")} className={numBtnClass} />
+                    <Btn
+                        label="="
+                        title="Calcular resultado"
+                        onClick={handleEqual}
+                        className="row-span-2 bg-gradient-to-b from-[#d4af37] to-[#b8860b] hover:from-[#e5c453] hover:to-[#c99714] text-[#0b0518] border-[#f3dc88]/50 font-black h-auto shadow-md shadow-[#d4af37]/20"
+                    />
 
-                    <Btn label="0" onClick={() => handleNumber("0")} variant="outline" className="col-span-2 bg-white hover:bg-gray-100" />
-                    <Btn label="." onClick={handleDot} variant="outline" className="bg-white hover:bg-gray-100" />
+                    <Btn label="0" onClick={() => handleNumber("0")} className={`col-span-2 ${numBtnClass}`} />
+                    <Btn label="," title="Separador decimal" onClick={handleDot} className={numBtnClass} />
                 </div>
 
                 <Button
-                    className="w-full mt-1 bg-green-600 hover:bg-green-700 text-white font-bold h-10 text-sm shadow-md shadow-green-100 uppercase tracking-wide"
+                    type="button"
+                    className="w-full mt-0.5 bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#b8860b] hover:brightness-110 text-[#0b0518] font-black h-10 text-xs rounded-xl shadow-lg shadow-[#d4af37]/20 uppercase tracking-wider"
                     onClick={handleConfirm}
                 >
                     Confirmar Valor (Enter)
