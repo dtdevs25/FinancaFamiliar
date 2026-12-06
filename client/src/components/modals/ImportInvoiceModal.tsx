@@ -39,6 +39,7 @@ interface ReviewItem {
   uid: string;
   selected: boolean;
   name: string;
+  note: string;
   amount: string;
   purchaseDate: string;
   currentInstallment: string;
@@ -158,6 +159,7 @@ export default function ImportInvoiceModal({
         uid: `${Date.now()}-${idx}`,
         selected: true,
         name: item.name,
+        note: "",
         amount: item.amount.toFixed(2),
         purchaseDate: item.purchaseDate || "",
         currentInstallment: String(item.currentInstallment || 1),
@@ -201,6 +203,7 @@ export default function ImportInvoiceModal({
 
         return {
           name: item.name.trim(),
+          note: item.note.trim() || undefined,
           amount: parseFloat(item.amount.replace(",", ".")) || 0,
           purchaseDate: item.purchaseDate || null,
           currentInstallment: Math.max(parseInt(item.currentInstallment || "1", 10) || 1, 1),
@@ -619,6 +622,17 @@ export default function ImportInvoiceModal({
                             </span>
                           )}
                         </div>
+                      </div>
+
+                      {/* Linha 3: Observação opcional para identificar do que se trata */}
+                      <div className="pl-7">
+                        <Input
+                          value={item.note}
+                          onChange={(e) => updateItem(item.uid, { note: e.target.value })}
+                          placeholder="Observação (opcional) — ex: Tênis, peça do carro, presente..."
+                          title="Anote do que se trata esta compra (salvo em todas as parcelas)"
+                          className="bg-[#1b0b33]/55 border-[#d4af37]/15 focus:border-[#d4af37]/50 text-purple-100 placeholder:text-purple-300/40 h-7 text-[11px] rounded-md"
+                        />
                       </div>
                     </div>
                   );

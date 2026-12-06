@@ -44,6 +44,7 @@ export default function CreditCardStatementModal({
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingItem, setEditingItem] = useState<Bill | null>(null);
   const [name, setName] = useState("");
+  const [note, setNote] = useState("");
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [installmentsCount, setInstallmentsCount] = useState("1");
@@ -55,9 +56,24 @@ export default function CreditCardStatementModal({
   };
   const [purchaseDate, setPurchaseDate] = useState(getTodayIso);
 
+  const extractUserNote = (desc?: string | null): string => {
+    if (!desc) return "";
+    const parts = desc.split(" • ").map((p) => p.trim());
+    const filtered = parts.filter(
+      (p) =>
+        p &&
+        !p.startsWith("Compra em ") &&
+        !p.startsWith("Compra no ") &&
+        !p.startsWith("Importado") &&
+        p !== cardBill?.name
+    );
+    return filtered.join(" • ");
+  };
+
   const resetForm = () => {
     setEditingItem(null);
     setName("");
+    setNote("");
     setAmount("");
     setCategoryId("");
     setInstallmentsCount("1");
@@ -68,6 +84,7 @@ export default function CreditCardStatementModal({
   const startEditItem = (item: Bill) => {
     setEditingItem(item);
     setName(item.name || "");
+    setNote(extractUserNote(item.description));
     setAmount(String(item.amount || ""));
     setCategoryId(item.categoryId ? String(item.categoryId) : "");
     const match = item.description?.match(/Compra em (\d{2})\/(\d{2})\/(\d{4})/);
@@ -119,11 +136,14 @@ export default function CreditCardStatementModal({
         : null;
       const selectedCatId = categoryId ? parseInt(categoryId, 10) : cardBill.categoryId || categories[0]?.id || null;
 
+      const baseDesc = formattedPurchaseDate
+        ? `Compra em ${formattedPurchaseDate} • ${cardBill.name}`
+        : `Compra no ${cardBill.name}`;
+      const cleanNote = note.trim();
+
       return apiRequest("POST", "/api/bills", {
         name: name.trim(),
-        description: formattedPurchaseDate
-          ? `Compra em ${formattedPurchaseDate} • ${cardBill.name}`
-          : `Compra no ${cardBill.name}`,
+        description: cleanNote ? `${cleanNote} • ${baseDesc}` : baseDesc,
         amount: parsedAmount.toFixed(2),
         categoryId: selectedCatId,
         isRecurring: false,
@@ -172,13 +192,16 @@ export default function CreditCardStatementModal({
         ? parseInt(categoryId, 10)
         : editingItem.categoryId || cardBill.categoryId || categories[0]?.id || null;
 
+      const baseDesc = formattedPurchaseDate
+        ? `Compra em ${formattedPurchaseDate} • ${cardBill.name}`
+        : `Compra no ${cardBill.name}`;
+      const cleanNote = note.trim();
+
       return apiRequest("PATCH", `/api/bills/${editingItem.id}`, {
         name: name.trim(),
         amount: parsedAmount.toFixed(2),
         categoryId: selectedCatId,
-        description: formattedPurchaseDate
-          ? `Compra em ${formattedPurchaseDate} • ${cardBill.name}`
-          : `Compra no ${cardBill.name}`,
+        description: cleanNote ? `${cleanNote} • ${baseDesc}` : baseDesc,
       });
     },
     onSuccess: () => {
@@ -457,6 +480,18 @@ export default function CreditCardStatementModal({
                 );
               })()}
 
+              <div>
+                <label className="text-[10px] uppercase font-bold tracking-wider text-purple-200/70 block mb-1">
+                  Observação (opcional)
+                </label>
+                <Input
+                  placeholder="Ex: Tênis, peça do carro, presente..."
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="bg-[#1b0b33]/90 border-[#d4af37]/25 text-white h-9 text-xs rounded-lg"
+                />
+              </div>
+
               <div className="flex justify-end pt-1">
                 <ExpandButton
                   variant="gold"
@@ -490,6 +525,7 @@ export default function CreditCardStatementModal({
               {items.map((item) => {
                 const cat = categories.find((c) => c.id === item.categoryId);
                 const catColor = cat?.color || "#d4af37";
+                const itemNote = extractUserNote(item.description);
                 const purchaseDateMatch = item.description?.match(/Compra em (\d{2}\/\d{2}\/\d{4})/);
                 const dueStr = purchaseDateMatch
                   ? `Compra ${purchaseDateMatch[1]}`
@@ -517,6 +553,11 @@ export default function CreditCardStatementModal({
                             </Badge>
                           )}
                         </div>
+                        {itemNote && (
+                          <p className="text-[11px] text-[#f3dc88]/90 italic truncate mt-0.5" title={itemNote}>
+                            {itemNote}
+                          </p>
+                        )}
                         <div className="flex items-center gap-2 text-[11px] text-purple-200/60 mt-0.5">
                           <span>{cat?.name || "Geral"}</span>
                           {dueStr && (

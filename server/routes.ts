@@ -704,13 +704,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             ? rawItem.purchaseDate.split("-").reverse().join("/")
             : null;
 
-        const description = parentCard
+        const userNote = typeof rawItem?.note === "string" ? rawItem.note.trim().slice(0, 200) : "";
+        const baseDescription = parentCard
           ? formattedPurchaseDate
             ? `Compra em ${formattedPurchaseDate} • ${parentCard.name}`
             : `Compra no ${parentCard.name}`
           : formattedPurchaseDate
             ? `Importado • Compra em ${formattedPurchaseDate}`
             : "Importado via fatura/extrato";
+        const description = userNote ? `${userNote} • ${baseDescription}` : baseDescription;
 
         const isStandalonePaid = !parentCard && Boolean(rawItem?.isPaid);
         const categoryId = rawItem?.categoryId ? Number(rawItem.categoryId) : parentCard?.categoryId || null;
