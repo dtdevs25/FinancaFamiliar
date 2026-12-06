@@ -83,20 +83,27 @@ async function transcribeWhatsAppAudio(rawBase64: string, rawMimeType?: string):
   throw new Error("Nenhum provedor de transcrição disponível");
 }
 
+const singleBillPayloadSchema = z.object({
+  name: z.string().min(1).max(120),
+  amount: z.number().positive().max(999999.99),
+  dueDay: z.number().int().min(1).max(31).optional().nullable(),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
+  isRecurring: z.boolean().optional().default(false),
+  isInstallment: z.boolean().optional().default(false),
+  totalInstallments: z.number().int().min(2).max(120).optional().nullable(),
+  startInstallment: z.number().int().min(1).max(120).optional().nullable(),
+  categoryName: z.string().optional().nullable(),
+  description: z.string().max(255).optional().nullable(),
+  creditCardName: z.string().max(120).optional().nullable(),
+});
+
 const commandSchema = z.discriminatedUnion("intent", [
-  z.object({
+  singleBillPayloadSchema.extend({
     intent: z.literal("create_bill"),
-    name: z.string().min(1).max(120),
-    amount: z.number().positive().max(999999.99),
-    dueDay: z.number().int().min(1).max(31).optional().nullable(),
-    dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
-    isRecurring: z.boolean().optional().default(false),
-    isInstallment: z.boolean().optional().default(false),
-    totalInstallments: z.number().int().min(2).max(120).optional().nullable(),
-    startInstallment: z.number().int().min(1).max(120).optional().nullable(),
-    categoryName: z.string().optional().nullable(),
-    description: z.string().max(255).optional().nullable(),
-    creditCardName: z.string().max(120).optional().nullable(),
+  }),
+  z.object({
+    intent: z.literal("create_bills"),
+    bills: z.array(singleBillPayloadSchema).min(1).max(15),
   }),
   z.object({
     intent: z.literal("update_bill"),
@@ -393,7 +400,7 @@ Analise o HISTÓRICO RECENTE + a MENSAGEM ATUAL e retorne UM JSON estrito seguin
   "reply": "Pergunta CURTA (1-2 linhas) e sarrista do Pedrinho chamando de ${parentTitle}, pedindo APENAS o que falta"
 }
 
-2) Criar conta/despesa (SOMENTE quando já tiver nome, valor, vencimento e tipo):
+2) Criar UMA conta/despesa (SOMENTE quando já tiver nome, valor, vencimento/cartão e tipo):
 {
   "intent": "create_bill",
   "name": "Nome curto da conta",
@@ -403,15 +410,37 @@ Analise o HISTÓRICO RECENTE + a MENSAGEM ATUAL e retorne UM JSON estrito seguin
   "isRecurring": false,
   "isInstallment": false,
   "totalInstallments": null,
+  "startInstallment": 1,
   "categoryName": "Categoria mais próxima ou null",
   "description": "Observação opcional ou null",
-  "creditCardName": "Nome do cartão de crédito se a compra for lançada na fatura de um cartão cadastrado, ou null"
+  "creditCardName": "Nome do cartão de crédito/VR se for lançada em um cartão cadastrado, ou null"
 }
-Regras para create_bill:
-- "10x de 200" -> isInstallment=true, totalInstallments=10, amount=200 (valor de cada parcela), isRecurring=false.
+2b) Criar VÁRIAS contas/despesas SEPARADAS (OBRIGATÓRIO quando houver 2 ou mais compras — ex: foto/PDF com vários itens ou usuário listando várias contas):
+{
+  "intent": "create_bills",
+  "bills": [
+    {
+      "name": "Item 1",
+      "amount": 50.00,
+      "dueDate": "YYYY-MM-DD",
+      "isRecurring": false,
+      "isInstallment": false,
+      "totalInstallments": null,
+      "startInstallment": 1,
+      "categoryName": "Categoria ou null",
+      "description": "Observação do item 1 ou null",
+      "creditCardName": "Nome do cartão/VR ou null"
+    }
+  ]
+}
+Regras CRÍTICAS para create_bill e create_bills:
+- NUNCA junte ou some várias contas/compras em um único lançamento! Se o histórico tiver 4 compras lidas de um arquivo/print e ${parentTitle} mandar lançar todas no cartão X, use OBRIGATORIAMENTE "create_bills" com os 4 objetos separados!
+- Se o histórico mostrar itens lidos de um arquivo/foto e ${parentTitle} apenas informou o cartão/destino mas ainda NÃO disse se quer colocar observação (nem disse "sem obs", "pode lançar", "só lança"), pergunte rapidamente com "ask_info" se quer adicionar alguma observação em algum dos itens antes de lançar separado!
+- "10x de 200" -> isInstallment=true, totalInstallments=10, startInstallment=1, amount=200 (valor de cada parcela), isRecurring=false.
+- "parcela 6/9" ou "6 de 9" -> isInstallment=true, startInstallment=6, totalInstallments=9.
 - "fixa" / "todo mês" -> isRecurring=true, dueDay=dia (1..31).
 - "dia 15" (única/parcelada) -> dueDate="${today.year}-${String(today.month).padStart(2, "0")}-15".
-- Se ${parentTitle} mencionar um cartão de crédito cadastrado (ex: "no cartão Santander"), preencha creditCardName com o nome do cartão (e NÃO precisa perguntar dia de vencimento, pois usa o vencimento do cartão!).
+- Se ${parentTitle} mencionar um cartão de crédito ou VR cadastrado (ex: "no cartão Santander" ou "no VR"), preencha creditCardName com o nome do cartão (e NÃO precisa perguntar dia de vencimento, pois usa o vencimento do cartão!).
 
 3) Editar conta existente (SOMENTE quando souber qual conta e pelo menos 1 campo novo):
 {
@@ -742,17 +771,25 @@ export async function processWhatsAppCommand(input: {
         return `${idx + 1}. *${it.name}* — ${formatBRL(it.amount)}${parc}${dup ? " ⚠️ _(já existe)_" : ""}`;
       });
 
+      const structuredItemsSummary = extracted
+        .map((it, idx) => {
+          const catName = categories.find((c) => c.id === it.categoryId)?.name || "Geral";
+          const parc = it.totalInstallments > 1 ? ` parcela ${it.currentInstallment}/${it.totalInstallments}` : " à vista";
+          return `#${idx + 1}: nome="${it.name}", valor=${it.amount.toFixed(2)}, data=${it.purchaseDate || todayInfo.iso},${parc}, categoria=${catName}`;
+        })
+        .join(" | ");
+
       const reply = [
-        `👶 *${parentTitle}*, achei *${extracted.length} itens* (Total: *${formatBRL(total)}*):`,
+        `👶 *${parentTitle}*, achei *${extracted.length} lançamentos separados* (Total: *${formatBRL(total)}*):`,
         itemLines.join("\n"),
-        `\nQual deles quer lançar (e em qual *cartão/VR*${cardsHint} ou *avulsa*)? Se quiser importar tudo de uma vez com observações, dá pra usar também *Despesas → Importar Fatura* no site!`,
+        `Me diz:\n1️⃣ Quais quer lançar e em qual *cartão/VR*${cardsHint} (ou *avulsa*)?\n2️⃣ Quer colocar alguma *observação* em algum item (ex: "item 1 é tênis")? _(Se não precisar, só avisar "sem obs" que lanço cada um separado!)_`,
       ].join("\n\n");
 
       await saveChatTurn(
         userId,
         sender.numero,
         sender.nome,
-        `[Arquivo com ${extracted.length} itens: ${extracted.map((i) => `${i.name} R$${i.amount}`).join("; ")}] ${text}`,
+        `[Arquivo com ${extracted.length} itens SEPARADOS: ${structuredItemsSummary}] ${text}`,
         reply
       );
       return { shouldReply: true, NumeroDestino: sender.numero, nome: sender.nome, reply, action: "media_parsed_multi" };
@@ -885,6 +922,137 @@ export async function processWhatsAppCommand(input: {
 
     await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
     return { shouldReply: true, NumeroDestino: sender.numero, nome: sender.nome, reply, action: "summary" };
+  }
+
+  if (command.intent === "create_bills") {
+    const { findDuplicateBill } = await import("./billDeduplication");
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const summaryLines: string[] = [];
+    let createdTotal = 0;
+    let updatedTotal = 0;
+    let skippedTotal = 0;
+
+    for (const item of command.bills) {
+      const matchedCategory = item.categoryName
+        ? categories.find((c) => normalizeText(c.name).includes(normalizeText(item.categoryName!)))
+        : undefined;
+      const categoryId = matchedCategory?.id ?? categories[0]?.id ?? null;
+
+      const matchedCard = item.creditCardName
+        ? allBills.find(
+            (b) =>
+              b.isCreditCard &&
+              (normalizeText(b.name).includes(normalizeText(item.creditCardName!)) ||
+                normalizeText(item.creditCardName!).includes(normalizeText(b.name)))
+          )
+        : undefined;
+      const parentBillId = matchedCard?.id ?? null;
+      const cardTag = matchedCard ? ` (${matchedCard.name})` : "";
+      const amountStr = item.amount.toFixed(2);
+      const defaultCardDueDate = matchedCard
+        ? `${today.year}-${pad(today.month)}-${pad(Math.min(matchedCard.dueDay || today.day, 28))}`
+        : today.iso;
+
+      // Para cartão de crédito/VR, sempre ancora no mês atual usando o dia de vencimento do cartão
+      const startIso = matchedCard ? defaultCardDueDate : (item.dueDate || defaultCardDueDate);
+      const [y, m, d] = startIso.split("-").map(Number);
+      const startDate = new Date(y, m - 1, d);
+      const isInst = Boolean(item.isInstallment && item.totalInstallments && item.totalInstallments >= 2);
+      const totalInst = isInst ? item.totalInstallments! : 1;
+      const startInst = isInst ? Math.min(Math.max(Number(item.startInstallment || 1), 1), totalInst) : 1;
+
+      const baseDesc = matchedCard
+        ? `Compra no ${matchedCard.name} via WhatsApp`
+        : `Lançado via WhatsApp por ${sender.nome}`;
+      const desc = item.description?.trim() ? `${item.description.trim()} • ${baseDesc}` : baseDesc;
+
+      let itemCreated = 0;
+      let itemUpdated = 0;
+      let itemSkipped = 0;
+
+      for (let inst = startInst; inst <= totalInst; inst++) {
+        const monthOffset = inst - startInst;
+        const nextDate = addMonths(startDate, monthOffset);
+        const nextDateStr = `${nextDate.getFullYear()}-${pad(nextDate.getMonth() + 1)}-${pad(nextDate.getDate())}`;
+
+        const existingDup = findDuplicateBill(allBills, {
+          name: item.name,
+          amount: item.amount,
+          dueDate: nextDateStr,
+          parentBillId,
+          currentInstallment: isInst ? inst : null,
+          totalInstallments: isInst ? totalInst : null,
+        });
+
+        if (existingDup) {
+          const changed =
+            Math.abs(Number(existingDup.amount || 0) - item.amount) >= 0.01 ||
+            (categoryId !== null && existingDup.categoryId !== categoryId) ||
+            (Boolean(item.description?.trim()) && existingDup.description !== desc);
+          if (changed) {
+            await storage.updateBill(existingDup.id, {
+              amount: amountStr,
+              categoryId: categoryId ?? existingDup.categoryId,
+              description: item.description?.trim() ? desc : existingDup.description,
+            });
+            itemUpdated++;
+            updatedTotal++;
+          } else {
+            itemSkipped++;
+            skippedTotal++;
+          }
+          continue;
+        }
+
+        const created = await storage.createBill(userId, {
+          categoryId,
+          name: item.name,
+          description: desc,
+          amount: amountStr,
+          dueDay: nextDate.getDate(),
+          dueDate: nextDateStr,
+          isRecurring: false,
+          isInstallment: isInst,
+          totalInstallments: isInst ? totalInst : null,
+          currentInstallment: isInst ? inst : null,
+          originalAmount: isInst ? (item.amount * totalInst).toFixed(2) : null,
+          recurringStartDate: null,
+          recurringEndDate: null,
+          isCreditCard: false,
+          parentBillId,
+        });
+        allBills.push(created);
+        itemCreated++;
+        createdTotal++;
+      }
+
+      const parcLabel = isInst ? ` • ${startInst}/${totalInst}` : "";
+      const obsLabel = item.description?.trim() ? ` _(${item.description.trim()})_` : "";
+      const statusIcon = itemCreated > 0 ? "✅" : itemUpdated > 0 ? "🔄" : "ℹ️";
+      summaryLines.push(`${statusIcon} *${item.name}* — *${formatBRL(item.amount)}*${parcLabel}${cardTag}${obsLabel}`);
+    }
+
+    await storage.createActivityLog(userId, {
+      action: "create",
+      entityType: "bill",
+      entityId: null,
+      message: `[WhatsApp - ${sender.nome}] Lote de ${command.bills.length} lançamento(s) separados (${createdTotal} criada(s), ${updatedTotal} atualizada(s), ${skippedTotal} ignorada(s))`,
+    });
+
+    const reply = [
+      `👶 Pronto, *${parentTitle}*! Lancei cada conta *separadinha*:`,
+      summaryLines.join("\n"),
+      `_(${createdTotal} criada(s)${updatedTotal > 0 ? `, ${updatedTotal} atualizada(s)` : ""}${skippedTotal > 0 ? `, ${skippedTotal} já existente(s) ignorada(s)` : ""})_ 🍼`,
+    ].join("\n");
+
+    await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
+    return {
+      shouldReply: true,
+      NumeroDestino: sender.numero,
+      nome: sender.nome,
+      action: "create_bills",
+      reply,
+    };
   }
 
   if (command.intent === "create_bill") {
