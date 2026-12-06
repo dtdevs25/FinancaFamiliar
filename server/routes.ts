@@ -675,7 +675,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const pad = (n: number) => String(n).padStart(2, "0");
       const lastDayOfTargetMonth = new Date(year, month + 1, 0).getDate();
+      const { findDuplicateBill } = await import("./services/billDeduplication");
       let createdBillsCount = 0;
+      let updatedBillsCount = 0;
+      let skippedBillsCount = 0;
 
       for (const rawItem of items) {
         const name = String(rawItem?.name || "").trim();
@@ -725,7 +728,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Se for standalone marcada como paga, só marca paga a primeira parcela gerada (a do mês atual)
           const markPaidThis = isStandalonePaid && monthOffset === 0;
 
-          await storage.createBill(userId, {
+          const existingDup = findDuplicateBill(allUserBills, {
+            name: name.slice(0, 120),
+            amount: amountNum,
+            dueDate: nextDateStr,
+            parentBillId: parentCard ? parentCard.id : null,
+            currentInstallment: isInstallment ? inst : null,
+            totalInstallments: isInstallment ? totalInst : null,
+          });
+
+          if (existingDup) {
+            const amountChanged = Math.abs(Number(existingDup.amount || 0) - amountNum) >= 0.01;
+            const catChanged = categoryId !== null && existingDup.categoryId !== categoryId;
+            const noteChanged = Boolean(userNote) && (existingDup.description || "") !== description;
+            const paidChanged = markPaidThis && !existingDup.isPaid;
+
+            if (amountChanged || catChanged || noteChanged || paidChanged) {
+              const updated = await storage.updateBill(existingDup.id, {
+                amount: amountNum.toFixed(2),
+                categoryId: categoryId ?? existingDup.categoryId,
+                description: userNote ? description : existingDup.description,
+                ...(paidChanged
+                  ? {
+                      isPaid: true,
+                      paymentDate: rawItem?.purchaseDate || nextDateStr,
+                      paymentMethod: rawItem?.paymentMethod || "debit",
+                      paymentSource: rawItem?.paymentSource || null,
+                    }
+                  : {}),
+              } as any);
+              if (updated) {
+                const idx = allUserBills.findIndex((b) => b.id === existingDup.id);
+                if (idx >= 0) allUserBills[idx] = updated;
+              }
+              updatedBillsCount++;
+            } else {
+              skippedBillsCount++;
+            }
+            continue;
+          }
+
+          const created = await storage.createBill(userId, {
             name: name.slice(0, 120),
             description,
             amount: amountNum.toFixed(2),
@@ -744,6 +787,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             paymentMethod: markPaidThis ? (rawItem?.paymentMethod || "debit") : null,
             paymentSource: markPaidThis ? (rawItem?.paymentSource || null) : null,
           } as any);
+          allUserBills.push(created);
           createdBillsCount++;
         }
       }
@@ -752,11 +796,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         action: "create",
         entityType: "bill",
         entityId: null,
-        message: `Importação de fatura: ${items.length} lançamento(s) (${createdBillsCount} registro(s) gerados)`,
-        metadata: JSON.stringify({ targetMonth: month, targetYear: year, importedItems: items.length, createdBillsCount }),
+        message: `Importação de fatura: ${createdBillsCount} criada(s), ${updatedBillsCount} atualizada(s), ${skippedBillsCount} ignorada(s)`,
+        metadata: JSON.stringify({
+          targetMonth: month,
+          targetYear: year,
+          importedItems: items.length,
+          createdBillsCount,
+          updatedBillsCount,
+          skippedBillsCount,
+        }),
       });
 
-      res.status(201).json({ importedItemsCount: items.length, createdBillsCount });
+      res.status(201).json({
+        importedItemsCount: items.length,
+        createdBillsCount,
+        updatedBillsCount,
+        skippedBillsCount,
+      });
     } catch (error: any) {
       console.error("Erro ao importar lançamentos em lote:", error);
       res.status(400).json({ message: error?.message || "Erro ao importar lançamentos." });
@@ -1730,13 +1786,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const mensagem = typeof req.body?.mensagem === "string" ? req.body.mensagem : "";
       const audioBase64 = typeof req.body?.audioBase64 === "string" ? req.body.audioBase64 : "";
       const audioMimeType = typeof req.body?.audioMimeType === "string" ? req.body.audioMimeType : "audio/ogg";
+      const mediaBase64 = typeof req.body?.mediaBase64 === "string" ? req.body.mediaBase64 : "";
+      const mediaMimeType = typeof req.body?.mediaMimeType === "string" ? req.body.mediaMimeType : "";
+      const mediaFileName = typeof req.body?.mediaFileName === "string" ? req.body.mediaFileName : "";
 
-      if (!numero || (!mensagem && !audioBase64)) {
-        return res.status(400).json({ shouldReply: false, message: "Campos numero e mensagem (ou audioBase64) são obrigatórios" });
+      if (!numero || (!mensagem && !audioBase64 && !mediaBase64)) {
+        return res.status(400).json({ shouldReply: false, message: "Campos numero e mensagem (ou audioBase64/mediaBase64) são obrigatórios" });
       }
 
       const { processWhatsAppCommand } = await import("./services/whatsappCommandService");
-      const result = await processWhatsAppCommand({ numero, mensagem, audioBase64, audioMimeType });
+      const result = await processWhatsAppCommand({
+        numero,
+        mensagem,
+        audioBase64,
+        audioMimeType,
+        mediaBase64,
+        mediaMimeType,
+        mediaFileName,
+      });
       res.json(result);
     } catch (error) {
       console.error("[WhatsApp Command Webhook] Erro:", error);

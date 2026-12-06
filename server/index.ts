@@ -12,7 +12,7 @@ app.set("trust proxy", 1);
 // Segurança pré-autenticação (Helmet, headers, rate limit) aplicada a TODAS as rotas, incluindo /api/login
 setupPreAuthSecurity(app);
 
-app.use("/api/webhooks/whatsapp-command", express.json({ limit: '6mb' })); // Permite áudios em base64 do WhatsApp
+app.use("/api/webhooks/whatsapp-command", express.json({ limit: '15mb' })); // Permite áudios, fotos e PDFs em base64 do WhatsApp
 app.use(express.json({ limit: '1mb' })); // Limitar tamanho do payload
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use(sanitizeInput); // Sanitizar entradas de todas as rotas (preservando campos de senha)

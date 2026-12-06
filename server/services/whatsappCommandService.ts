@@ -93,6 +93,7 @@ const commandSchema = z.discriminatedUnion("intent", [
     isRecurring: z.boolean().optional().default(false),
     isInstallment: z.boolean().optional().default(false),
     totalInstallments: z.number().int().min(2).max(120).optional().nullable(),
+    startInstallment: z.number().int().min(1).max(120).optional().nullable(),
     categoryName: z.string().optional().nullable(),
     description: z.string().max(255).optional().nullable(),
     creditCardName: z.string().max(120).optional().nullable(),
@@ -587,6 +588,9 @@ export async function processWhatsAppCommand(input: {
   mensagem?: string;
   audioBase64?: string;
   audioMimeType?: string;
+  mediaBase64?: string;
+  mediaMimeType?: string;
+  mediaFileName?: string;
 }): Promise<{
   shouldReply: boolean;
   NumeroDestino: string;
@@ -617,10 +621,6 @@ export async function processWhatsAppCommand(input: {
     }
   }
 
-  if (!text || text.length > 500) {
-    return { shouldReply: false, NumeroDestino: sender.numero };
-  }
-
   const userId = "1"; // Contexto familiar compartilhado (FAMILY_IDS [1, 2])
   const [categories, summaryBefore, chatHistory, allBills, allIncomes, incomeSources] = await Promise.all([
     storage.getCategories(userId),
@@ -630,6 +630,147 @@ export async function processWhatsAppCommand(input: {
     storage.getIncomes(userId),
     storage.getIncomeSources(userId),
   ]);
+
+  // Suporte a foto/PDF de boleto, nota fiscal, comprovante ou fatura via WhatsApp
+  if (input.mediaBase64) {
+    try {
+      const cleanBase64 = input.mediaBase64.replace(/^data:[^;]+;base64,/, "").trim();
+      const buffer = Buffer.from(cleanBase64, "base64");
+      if (buffer.length === 0 || buffer.length > 10 * 1024 * 1024) {
+        return {
+          shouldReply: true,
+          NumeroDestino: sender.numero,
+          nome: sender.nome,
+          reply: `👶 Esse arquivo passou de 10 MB ou veio vazio, *${parentTitle}*! Tenta mandar um print mais leve ou o PDF direto 🍼`,
+          action: "media_error",
+        };
+      }
+
+      const { parseInvoiceWithAI } = await import("./invoiceParserService");
+      const { findDuplicateBill } = await import("./billDeduplication");
+      const todayInfo = getTodayBrazilISO();
+
+      const extracted = await parseInvoiceWithAI({
+        file: {
+          buffer,
+          mimeType: input.mediaMimeType || "application/pdf",
+          originalName: input.mediaFileName || (input.mediaMimeType?.includes("pdf") ? "conta.pdf" : "conta.jpg"),
+        },
+        categories: categories.map((c) => ({ id: c.id, name: c.name })),
+        defaultYear: todayInfo.year,
+      });
+
+      if (!extracted || extracted.length === 0) {
+        return {
+          shouldReply: true,
+          NumeroDestino: sender.numero,
+          nome: sender.nome,
+          reply: `👶 Olhei esse arquivo com lupa, *${parentTitle}*, mas não consegui achar nenhum valor de conta nele! Tenta mandar uma foto mais nítida ou o PDF 🍼`,
+          action: "media_empty",
+        };
+      }
+
+      const cardNames = allBills
+        .filter((b) => b.isCreditCard)
+        .map((b) => (b.cardType === "benefit" ? `${b.name} (VR)` : b.name));
+      const cardsHint = cardNames.length > 0 ? ` (${cardNames.join(", ")})` : "";
+
+      // Caso 1: Fatura grande (> 10 itens) -> resume e recomenda importar no site
+      if (extracted.length > 10) {
+        const total = extracted.reduce((s, i) => s + i.amount, 0);
+        const reply = [
+          `👶 *${parentTitle}*, li esse arquivo e achei *${extracted.length} lançamentos* somando *${formatBRL(total)}*!`,
+          `Como é uma fatura grandona, sobe ela em *Despesas → Importar Fatura* no site pra marcar só as suas compras, escolher o cartão e colocar observação sem duplicar nada 😉`,
+        ].join("\n\n");
+        await saveChatTurn(userId, sender.numero, sender.nome, `[Arquivo: ${input.mediaFileName || "fatura"}] ${text}`, reply);
+        return { shouldReply: true, NumeroDestino: sender.numero, nome: sender.nome, reply, action: "media_large_invoice" };
+      }
+
+      // Caso 2: 1 item (boleto, nota, print de compra) -> checa duplicidade e pergunta lacunas
+      if (extracted.length === 1) {
+        const item = extracted[0];
+        const catName = categories.find((c) => c.id === item.categoryId)?.name || "Geral";
+        const dueOrDate = item.purchaseDate || todayInfo.iso;
+        const formattedDate = dueOrDate.split("-").reverse().join("/");
+        const parcLabel = item.totalInstallments > 1 ? ` • Parcela ${item.currentInstallment}/${item.totalInstallments}` : "";
+
+        const dup = findDuplicateBill(allBills, {
+          name: item.name,
+          amount: item.amount,
+          dueDate: dueOrDate,
+          parentBillId: null,
+          currentInstallment: item.totalInstallments > 1 ? item.currentInstallment : null,
+          totalInstallments: item.totalInstallments > 1 ? item.totalInstallments : null,
+        });
+
+        const captionNote = text ? `\n📝 Legenda enviada: "${text}"` : "";
+        const contextMsg = `[Arquivo lido: "${item.name}", valor ${formatBRL(item.amount)}, data ${dueOrDate}, categoria ${catName}${parcLabel}${dup ? `, DUPLICADA_COM_ID_${dup.id}_VALOR_${dup.amount}` : ""}] ${text}`;
+
+        const lines: string[] = [
+          `👶 *${parentTitle}*, li seu arquivo! Olha o que encontrei:`,
+          `• *${item.name}* — *${formatBRL(item.amount)}*${parcLabel}`,
+          `• 📅 Data/Venc.: *${formattedDate}* • 🏷️ ${catName}${captionNote}`,
+        ];
+
+        if (dup) {
+          lines.push(
+            `\n⚠️ *Atenção:* já existe uma conta parecida neste mês (*${dup.name}* — ${formatBRL(Number(dup.amount))}). Quer que eu *atualize* ela com esses dados ou *ignore*?`
+          );
+        } else {
+          lines.push(
+            `\nMe confirma só o que falta pra eu lançar certinho:\n1️⃣ Vai como *conta avulsa* ou em algum *cartão/VR*${cardsHint}?\n2️⃣ Quer adicionar alguma *observação* (ex: do que se trata)?\n_(Se tiver tudo certo como avulsa, só responder "pode lançar"!)_`
+          );
+        }
+
+        const reply = lines.join("\n");
+        await saveChatTurn(userId, sender.numero, sender.nome, contextMsg, reply);
+        return { shouldReply: true, NumeroDestino: sender.numero, nome: sender.nome, reply, action: "media_parsed" };
+      }
+
+      // Caso 3: 2 a 10 itens (print com algumas compras)
+      const total = extracted.reduce((s, i) => s + i.amount, 0);
+      const itemLines = extracted.map((it, idx) => {
+        const parc = it.totalInstallments > 1 ? ` (${it.currentInstallment}/${it.totalInstallments})` : "";
+        const dup = findDuplicateBill(allBills, {
+          name: it.name,
+          amount: it.amount,
+          dueDate: it.purchaseDate || todayInfo.iso,
+          parentBillId: null,
+          currentInstallment: it.totalInstallments > 1 ? it.currentInstallment : null,
+          totalInstallments: it.totalInstallments > 1 ? it.totalInstallments : null,
+        });
+        return `${idx + 1}. *${it.name}* — ${formatBRL(it.amount)}${parc}${dup ? " ⚠️ _(já existe)_" : ""}`;
+      });
+
+      const reply = [
+        `👶 *${parentTitle}*, achei *${extracted.length} itens* (Total: *${formatBRL(total)}*):`,
+        itemLines.join("\n"),
+        `\nQual deles quer lançar (e em qual *cartão/VR*${cardsHint} ou *avulsa*)? Se quiser importar tudo de uma vez com observações, dá pra usar também *Despesas → Importar Fatura* no site!`,
+      ].join("\n\n");
+
+      await saveChatTurn(
+        userId,
+        sender.numero,
+        sender.nome,
+        `[Arquivo com ${extracted.length} itens: ${extracted.map((i) => `${i.name} R$${i.amount}`).join("; ")}] ${text}`,
+        reply
+      );
+      return { shouldReply: true, NumeroDestino: sender.numero, nome: sender.nome, reply, action: "media_parsed_multi" };
+    } catch (err) {
+      console.error("[WhatsApp Media] Erro ao analisar arquivo:", err);
+      return {
+        shouldReply: true,
+        NumeroDestino: sender.numero,
+        nome: sender.nome,
+        reply: `👶 Deu um tropeço pra ler esse arquivo, *${parentTitle}*! Tenta mandar de novo ou sobe em *Importar Fatura* no site 🍼`,
+        action: "media_error",
+      };
+    }
+  }
+
+  if (!text || text.length > 500) {
+    return { shouldReply: false, NumeroDestino: sender.numero };
+  }
 
   const allBillsSummary = Array.from(
     new Map(
@@ -770,60 +911,137 @@ export async function processWhatsAppCommand(input: {
       : today.iso;
 
     if (command.isInstallment && command.totalInstallments && command.totalInstallments >= 2) {
+      const { findDuplicateBill } = await import("./billDeduplication");
       const startIso = command.dueDate || defaultCardDueDate;
       const [y, m, d] = startIso.split("-").map(Number);
       const startDate = new Date(y, m - 1, d);
+      const totalInst = command.totalInstallments;
+      const startInst = Math.min(Math.max(Number(command.startInstallment || 1), 1), totalInst);
 
-      for (let i = 0; i < command.totalInstallments; i++) {
-        const nextDate = addMonths(startDate, i);
+      let createdCount = 0;
+      let updatedCount = 0;
+      let skippedCount = 0;
+
+      for (let inst = startInst; inst <= totalInst; inst++) {
+        const monthOffset = inst - startInst;
+        const nextDate = addMonths(startDate, monthOffset);
         const nextDateStr = `${nextDate.getFullYear()}-${pad(nextDate.getMonth() + 1)}-${pad(nextDate.getDate())}`;
+        const desc = command.description || (matchedCard ? `Compra no ${matchedCard.name} via WhatsApp` : `Lançado via WhatsApp por ${sender.nome}`);
 
-        await storage.createBill(userId, {
+        const existingDup = findDuplicateBill(allBills, {
+          name: command.name,
+          amount: command.amount,
+          dueDate: nextDateStr,
+          parentBillId,
+          currentInstallment: inst,
+          totalInstallments: totalInst,
+        });
+
+        if (existingDup) {
+          const changed =
+            Math.abs(Number(existingDup.amount || 0) - command.amount) >= 0.01 ||
+            (categoryId !== null && existingDup.categoryId !== categoryId) ||
+            (Boolean(command.description) && existingDup.description !== desc);
+          if (changed) {
+            await storage.updateBill(existingDup.id, {
+              amount: amountStr,
+              categoryId: categoryId ?? existingDup.categoryId,
+              description: command.description ? desc : existingDup.description,
+            });
+            updatedCount++;
+          } else {
+            skippedCount++;
+          }
+          continue;
+        }
+
+        const createdInst = await storage.createBill(userId, {
           categoryId,
           name: command.name,
-          description: command.description || (matchedCard ? `Compra no ${matchedCard.name} via WhatsApp` : `Lançado via WhatsApp por ${sender.nome}`),
+          description: desc,
           amount: amountStr,
           dueDay: nextDate.getDate(),
           dueDate: nextDateStr,
           isRecurring: false,
           isInstallment: true,
-          totalInstallments: command.totalInstallments,
-          currentInstallment: i + 1,
-          originalAmount: (command.amount * command.totalInstallments).toFixed(2),
+          totalInstallments: totalInst,
+          currentInstallment: inst,
+          originalAmount: (command.amount * totalInst).toFixed(2),
           recurringStartDate: null,
           recurringEndDate: null,
           isCreditCard: false,
           parentBillId,
         });
+        allBills.push(createdInst);
+        createdCount++;
       }
 
       await storage.createActivityLog(userId, {
         action: "create",
         entityType: "bill",
         entityId: null,
-        message: `[WhatsApp - ${sender.nome}] Conta parcelada "${command.name}" (${command.totalInstallments}x de ${formatBRL(command.amount)})${matchedCard ? ` no ${matchedCard.name}` : ""}`,
+        message: `[WhatsApp - ${sender.nome}] Conta parcelada "${command.name}" (${startInst}/${totalInst}..${totalInst}/${totalInst} de ${formatBRL(command.amount)} • ${createdCount} criada(s), ${updatedCount} atualizada(s), ${skippedCount} ignorada(s))${matchedCard ? ` no ${matchedCard.name}` : ""}`,
       });
 
-      const reply = `✅ *${command.name}* — *${formatBRL(command.amount)}*${cardTag} • Venc. ${startIso.split("-").reverse().join("/")} • *Parcela 1 de ${command.totalInstallments}* (Total ${formatBRL(command.amount * command.totalInstallments)}).\n👶 Anotado, *${parentTitle}*! Maneira nas parcelas pro meu leitinho não faltar 🍼`;
-      await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
+      const upsertNote =
+        createdCount === 0 && updatedCount === 0
+          ? `ℹ️ *${command.name}* já estava cadastrada neste mês com os mesmos dados — ignorei pra não duplicar!`
+          : updatedCount > 0 && createdCount === 0
+            ? `🔄 *${command.name}* já existia e foi *atualizada* (${updatedCount} parcela(s)) para *${formatBRL(command.amount)}*${cardTag}!`
+            : `✅ *${command.name}* — *${formatBRL(command.amount)}*${cardTag} • Venc. ${startIso.split("-").reverse().join("/")} • *Parcela ${startInst} de ${totalInst}*${updatedCount > 0 ? ` (${updatedCount} atualizada(s))` : ""}.\n👶 Anotado, *${parentTitle}*! Maneira nas parcelas pro meu leitinho não faltar 🍼`;
+      await saveChatTurn(userId, sender.numero, sender.nome, text, upsertNote);
 
       return {
         shouldReply: true,
         NumeroDestino: sender.numero,
         nome: sender.nome,
         action: "create_bill",
-        reply,
+        reply: upsertNote,
       };
     }
 
     const isRec = matchedCard ? false : Boolean(command.isRecurring);
     const dueDateStr = isRec ? null : command.dueDate || defaultCardDueDate;
     const dueDayVal = command.dueDay || (dueDateStr ? Number(dueDateStr.split("-")[2]) : today.day);
+    const desc = command.description || (matchedCard ? `Compra no ${matchedCard.name} via WhatsApp` : `Lançado via WhatsApp por ${sender.nome}`);
+
+    // Upsert inteligente: evita duplicar se já existir conta igual no mesmo mês/destino
+    if (dueDateStr) {
+      const { findDuplicateBill } = await import("./billDeduplication");
+      const existingDup = findDuplicateBill(allBills, {
+        name: command.name,
+        amount: command.amount,
+        dueDate: dueDateStr,
+        parentBillId,
+      });
+
+      if (existingDup) {
+        const changed =
+          Math.abs(Number(existingDup.amount || 0) - command.amount) >= 0.01 ||
+          (categoryId !== null && existingDup.categoryId !== categoryId) ||
+          (Boolean(command.description) && existingDup.description !== desc);
+
+        if (changed) {
+          await storage.updateBill(existingDup.id, {
+            amount: amountStr,
+            categoryId: categoryId ?? existingDup.categoryId,
+            description: command.description ? desc : existingDup.description,
+          });
+          const reply = `🔄 *${existingDup.name}* já existia neste mês — atualizei para *${formatBRL(command.amount)}*${cardTag} em vez de duplicar! 👶`;
+          await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
+          return { shouldReply: true, NumeroDestino: sender.numero, nome: sender.nome, action: "update_bill", reply };
+        }
+
+        const reply = `ℹ️ *${existingDup.name}* (${formatBRL(Number(existingDup.amount))}) já estava cadastrada neste mês — ignorei pra não duplicar, *${parentTitle}*! 👶`;
+        await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
+        return { shouldReply: true, NumeroDestino: sender.numero, nome: sender.nome, action: "skip_duplicate", reply };
+      }
+    }
 
     const created = await storage.createBill(userId, {
       categoryId,
       name: command.name,
-      description: command.description || (matchedCard ? `Compra no ${matchedCard.name} via WhatsApp` : `Lançado via WhatsApp por ${sender.nome}`),
+      description: desc,
       amount: amountStr,
       dueDay: dueDayVal,
       dueDate: dueDateStr,

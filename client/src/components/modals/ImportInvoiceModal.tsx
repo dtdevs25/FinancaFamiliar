@@ -220,12 +220,22 @@ export default function ImportInvoiceModal({
         targetYear: parseInt(targetYear, 10),
         items: payloadItems,
       });
-      return res.json() as Promise<{ importedItemsCount: number; createdBillsCount: number }>;
+      return res.json() as Promise<{
+        importedItemsCount: number;
+        createdBillsCount: number;
+        updatedBillsCount?: number;
+        skippedBillsCount?: number;
+      }>;
     },
     onSuccess: (data) => {
+      const parts: string[] = [];
+      if (data.createdBillsCount > 0) parts.push(`${data.createdBillsCount} nova(s) criada(s)`);
+      if ((data.updatedBillsCount || 0) > 0) parts.push(`${data.updatedBillsCount} atualizada(s)`);
+      if ((data.skippedBillsCount || 0) > 0) parts.push(`${data.skippedBillsCount} já existente(s) ignorada(s)`);
+
       toast({
-        title: "Fatura importada com sucesso!",
-        description: `${data.importedItemsCount} compra(s) lançada(s) (${data.createdBillsCount} registro(s) no banco incluindo parcelas futuras).`,
+        title: "Importação concluída (sem duplicidades)!",
+        description: parts.length > 0 ? parts.join(" • ") : `${data.importedItemsCount} item(s) processado(s).`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/bills"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
@@ -263,6 +273,40 @@ export default function ImportInvoiceModal({
   const applyDestinationToSelected = (dest: string) => {
     setDefaultDestination(dest);
     setReviewItems((prev) => prev.map((i) => (i.selected ? { ...i, destination: dest } : i)));
+  };
+
+  const normalizeForDup = (s: string) =>
+    (s || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const itemAlreadyExistsInMonth = (item: ReviewItem): boolean => {
+    const tMonth = parseInt(targetMonth, 10);
+    const tYear = parseInt(targetYear, 10);
+    const itemParentId = item.destination.startsWith("card:") ? parseInt(item.destination.slice(5), 10) : null;
+    const itemNorm = normalizeForDup(item.name);
+    const itemAmt = parseFloat(item.amount.replace(",", ".")) || 0;
+    const curr = Math.max(parseInt(item.currentInstallment || "1", 10) || 1, 1);
+    const total = Math.max(parseInt(item.totalInstallments || "1", 10) || 1, curr);
+
+    return bills.some((b) => {
+      if (b.isCreditCard) return false;
+      if ((b.parentBillId ?? null) !== itemParentId) return false;
+      if (!b.dueDate) return false;
+      const [y, m] = String(b.dueDate).split("T")[0].split("-").map(Number);
+      if (y !== tYear || m - 1 !== tMonth) return false;
+      if (total > 1 && b.totalInstallments && b.totalInstallments > 1) {
+        if (b.currentInstallment !== curr || b.totalInstallments !== total) return false;
+      }
+      const bNorm = normalizeForDup(b.name);
+      if (bNorm === itemNorm) return true;
+      const sameAmt = Math.abs(Number(b.amount || 0) - itemAmt) < 0.02;
+      return sameAmt && itemNorm.length >= 4 && bNorm.length >= 4 && (bNorm.includes(itemNorm) || itemNorm.includes(bNorm));
+    });
   };
 
   const renderDestinationOptions = () => (
@@ -496,16 +540,26 @@ export default function ImportInvoiceModal({
                   const curr = Math.max(parseInt(item.currentInstallment || "1", 10) || 1, 1);
                   const total = Math.max(parseInt(item.totalInstallments || "1", 10) || 1, curr);
                   const remaining = total - curr + 1;
+                  const isDup = itemAlreadyExistsInMonth(item);
 
                   return (
                     <div
                       key={item.uid}
                       className={`p-3 rounded-xl border transition-all space-y-2.5 ${
                         item.selected
-                          ? "bg-[#100520]/90 border-[#d4af37]/35"
+                          ? isDup
+                            ? "bg-amber-500/10 border-amber-400/45"
+                            : "bg-[#100520]/90 border-[#d4af37]/35"
                           : "bg-[#100520]/40 border-white/10 opacity-55"
                       }`}
                     >
+                      {isDup && (
+                        <div className="pl-7 -mb-1 flex items-center gap-1.5">
+                          <Badge className="bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-semibold px-2 py-0">
+                            Já existe neste mês • se alterou algo será atualizada, senão ignorada
+                          </Badge>
+                        </div>
+                      )}
                       {/* Linha 1: Checkbox, Nome, Valor, Remover */}
                       <div className="flex items-center gap-2">
                         <button
