@@ -216,8 +216,8 @@ export function findAuthorizedSender(rawNumber: string): { nome: string; numero:
   return null;
 }
 
-async function getRecentChatHistory(userId: string, phone: string, limit = 10): Promise<ChatMessage[]> {
-  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+async function getRecentChatHistory(userId: string, phone: string, limit = 16): Promise<ChatMessage[]> {
+  const sixHoursAgo = new Date(Date.now() - 6 * 60 * 60 * 1000);
   const rows = await db
     .select()
     .from(activityLogs)
@@ -225,11 +225,11 @@ async function getRecentChatHistory(userId: string, phone: string, limit = 10): 
       and(
         eq(activityLogs.userId, parseInt(userId, 10)),
         eq(activityLogs.action, "whatsapp_chat"),
-        gte(activityLogs.createdAt, twoHoursAgo)
+        gte(activityLogs.createdAt, sixHoursAgo)
       )
     )
-    .orderBy(desc(activityLogs.createdAt))
-    .limit(40);
+    .orderBy(desc(activityLogs.id))
+    .limit(60);
 
   const tail8 = phone.replace(/\D/g, "").slice(-8);
   const matched: ChatMessage[] = [];
@@ -249,6 +249,194 @@ async function getRecentChatHistory(userId: string, phone: string, limit = 10): 
   }
 
   return matched.reverse();
+}
+
+const WRITE_INTENTS = new Set<ParsedCommand["intent"]>([
+  "create_bill",
+  "create_bills",
+  "update_bill",
+  "pay_bill",
+  "delete_bill",
+  "create_income",
+  "update_income",
+  "delete_income",
+]);
+
+interface PendingActionRecord {
+  logId: number;
+  command: ParsedCommand;
+  originalText: string;
+}
+
+async function getPendingAction(userId: string, phone: string): Promise<PendingActionRecord | null> {
+  const twentyMinAgo = new Date(Date.now() - 20 * 60 * 1000);
+  const rows = await db
+    .select()
+    .from(activityLogs)
+    .where(
+      and(
+        eq(activityLogs.userId, parseInt(userId, 10)),
+        eq(activityLogs.action, "whatsapp_pending"),
+        gte(activityLogs.createdAt, twentyMinAgo)
+      )
+    )
+    .orderBy(desc(activityLogs.id))
+    .limit(20);
+
+  const tail8 = phone.replace(/\D/g, "").slice(-8);
+  for (const row of rows) {
+    if (!row.metadata) continue;
+    try {
+      const meta = JSON.parse(row.metadata);
+      const rowPhone = String(meta.phone || "").replace(/\D/g, "");
+      if (!rowPhone.endsWith(tail8)) continue;
+      if (meta.status === "cleared") return null;
+      if (meta.status === "pending" && meta.command) {
+        return {
+          logId: row.id,
+          command: meta.command as ParsedCommand,
+          originalText: String(meta.originalText || ""),
+        };
+      }
+    } catch {
+      // ignora
+    }
+  }
+  return null;
+}
+
+async function savePendingAction(
+  userId: string,
+  phone: string,
+  nome: string,
+  command: ParsedCommand,
+  originalText: string
+) {
+  await storage.createActivityLog(userId, {
+    action: "whatsapp_pending",
+    entityType: "whatsapp",
+    entityId: null,
+    message: `Rascunho pendente (${command.intent})`,
+    metadata: JSON.stringify({ phone, nome, status: "pending", command, originalText: originalText.slice(0, 400) }),
+  });
+}
+
+async function clearPendingAction(userId: string, phone: string, nome: string) {
+  await storage.createActivityLog(userId, {
+    action: "whatsapp_pending",
+    entityType: "whatsapp",
+    entityId: null,
+    message: "Rascunho pendente finalizado",
+    metadata: JSON.stringify({ phone, nome, status: "cleared" }),
+  });
+}
+
+function isConfirmationMessage(text: string): boolean {
+  const n = normalizeText(text).replace(/[!.,?👍✅]/g, "").trim();
+  return /^(sim|s|ok|okay|confirma|confirmo|confirmado|pode|pode lancar|pode salvar|pode fazer|pode confirmar|manda bala|isso|isso mesmo|exato|correto|certinho|ta certo|ta certinho|fechou|beleza|blz|bora|vai|aprovo|aprovado)$/.test(n);
+}
+
+function isCancellationMessage(text: string): boolean {
+  const n = normalizeText(text).replace(/[!.,?❌]/g, "").trim();
+  return /^(nao|n|cancela|cancelar|cancelado|descarta|descartar|esquece|deixa pra la|para|parar|aborta|abortar)$/.test(n);
+}
+
+function buildConfirmationPreview(command: ParsedCommand, parentTitle: string): string {
+  const fmtDate = (iso?: string | null) =>
+    iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join("/") : null;
+
+  if (command.intent === "create_bill") {
+    const tipo = command.isInstallment && command.totalInstallments
+      ? `Parcelada (${command.startInstallment || 1}/${command.totalInstallments})`
+      : command.isRecurring
+        ? `Fixa (todo dia ${command.dueDay || "?"})`
+        : "Única";
+    const venc = command.creditCardName
+      ? `Fatura do cartão *${command.creditCardName}*`
+      : command.isRecurring
+        ? `Todo dia *${command.dueDay || "?"}*`
+        : `*${fmtDate(command.dueDate) || "Hoje"}*`;
+    return [
+      `👶 *${parentTitle}*, confere antes de eu lançar:`,
+      `• 📝 Despesa: *${command.name}*`,
+      `• 💰 Valor: *${formatBRL(command.amount)}*`,
+      `• 📅 Vencimento/Destino: ${venc}`,
+      `• 🔁 Tipo: *${tipo}*`,
+      `• 🏷️ Categoria: *${command.categoryName || "Geral"}*`,
+      command.description ? `• 💬 Obs: _${command.description}_` : null,
+      `\nResponde *"sim"* pra confirmar, *"cancelar"* pra descartar, ou me fala o que corrigir!`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  if (command.intent === "create_bills") {
+    const total = command.bills.reduce((s, b) => s + b.amount, 0);
+    const lines = command.bills.map((b, idx) => {
+      const parc = b.isInstallment && b.totalInstallments ? ` (${b.startInstallment || 1}/${b.totalInstallments})` : "";
+      const card = b.creditCardName ? ` • 💳 ${b.creditCardName}` : "";
+      const obs = b.description ? ` _(${b.description})_` : "";
+      return `${idx + 1}. *${b.name}* — *${formatBRL(b.amount)}*${parc}${card}${obs}`;
+    });
+    return [
+      `👶 *${parentTitle}*, confere os *${command.bills.length} lançamentos* (Total: *${formatBRL(total)}*):`,
+      lines.join("\n"),
+      `\nResponde *"sim"* pra salvar todos, *"cancelar"* pra descartar, ou me fala o que ajustar!`,
+    ].join("\n\n");
+  }
+
+  if (command.intent === "update_bill") {
+    const changes: string[] = [];
+    if (command.newName) changes.push(`• Novo nome: *${command.newName}*`);
+    if (command.newAmount) changes.push(`• Novo valor: *${formatBRL(command.newAmount)}*`);
+    if (command.newDueDate) changes.push(`• Nova data: *${fmtDate(command.newDueDate)}*`);
+    if (command.newDueDay) changes.push(`• Novo dia: *${command.newDueDay}*`);
+    return [
+      `👶 *${parentTitle}*, confere a edição da conta *${command.billQuery}*:`,
+      changes.join("\n") || "• (sem alterações identificadas)",
+      `\nResponde *"sim"* pra confirmar, *"cancelar"* pra descartar, ou me fala o que ajustar!`,
+    ].join("\n");
+  }
+
+  if (command.intent === "pay_bill") {
+    return `👶 *${parentTitle}*, confirma marcar *${command.billQuery}* como *PAGA*${command.paymentMethod ? ` via *${command.paymentMethod.toUpperCase()}*` : ""}? Responde *"sim"* ou *"cancelar"*.`;
+  }
+
+  if (command.intent === "delete_bill") {
+    return `👶 *${parentTitle}*, confirma *EXCLUIR* ${command.billQueries.map((q) => `*${q}*`).join(", ")}${command.deleteAllInstallments ? " *(todas as parcelas)*" : ""}? Responde *"sim"* ou *"cancelar"*.`;
+  }
+
+  if (command.intent === "create_income") {
+    const tipo = command.isRecurring ? `Fixa (todo dia ${command.receiptDay || "?"})` : `Única (${fmtDate(command.date) || "Hoje"})`;
+    return [
+      `👶 *${parentTitle}*, confere a receita antes de salvar:`,
+      `• 💵 Descrição: *${command.description}*`,
+      `• 💰 Valor: *${formatBRL(command.amount)}*`,
+      `• 🏦 Fonte: *${command.sourceName || "Padrão"}*`,
+      `• 🔁 Tipo: *${tipo}*`,
+      `\nResponde *"sim"* pra confirmar, *"cancelar"* pra descartar, ou me fala o que corrigir!`,
+    ].join("\n");
+  }
+
+  if (command.intent === "update_income") {
+    const changes: string[] = [];
+    if (command.newDescription) changes.push(`• Nova descrição: *${command.newDescription}*`);
+    if (command.newAmount) changes.push(`• Novo valor: *${formatBRL(command.newAmount)}*`);
+    if (command.newSourceName) changes.push(`• Nova fonte: *${command.newSourceName}*`);
+    if (command.newDate) changes.push(`• Nova data: *${fmtDate(command.newDate)}*`);
+    if (command.newReceiptDay) changes.push(`• Novo dia: *${command.newReceiptDay}*`);
+    return [
+      `👶 *${parentTitle}*, confere a edição da receita *${command.incomeQuery}*:`,
+      changes.join("\n"),
+      `\nResponde *"sim"* pra confirmar ou *"cancelar"*!`,
+    ].join("\n");
+  }
+
+  if (command.intent === "delete_income") {
+    return `👶 *${parentTitle}*, confirma *EXCLUIR* a receita ${command.incomeQueries.map((q) => `*${q}*`).join(", ")}? Responde *"sim"* ou *"cancelar"*.`;
+  }
+
+  return `👶 *${parentTitle}*, confirma essa ação? Responde *"sim"* ou *"cancelar"*.`;
 }
 
 async function saveChatTurn(userId: string, phone: string, nome: string, userMsg: string, botReply: string) {
@@ -379,7 +567,8 @@ async function parseIntentWithAI(
   incomesSummary: string[],
   incomeSourceNames: string[],
   history: ChatMessage[],
-  parentTitle: string
+  parentTitle: string,
+  pendingDraft?: ParsedCommand | null
 ): Promise<ParsedCommand> {
   const today = getTodayBrazilISO();
 
@@ -512,6 +701,11 @@ Regras para create_income:
 12) Mensagem aleatória sem relação com finanças e sem chamar o Pedrinho:
 { "intent": "ignore" }
 
+Regras CRÍTICAS para update_bill:
+- Preencha APENAS o(s) campo(s) que ${parentTitle} pediu explicitamente para alterar! Deixe os demais como null (NUNCA invente ou altere newDueDate/newDueDay se ${parentTitle} só pediu para corrigir o valor ou o nome!).
+- Se ${parentTitle} estiver corrigindo um RASCUNHO PENDENTE abaixo, retorne o MESMO intent do rascunho alterando SOMENTE o campo corrigido e preservando TODOS os outros campos idênticos!
+
+${pendingDraft ? `RASCUNHO PENDENTE AGUARDANDO CONFIRMAÇÃO (se ${parentTitle} estiver corrigindo algum dado, mantenha TODOS os outros campos deste rascunho intactos e mude só o que ele pediu!):\n${JSON.stringify(pendingDraft, null, 2)}\n` : ""}
 Histórico recente da conversa (JUNTE informações das mensagens anteriores para completar o comando!):
 ${history.length > 0 ? history.map((h) => `${h.role === "user" ? parentTitle : "Pedrinho"}: ${h.content}`).join("\n") : "Nenhum"}
 
@@ -651,13 +845,14 @@ export async function processWhatsAppCommand(input: {
   }
 
   const userId = "1"; // Contexto familiar compartilhado (FAMILY_IDS [1, 2])
-  const [categories, summaryBefore, chatHistory, allBills, allIncomes, incomeSources] = await Promise.all([
+  const [categories, summaryBefore, chatHistory, allBills, allIncomes, incomeSources, pendingAction] = await Promise.all([
     storage.getCategories(userId),
     getMonthRemainingSummary(userId),
-    getRecentChatHistory(userId, sender.numero, 10),
+    getRecentChatHistory(userId, sender.numero, 16),
     storage.getBills(userId),
     storage.getIncomes(userId),
     storage.getIncomeSources(userId),
+    getPendingAction(userId, sender.numero),
   ]);
 
   // Suporte a foto/PDF de boleto, nota fiscal, comprovante ou fatura via WhatsApp
@@ -836,25 +1031,59 @@ export async function processWhatsAppCommand(input: {
   });
 
   let command: ParsedCommand;
-  try {
-    command = await parseIntentWithAI(
-      text,
-      categories.map((c) => c.name),
-      summaryBefore.unpaidBills.map((b) => b.name),
-      allBillsSummary,
-      incomesSummary,
-      incomeSources.map((s) => s.name),
-      chatHistory,
-      parentTitle
-    );
-  } catch (err) {
-    console.error("[WhatsApp Command] Erro ao interpretar comando:", err);
+  let confirmedExecution = false;
+
+  if (pendingAction && isConfirmationMessage(text)) {
+    await clearPendingAction(userId, sender.numero, sender.nome);
+    command = pendingAction.command;
+    confirmedExecution = true;
+  } else if (pendingAction && isCancellationMessage(text)) {
+    await clearPendingAction(userId, sender.numero, sender.nome);
+    const reply = `👶 Beleza, *${parentTitle}*! Cancelei e não salvei nada no sistema 🍼`;
+    await saveChatTurn(userId, sender.numero, sender.nome, text, reply);
     return {
       shouldReply: true,
       NumeroDestino: sender.numero,
       nome: sender.nome,
-      reply: `👶 Ops, *${parentTitle}*, deu um cochilo aqui! Manda de novo bem curtinho. 🍼`,
-      action: "error",
+      reply,
+      action: "cancelled",
+    };
+  } else {
+    try {
+      command = await parseIntentWithAI(
+        text,
+        categories.map((c) => c.name),
+        summaryBefore.unpaidBills.map((b) => b.name),
+        allBillsSummary,
+        incomesSummary,
+        incomeSources.map((s) => s.name),
+        chatHistory,
+        parentTitle,
+        pendingAction?.command ?? null
+      );
+    } catch (err) {
+      console.error("[WhatsApp Command] Erro ao interpretar comando:", err);
+      return {
+        shouldReply: true,
+        NumeroDestino: sender.numero,
+        nome: sender.nome,
+        reply: `👶 Ops, *${parentTitle}*, deu um cochilo aqui! Manda de novo bem curtinho. 🍼`,
+        action: "error",
+      };
+    }
+  }
+
+  // Portão de confirmação: NUNCA grava/altera/apaga no banco antes de validar os dados com o usuário
+  if (!confirmedExecution && WRITE_INTENTS.has(command.intent)) {
+    await savePendingAction(userId, sender.numero, sender.nome, command, text);
+    const previewReply = buildConfirmationPreview(command, parentTitle);
+    await saveChatTurn(userId, sender.numero, sender.nome, text, previewReply);
+    return {
+      shouldReply: true,
+      NumeroDestino: sender.numero,
+      nome: sender.nome,
+      reply: previewReply,
+      action: "confirm_pending",
     };
   }
 
